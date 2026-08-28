@@ -225,8 +225,8 @@
                                 <input type="text" name="nama_assesment" class="form-control form-control-sm" placeholder="Contoh: UTS, UAS, Tugas 1" required>
                             </div>
                             <div class="form-group mb-3">
-                                <label class="small font-weight-bold">Bobot Penilaian (%)</label>
-                                <input type="number" name="bobot" step="0.01" min="0" max="100" class="form-control form-control-sm" placeholder="Contoh: 30" required>
+                                <label class="small font-weight-bold">Bobot Penilaian</label>
+                                <input type="number" name="bobot" step="0.01" min="0" max="1" class="form-control form-control-sm" placeholder="Contoh: 0.30" required>
                             </div>
                             <button type="submit" class="btn btn-sm btn-warning text-white btn-block"><i class="fas fa-save"></i> Simpan Assesment</button>
                         </form>
@@ -307,8 +307,8 @@
                                 </select>
                             </div>
                             <div class="form-group mb-3">
-                                <label class="small font-weight-bold">Bobot Pengaruh terhadap Sub CPMK (%)</label>
-                                <input type="number" name="bobot" step="0.01" min="0" max="100" class="form-control form-control-sm" placeholder="Contoh: 100" required>
+                                <label class="small font-weight-bold">Bobot Pengaruh terhadap Sub CPMK</label>
+                                <input type="number" name="bobot" step="0.01" min="0" max="1" class="form-control form-control-sm" placeholder="Contoh: 1.00" required>
                             </div>
                             <button type="submit" class="btn btn-sm btn-success btn-block"><i class="fas fa-save"></i> Simpan Relasi</button>
                         </form>
@@ -391,8 +391,8 @@
                                 </select>
                             </div>
                             <div class="form-group mb-3">
-                                <label class="small font-weight-bold">Bobot CPMK terhadap CPL (%)</label>
-                                <input type="number" name="bobot" step="0.01" min="0" max="100" class="form-control form-control-sm" placeholder="Contoh: 50" required>
+                                <label class="small font-weight-bold">Bobot CPMK terhadap CPL</label>
+                                <input type="number" name="bobot" step="0.01" min="0" max="1" class="form-control form-control-sm" placeholder="Contoh: 0.50" required>
                             </div>
                             <button type="submit" class="btn btn-sm btn-info btn-block"><i class="fas fa-save"></i> Simpan Relasi</button>
                         </form>
@@ -578,7 +578,7 @@ $(document).ready(function() {
                 response.forEach(item => {
                     rows += `<tr>
                         <td>${item.nama_assesment}</td>
-                        <td class="text-center">${item.bobot}%</td>
+                        <td class="text-center">${item.bobot}</td>
                         <td class="text-center">
                             <button type="button" class="btn btn-xs btn-danger btn-del-assesment" data-id="${item.id}"><i class="fas fa-trash-alt"></i></button>
                         </td>
@@ -658,7 +658,7 @@ $(document).ready(function() {
                 opts = '<option value="">[PENTING] Belum ada Assessment. Tambahkan dahulu di modal Assessment</option>';
             } else {
                 response.forEach(item => {
-                    opts += `<option value="${item.id}">${item.nama_assesment} (Bobot: ${item.bobot}%)</option>`;
+                    opts += `<option value="${item.id}">${item.nama_assesment} (Bobot: ${item.bobot})</option>`;
                 });
             }
             $('#opt_bobot_assesment').html(opts);
@@ -696,7 +696,7 @@ $(document).ready(function() {
                     rows += `<tr>
                         <td>${assesmentName}</td>
                         <td>[${cpmkKode}] ${subcpmkKode}</td>
-                        <td class="text-center">${item.bobot}%</td>
+                        <td class="text-center">${item.bobot}</td>
                         <td class="text-center">
                             <button type="button" class="btn btn-xs btn-danger btn-del-bobot-assesment" data-id="${item.id}"><i class="fas fa-trash-alt"></i></button>
                         </td>
@@ -813,7 +813,7 @@ $(document).ready(function() {
                     rows += `<tr>
                         <td><strong>${cpmkKode}</strong></td>
                         <td>${cplKode}</td>
-                        <td class="text-center">${item.bobot}%</td>
+                        <td class="text-center">${item.bobot}</td>
                         <td class="text-center">
                             <button type="button" class="btn btn-xs btn-danger btn-del-bobot-cpl" data-id="${item.id}"><i class="fas fa-trash-alt"></i></button>
                         </td>
