@@ -28,4 +28,9 @@ class PL extends Model
     {
         return $this->belongsTo(Prodi::class, 'program_id');
     }
+
+    public function cpl_pls()
+    {
+        return $this->hasMany(CPLPL::class, 'id_pl');
+    }
 }
