@@ -17,7 +17,7 @@ class CPLPLController extends Controller
 {
     public function index(Request $request)
     {
-        $query = CPLPL::query();
+        $query = \App\Models\PL::query();
 
         $userRole = session('siakad_user_role');
         $token = session('siakad_token');
@@ -66,12 +66,17 @@ class CPLPLController extends Controller
             $query->where('program_id', $request->program_id);
         }
 
-        // Clone query for full auditing
-        $auditQuery = clone $query;
-        $auditData = $auditQuery->get();
-
         $data = $query->paginate(20);
         $data->appends($request->all());
+
+        // For auditing and mapping lookup, get all mapping records from cpl_pl table
+        $auditQuery = CPLPL::with('pls', 'cpls');
+        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+            $auditQuery->where('program_id', $prodiId);
+        } elseif ($request->filled('program_id')) {
+            $auditQuery->where('program_id', $request->program_id);
+        }
+        $auditData = $auditQuery->get();
 
         return view('prodi.cplpl.index', compact('data', 'auditData'));
     }
