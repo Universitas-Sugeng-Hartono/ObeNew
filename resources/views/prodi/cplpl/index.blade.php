@@ -89,9 +89,7 @@
                                     <th>Kode CPL</th>
                                     <th>Deskripsi CPL</th>
                                     <th class="text-center">Bobot</th>
-                                    @if(session('siakad_user_role') != 5)
                                     <th>Aksi</th>
-                                    @endif
                                 </tr>
                             </thead>
                             <tbody>
@@ -102,9 +100,15 @@
                                     <td>{{ $item->pls->deskripsi_pl ?? 'PL tidak ditemukan' }}</td>
                                     <td>{{ $item->cpls->kode_cpl ?? '-' }}</td>
                                     <td>{{ $item->cpls->deskripsi_cpl ?? 'CPL tidak ditemukan' }}</td>
-                                    <td class="text-center">{{ $item->bobot }}</td>
-                                    @if(session('siakad_user_role') != 5)
+                                    <td class="text-center font-weight-bold">{{ $item->bobot }}</td>
                                     <td>
+                                        <button class="btn btn-rounded btn-info btn-sm show-detail-btn"
+                                            data-pl-id="{{ $item->id_pl }}"
+                                            data-pl-code="{{ $item->pls->kode_pl ?? '-' }}"
+                                            data-pl-desc="{{ $item->pls->deskripsi_pl ?? '-' }}">
+                                            Detail
+                                        </button>
+                                        @if(session('siakad_user_role') != 5)
                                         <a href="{{ route('cplpl.edit', $item->id) }}"
                                             class="btn btn-rounded btn-warning btn-sm">Edit</a>
                                         <form action="{{ route('cplpl.destroy', $item->id) }}" method="POST"
@@ -113,8 +117,8 @@
                                             <button type="submit" class="btn btn-rounded btn-danger btn-sm"
                                                 onclick="return confirm('Hapus data ini?')">Hapus</button>
                                         </form>
+                                        @endif
                                     </td>
-                                    @endif
                                 </tr>
                                 @empty
                                 <tr>
@@ -132,4 +136,107 @@
         </div>
     </div>
 </div>
+
+<!-- Modal Detail CPL-PL -->
+<div class="modal fade" id="detailCplPlModal" tabindex="-1" aria-labelledby="detailCplPlModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title font-weight-bold text-dark" id="detailCplPlModalLabel">
+                    <i class="fas fa-chart-bar text-primary"></i> Detail Pemetaan CPL ke PL
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-4 p-3 bg-light rounded">
+                    <span class="text-muted d-block small font-weight-bold">Profil Lulusan (PL)</span>
+                    <h5 class="font-weight-bold text-dark mb-0" id="modalPlInfo">PL-1 - Deskripsi PL</h5>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped mb-0">
+                        <thead class="bg-primary text-white">
+                            <tr>
+                                <th width="20%">Kode CPL</th>
+                                <th>Deskripsi CPL</th>
+                                <th width="18%" class="text-center">Bobot</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modalCplTableBody">
+                            <!-- Data dimuat dengan JavaScript -->
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-secondary">
+                                <th colspan="2" class="text-right">Total Akumulasi Bobot:</th>
+                                <th class="text-center" id="modalTotalBobot">0.00</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-rounded btn-secondary" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript & jQuery untuk memuat Detail secara Dinamis -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(document).ready(function() {
+    // Membaca data audit lengkap dari PHP ke variabel Javascript
+    const auditData = @json($auditData);
+
+    $('.show-detail-btn').on('click', function() {
+        const plId = $(this).data('pl-id');
+        const plCode = $(this).data('pl-code');
+        const plDesc = $(this).data('pl-desc');
+
+        // Render info PL di header modal
+        $('#modalPlInfo').text(`${plCode} - ${plDesc}`);
+
+        // Saring baris pemetaan CPL yang memiliki id_pl sesuai PL ini
+        const mappings = auditData.filter(item => item.id_pl == plId);
+
+        let tableRows = '';
+        let totalBobot = 0;
+
+        mappings.forEach(item => {
+            const cplCode = item.cpls ? item.cpls.kode_cpl : '-';
+            const cplDesc = item.cpls ? item.cpls.deskripsi_cpl : 'CPL tidak ditemukan';
+            const bobot = parseFloat(item.bobot) || 0;
+            totalBobot += bobot;
+
+            tableRows += `
+                <tr>
+                    <td><strong>${cplCode}</strong></td>
+                    <td>${cplDesc}</td>
+                    <td class="text-center font-weight-bold text-primary" style="font-size: 15px;">${bobot.toFixed(2)}</td>
+                </tr>
+            `;
+        });
+
+        if (mappings.length === 0) {
+            tableRows = '<tr><td colspan="3" class="text-center text-muted">Belum ada CPL yang terhubung ke PL ini.</td></tr>';
+        }
+
+        $('#modalCplTableBody').html(tableRows);
+
+        // Styling status akumulasi total bobot
+        const badgeClass = Math.abs(totalBobot - 1.0) < 0.0001 ? 'bg-success text-white' : 'bg-danger text-white';
+        const statusText = Math.abs(totalBobot - 1.0) < 0.0001 ? 'OK (Pas 1.00)' : 'Belum Seimbang (Harus 1.00)';
+        
+        $('#modalTotalBobot').html(`
+            <span class="badge ${badgeClass} px-3 py-1 font-weight-bold" style="font-size: 13px; border-radius: 10px;">
+                ${totalBobot.toFixed(2)} - ${statusText}
+            </span>
+        `);
+
+        // Tampilkan modal detail
+        const detailModal = new bootstrap.Modal(document.getElementById('detailCplPlModal'));
+        detailModal.show();
+    });
+});
+</script>
 @endsection
