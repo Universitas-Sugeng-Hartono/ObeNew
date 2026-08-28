@@ -66,8 +66,14 @@ class CPLPLController extends Controller
             $query->where('program_id', $request->program_id);
         }
 
-        $data = $query->get();
-        return view('prodi.cplpl.index', compact('data'));
+        // Clone query for full auditing
+        $auditQuery = clone $query;
+        $auditData = $auditQuery->get();
+
+        $data = $query->paginate(20);
+        $data->appends($request->all());
+
+        return view('prodi.cplpl.index', compact('data', 'auditData'));
     }
 
     public function create()
