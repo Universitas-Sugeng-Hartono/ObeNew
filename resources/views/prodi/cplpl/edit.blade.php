@@ -68,23 +68,19 @@ const selectedProgram = {{ $cplpl->program_id ?? 'null' }};
 
 $(document).ready(function() {
     if (selectedProgram) {
-        loadPLs(selectedProgram, selectedPL, selectedCPL);
+        loadPLs(selectedProgram, selectedPL);
+        loadCPLs(selectedProgram, selectedCPL);
     }
 
     $('#program_id').on('change', function() {
         const programId = $(this).val();
         $('#id_pl').html('<option value="">Memuat PL...</option>');
-        $('#id_cpl').html('<option value="">Pilih CPL</option>');
-        loadPLs(programId);
-    });
-
-    $('#id_pl').on('change', function() {
-        const plId = $(this).val();
         $('#id_cpl').html('<option value="">Memuat CPL...</option>');
-        loadCPLs(plId);
+        loadPLs(programId);
+        loadCPLs(programId);
     });
 
-    function loadPLs(programId, preselectPL = null, preselectCPL = null) {
+    function loadPLs(programId, preselectPL = null) {
         $.get(`/get-pl-by-program/${programId}`, function(data) {
             let options = '<option value="">Pilih PL</option>';
             data.forEach(pl => {
@@ -93,15 +89,11 @@ $(document).ready(function() {
                     `<option value="${pl.id}" ${pl.id == preselectPL ? 'selected' : ''}>${textDisplay}</option>`;
             });
             $('#id_pl').html(options);
-
-            if (preselectPL) {
-                loadCPLs(preselectPL, preselectCPL);
-            }
         });
     }
 
-    function loadCPLs(plId, preselect = null) {
-        $.get(`/get-cpl-by-pl/${plId}`, function(data) {
+    function loadCPLs(programId, preselect = null) {
+        $.get(`/get-cpl-by-prodi/${programId}`, function(data) {
             let options = '<option value="">Pilih CPL</option>';
             data.forEach(cpl => {
                 let textDisplay = cpl.kode_cpl ? cpl.kode_cpl : cpl.deskripsi_cpl;

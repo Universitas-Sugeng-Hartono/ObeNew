@@ -92,8 +92,36 @@ class HasilController extends Controller
                 }
             }
         }
+
+        // 4. Calculate PL achievements dynamically based on CPL achievements and CPL-PL matrix
+        $plAchievements = [];
+        $pls = \App\Models\PL::where('program_id', $mahasiswa->prodi)->get();
         
-        return view('dosen.hasil.show', compact('mahasiswa', 'cplAchievements', 'cpmkAchievements'));
+        foreach ($pls as $pl) {
+            $mappings = \App\Models\CPLPL::where('id_pl', $pl->id)->get();
+            
+            $totalWeightedCpl = 0;
+            $totalCplWeight = 0;
+            
+            foreach ($mappings as $mapping) {
+                $cplScore = $cplAchievements->where('id_cpl', $mapping->id_cpl)->first();
+                if ($cplScore) {
+                    $totalWeightedCpl += ($cplScore->nilai_cpl * $mapping->bobot);
+                    $totalCplWeight += $mapping->bobot;
+                }
+            }
+            
+            if ($totalCplWeight > 0) {
+                $plScore = $totalWeightedCpl / $totalCplWeight;
+                $plAchievements[] = [
+                    'kode_pl' => $pl->kode_pl,
+                    'deskripsi' => $pl->deskripsi_pl,
+                    'nilai' => round($plScore, 2)
+                ];
+            }
+        }
+        
+        return view('dosen.hasil.show', compact('mahasiswa', 'cplAchievements', 'cpmkAchievements', 'plAchievements'));
     }
 
     public function create()

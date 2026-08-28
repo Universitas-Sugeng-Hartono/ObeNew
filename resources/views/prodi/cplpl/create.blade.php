@@ -53,7 +53,7 @@
 $('#program_id').on('change', function() {
     const programId = $(this).val();
     $('#id_pl').html('<option value="">Memuat PL...</option>');
-    $('#id_cpl').html('<option value="">Pilih CPL</option>');
+    $('#id_cpl').html('<option value="">Memuat CPL...</option>');
 
     if (programId) {
         $.get(`/get-pl-by-program/${programId}`, function(data) {
@@ -64,15 +64,8 @@ $('#program_id').on('change', function() {
             });
             $('#id_pl').html(options);
         });
-    }
-});
 
-$('#id_pl').on('change', function() {
-    const plId = $(this).val();
-    $('#id_cpl').html('<option value="">Memuat CPL...</option>');
-
-    if (plId) {
-        $.get(`/get-cpl-by-pl/${plId}`, function(data) {
+        $.get(`/get-cpl-by-prodi/${programId}`, function(data) {
             let options = '<option value="">Pilih CPL</option>';
             data.forEach(cpl => {
                 let textDisplay = cpl.kode_cpl ? cpl.kode_cpl : cpl.deskripsi_cpl;
@@ -80,6 +73,9 @@ $('#id_pl').on('change', function() {
             });
             $('#id_cpl').html(options);
         });
+    } else {
+        $('#id_pl').html('<option value="">Pilih PL</option>');
+        $('#id_cpl').html('<option value="">Pilih CPL</option>');
     }
 });
 </script>

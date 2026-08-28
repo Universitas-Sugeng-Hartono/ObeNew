@@ -190,6 +190,51 @@
         </div>
     </div>
 
+    <!-- Tabel Capaian PL (Profil Lulusan) Mahasiswa -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card card-premium">
+                <div class="card-body">
+                    <h4 class="card-title font-weight-bold"><i class="fas fa-user-graduate text-primary"></i> Capaian Profil Lulusan (PL)</h4>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped">
+                            <thead class="bg-primary text-white">
+                                <tr>
+                                    <th width="15%">Kode PL</th>
+                                    <th>Deskripsi Profil Lulusan</th>
+                                    <th width="15%" class="text-center">Nilai Capaian</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($plAchievements as $pl)
+                                <tr>
+                                    <td><strong>{{ $pl['kode_pl'] }}</strong></td>
+                                    <td>{{ $pl['deskripsi'] }}</td>
+                                    <td class="text-center">
+                                        @php
+                                            $val = $pl['nilai'];
+                                            $badgeClass = 'bg-success';
+                                            if($val < 50) $badgeClass = 'bg-danger';
+                                            elseif($val < 70) $badgeClass = 'bg-warning text-dark';
+                                        @endphp
+                                        <span class="badge {{ $badgeClass }} metric-badge">
+                                            <strong>{{ number_format($val, 2) }}</strong>
+                                        </span>
+                                    </td>
+                                </tr>
+                                @empty
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted">Belum ada kalkulasi nilai capaian PL (matriks CPL-PL belum diisi atau CPL belum dinilai).</td>
+                                </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Tabel Detil Capaian CPMK per Mata Kuliah -->
     <div class="row">
         <div class="col-12">
