@@ -1,0 +1,40 @@
+# ================================================================
+# 🛡️ USH SECURITY - FIX REDIRECT MALWARE
+# ================================================================
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # 1. TENDANG URL ANGKA PANJANG (Penyebab Redirect Malware)
+    # Ini akan mematikan link myloveday sebelum sempat redirect
+    RewriteCond %{REQUEST_URI} ^/[0-9]{8,}(\.(htm|html))?$ [NC,OR]
+    RewriteCond %{REQUEST_URI} ^/.*/[0-9]{8,}$ [NC]
+    RewriteRule ^ - [L,R=410]
+
+    # 2. STANDAR REWRITE (Aman)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)$ index.php [L]
+</IfModule>
+
+# ================================================================
+# 🚫 BLOCK IP PENYERANG
+# ================================================================
+<RequireAll>
+    Require all granted
+    Require not ip 47.128.19.246
+    Require not ip 165.22.249.76
+    Require not ip 114.122.0.0/16
+</RequireAll>
+
+# =========================================
+# 🔒 LOCKDOWN PERMISSIONS
+# =========================================
+<Files "index.php">
+    <IfModule mod_headers.c>
+        # Mencegah file diubah oleh script luar
+        Header set Connection close
+    </IfModule>
+</Files>
+
+AddType image/webp webp

@@ -1,0 +1,100 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\{SiakadController, DashboardController, LoginController};
+use App\Http\Controllers\Admin\{ProdiController, KurikulumController, DosenController, DosenMatkulController, MahasiswaController, MataKuliahController, SettingController};
+use App\Http\Controllers\Prodi\{PLController, CPLController, CPLPLController, CPMKController, CPMKCPLController, MKCPMKController, SubCPMKController};
+use App\Http\Controllers\Dosen\{AssesmentController, BobotAssesmentController, NilaiAssesmentController, NilaiController, HasilController, StatistikController};
+
+
+/*
+|--------------------------------------------------------------------------
+| Web Routes
+|--------------------------------------------------------------------------
+|
+| Here is where you can register web routes for your application. These
+| routes are loaded by the RouteServiceProvider and all of them will
+| be assigned to the "web" middleware group. Make something great!
+|
+*/
+
+
+Route::get('/siakad/login', [SiakadController::class, 'showLoginForm'])->name('siakad.login.form');
+Route::post('/siakad/login', [SiakadController::class, 'login'])->name('siakad.login');
+Route::get('/', [LoginController::class, 'getLogin'])->name('login');
+Route::post('/login', [LoginController::class, 'postLogin']);
+Route::get('/logout', [LoginController::class, 'postLogout']);
+Route::middleware('checkToken')->group(function () {
+    // Admin & Prodi (Kaprodi) only routes (roles 1, 4)
+    Route::middleware('role:admin,prodi')->group(function () {
+        Route::resource('prodi', ProdiController::class);
+        Route::resource('kurikulum', KurikulumController::class);
+        Route::resource('dosen', DosenController::class);
+        Route::resource('dosenmatkul', DosenMatkulController::class);
+        Route::resource('settings', SettingController::class)->only(['index', 'store']);
+
+        Route::get('/mahasiswa/sync', [MahasiswaController::class, 'syncFromAPI']);
+        Route::get('/matkul/sync', [MataKuliahController::class, 'syncFromAPI']);
+        Route::get('/download-template-cpmk', [CPMKController::class, 'downloadTemplate'])->name('cpmk.download_template');
+        Route::get('/nilai/sync', [NilaiController::class, 'syncFromAPI']);
+        Route::get('/nilai/push', [NilaiController::class, 'pushToSiakad']);
+    });
+
+    // All roles (Admin, Prodi, Dosen) routes (roles 1, 4, 5)
+    Route::middleware('role:admin,prodi,dosen')->group(function () {
+        Route::get('/home', [App\Http\Controllers\DashboardController::class, 'index'])->name('home');
+        Route::resource('mahasiswa', MahasiswaController::class)->except(['show']);
+        Route::get('/api/dashboard-data', [MahasiswaController::class, 'getSiakadData']);
+
+        Route::resource('matkul', MataKuliahController::class)->except(['show']);
+        Route::resource('pl', PLController::class);
+        Route::resource('cpl', CPLController::class);
+        Route::resource('cplpl', CPLPLController::class);
+
+        Route::get('/get-pl-by-program/{program_id}', [CPLController::class, 'getPLByProgram']);
+        Route::get('/get-pl-by-program/{id}', [CPLPLController::class, 'getPLByProgram']);
+        Route::get('/get-cpl-by-pl/{id}', [CPLPLController::class, 'getCPLByPL']);
+
+        Route::resource('cpmk', CPMKController::class);
+        Route::get('/get-matkul-by-prodi/{id}', [CPMKController::class, 'getMatkulByProdi']);
+        Route::get('/get-cpmk-by-matkul/{id}', [CPMKController::class, 'getCPMKByMatkul']);
+        Route::get('/get-cpmk-by-prodi-matkul/{program_id}/{id_matkul}', [CPMKController::class, 'getCPMKByProdiAndMatkul']);
+
+        Route::resource('cpmkcpl', CPMKCPLController::class);
+        Route::get('/get-matkuls-by-prodi/{id}', [CPMKCPLController::class, 'getMatkulsByProdi']);
+        Route::get('/get-cpl-by-prodi/{id}', [CPMKCPLController::class, 'getCPLByProdi']);
+        Route::get('/get-matkul-cpmkcpl-by-prodi/{id}', [CPMKCPLController::class, 'getMatkulByProdi']);
+        Route::get('/get-cpmk-by-program-and-matkul/{program_id}/{id_cpmk}', [CPMKCPLController::class, 'getCpmkByProgramAndMatkul']);
+        Route::get('/get-cpmkcpl-by-matkul/{id}', [CPMKCPLController::class, 'getByMatkul']);
+
+        Route::resource('mkcpmk', MKCPMKController::class);
+        Route::get('/get-matkulss-by-prodi/{id}', [MKCPMKController::class, 'getMatkulssByProdi']);
+        Route::get('/get-cpmk-by-prodi/{id}', [MKCPMKController::class, 'getCPMKByProdi']);
+
+        Route::resource('subcpmk', SubCPMKController::class);
+        Route::get('/get-subcpmk-by-cpmk/{id_cpmk}', [SubCPMKController::class, 'getByCPMK']);
+        Route::get('/get-subcpmk-by-matkul/{id_matkul}', function($id_matkul) {
+            $cpmkIds = \App\Models\CPMK::where('id_cpmk', $id_matkul)->pluck('id');
+            $subs = \App\Models\SubCPMK::with('cpmks')->whereIn('id_cpmk', $cpmkIds)->get();
+            return response()->json($subs);
+        });
+
+        Route::resource('assesment', AssesmentController::class);
+        Route::get('/get-assesment-by-matkul/{id_matkul}', [AssesmentController::class, 'getByMatkul']);
+
+        Route::resource('bobot_assesment', BobotAssesmentController::class);
+        Route::get('/get-bobot-assesment-by-matkul/{id_matkul}', [BobotAssesmentController::class, 'getByMatkul']);
+
+        Route::resource('hasil', HasilController::class);
+        Route::get('/get-mahasiswa-by-prodi-semester/{prodi}/{semester}', [HasilController::class, 'getByProdiSemester']);
+        Route::get('/get-cpls-by-prodi/{id}', [HasilController::class, 'getCPLByProdi']);
+
+        Route::resource('nilai', NilaiController::class)->except(['show']);
+
+        Route::resource('nilai_assesment', NilaiAssesmentController::class);
+        Route::get('/get-mahasiswa-by-prodi/{prodi_id}', [NilaiAssesmentController::class, 'getMahasiswaByProdi']);
+        Route::get('/get-student-grades-detail/{nim}', [NilaiAssesmentController::class, 'getStudentGradesDetail']);
+
+        Route::resource('statisik', StatistikController::class);
+    });
+});

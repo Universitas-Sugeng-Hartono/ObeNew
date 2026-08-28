@@ -1,0 +1,183 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+
+use App\Models\Kurikulum;
+use App\Models\Prodi;
+use App\Models\Matkul;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use DB;
+
+class MataKuliahController extends Controller
+{
+    public function index(Request $request)
+    {
+        $token = session('siakad_token');
+        $userRole = session('siakad_user_role');
+        $dosenNip = session('siakad_user_nidn');
+
+        $query = Matkul::with('prodis', 'kurikulums');
+        
+        if ($userRole == 5) {
+            $taughtMatkuls = [];
+            if ($token) {
+                try {
+                    $tahunAjaranSetting = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+                    $semesterSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+                    $response = Http::withToken($token)
+                        ->acceptJson()
+                        ->get('http://127.0.0.1:8081/api/lecturer-courses', [
+                            'tahun_ajaran' => $tahunAjaranSetting,
+                            'semester' => $semesterSetting
+                        ]);
+
+                    if ($response->successful()) {
+                        $siakadCourses = $response->json('data') ?? [];
+                        
+                        \App\Models\Matkul::syncTaughtCourses($siakadCourses);
+
+                        $taughtMatkuls = array_column($siakadCourses, 'code');
+                    }
+                } catch (\Exception $e) {
+                    \Log::error('Gagal mengambil mata kuliah dosen dari SIAKAD: ' . $e->getMessage());
+                }
+            }
+
+            if (empty($taughtMatkuls) && $dosenNip) {
+                $normalizedNip = ltrim($dosenNip, '0');
+                $dosen = \App\Models\Dosen::whereRaw("TRIM(LEADING '0' FROM nip) = ?", [$normalizedNip])->first();
+                if ($dosen) {
+                    $taughtMatkuls = \App\Models\DosenMatkul::where('nip', $dosen->nip)->pluck('kode_mk')->toArray();
+                }
+            }
+
+            $query->whereIn('kode_mk', $taughtMatkuls);
+        }
+
+        if ($request->filled('id_prodi')) {
+            $query->where('id_prodi', $request->id_prodi);
+        }
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('kode_mk', 'LIKE', "%{$search}%")
+                  ->orWhere('nama_mk', 'LIKE', "%{$search}%");
+            });
+        }
+        
+        $prodi = Prodi::all();
+        $data = $query->simplePaginate(15);
+        $data->appends($request->all());
+
+        if ($request->query('mode') === 'obe') {
+            return view('admin.matkul.index_obe', compact('data', 'prodi'));
+        }
+
+        return view('admin.matkul.index', compact('data', 'prodi'));
+    }
+
+    public function syncFromAPI()
+    {
+        if (session('siakad_user_role') == 5) {
+            abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
+        }
+
+        $token = session('siakad_token');
+
+        if (!$token) {
+            return redirect('/admin')->with('error', 'Token tidak ditemukan.');
+        }
+
+        $response = Http::withToken($token)
+            ->acceptJson()
+            ->get('http://127.0.0.1:8081/api/all-lessons');
+
+        if ($response->successful()) {
+            $matkulList = $response->json()['data'];
+
+            DB::beginTransaction();
+            try {
+                foreach ($matkulList as $mks) {
+                    \Log::info('Matkul disimpan:', ['matkul' => $mks]);
+
+                    Matkul::updateOrCreate(
+                        ['kode_mk' => $mks['code']],
+                        [
+                            'nama_mk'      => $mks['name'],
+                            'sks'          => $mks['sks_teori'] + $mks['sks_praktek'],
+                            'id_prodi'     => $mks['id_prodi'] ?? null,
+                        ]
+                    );
+                }
+                DB::commit();
+                return redirect('/matkul')->with('success', 'Sinkron berhasil: ' . count($matkulList) . ' matkul.');
+            } catch (\Exception $e) {
+                DB::rollBack();
+                \Log::error('Gagal menyimpan data:', ['message' => $e->getMessage()]);
+                return redirect('/matkul')->with('error', 'Gagal menyimpan data: ' . $e->getMessage());
+            }
+        }
+
+        return redirect('/matkul')->with('error', 'Gagal mengambil data dari SIAKAD.');
+    }
+
+
+    public function create()
+    {
+        if (session('siakad_user_role') == 5) {
+            abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
+        }
+
+        $prodi = Prodi::all();
+        $kurikulum = Kurikulum::all();
+        return view('admin.matkul.create', compact('prodi', 'kurikulum'));
+    }
+
+    public function store(Request $request)
+    {
+        if (session('siakad_user_role') == 5) {
+            abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
+        }
+
+        Matkul::create($request->all());
+        return redirect()->route('matkul.index');
+    }
+
+    public function edit($id)
+    {
+        if (session('siakad_user_role') == 5) {
+            abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
+        }
+
+        $matkul = Matkul::findOrFail($id);
+        $prodi = Prodi::all();
+        $kurikulum = Kurikulum::all();
+        return view('admin.matkul.edit', compact('matkul', 'prodi', 'kurikulum'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        if (session('siakad_user_role') == 5) {
+            abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
+        }
+
+        $matkul = Matkul::findOrFail($id);
+        $matkul->update($request->all());
+        return redirect()->route('matkul.index');
+    }
+
+    public function destroy($id)
+    {
+        if (session('siakad_user_role') == 5) {
+            abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
+        }
+
+        $matkul = Matkul::findOrFail($id);
+        $matkul->delete();
+        return redirect()->route('matkul.index');
+    }
+}

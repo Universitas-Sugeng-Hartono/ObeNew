@@ -1,0 +1,146 @@
+<?php
+
+namespace App\Http\Controllers\Prodi;
+
+use App\Http\Controllers\Controller;
+use App\Models\Kurikulum;
+use App\Models\PL;
+use App\Models\Prodi;
+use App\Models\Matkul;
+use App\Models\Dosen;
+use App\Models\DosenMatkul;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+
+class PLController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = PL::with('kurikulums');
+
+        $userRole = session('siakad_user_role');
+        $token = session('siakad_token');
+        $dosenNip = session('siakad_user_nidn');
+        $prodiId = session('siakad_user_prodi_id');
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+            $query->where('program_id', $prodiId);
+        } elseif ($userRole == 5) {
+            $taughtMatkuls = [];
+            if ($token) {
+                try {
+                    $tahunAjaranSetting = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+                    $semesterSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+                    $response = Http::withToken($token)
+                        ->acceptJson()
+                        ->get('http://127.0.0.1:8081/api/lecturer-courses', [
+                            'tahun_ajaran' => $tahunAjaranSetting,
+                            'semester' => $semesterSetting
+                        ]);
+
+                    if ($response->successful()) {
+                        $siakadCourses = $response->json('data') ?? [];
+                        \App\Models\Matkul::syncTaughtCourses($siakadCourses);
+                        $taughtMatkuls = array_column($siakadCourses, 'code');
+                    }
+                } catch (\Exception $e) {
+                    \Log::error('Gagal mengambil mata kuliah dosen di PLController: ' . $e->getMessage());
+                }
+            }
+
+            if (empty($taughtMatkuls) && $dosenNip) {
+                $normalizedNip = ltrim($dosenNip, '0');
+                $dosen = Dosen::whereRaw("TRIM(LEADING '0' FROM nip) = ?", [$normalizedNip])->first();
+                if ($dosen) {
+                    $taughtMatkuls = DosenMatkul::where('nip', $dosen->nip)->pluck('kode_mk')->toArray();
+                }
+            }
+
+            $prodiIds = [];
+            if (!empty($taughtMatkuls)) {
+                $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
+            }
+            $query->whereIn('program_id', $prodiIds);
+        }
+
+        if ($request->has('search') && !empty($request->search)) {
+            $query->where('jenis_pl', 'like', '%' . $request->search . '%');
+        }
+        $data = $query->get();
+
+        return view('prodi.pl.index', compact('data'));
+    }
+
+    public function create()
+    {
+        if (session('siakad_user_role') == 5) {
+            abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
+        }
+
+        $kurikulum = Kurikulum::all();
+        $program = Prodi::all();
+        return view('prodi.pl.create', compact('kurikulum', 'program'));
+    }
+
+    public function store(Request $request)
+    {
+        if (session('siakad_user_role') == 5) {
+            abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
+        }
+
+        $request->validate([
+            'kode_pl' => 'required|string|max:50',
+            'jenis_pl' => 'required|string',
+            'program_id' => 'required',
+            'deskripsi_pl' => 'required|string',
+            'capaian_pl' => 'required|string',
+            'id_kurikulum' => 'required'
+        ]);
+
+        PL::create($request->all());
+        return redirect()->route('pl.index')->with('success', 'Data PL berhasil ditambahkan');
+    }
+
+    public function edit($id)
+    {
+        if (session('siakad_user_role') == 5) {
+            abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
+        }
+
+        $pl = PL::findOrFail($id);
+        $kurikulum = Kurikulum::all();
+        $program = Prodi::all();
+        return view('prodi.pl.edit', compact('pl', 'kurikulum', 'program'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        if (session('siakad_user_role') == 5) {
+            abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
+        }
+
+        $request->validate([
+            'kode_pl' => 'required|string|max:50',
+            'jenis_pl' => 'required|string',
+            'program_id' => 'required',
+            'deskripsi_pl' => 'required|string',
+            'capaian_pl' => 'required|string',
+            'id_kurikulum' => 'required'
+        ]);
+
+        $pl = PL::findOrFail($id);
+        $pl->update($request->all());
+        return redirect()->route('pl.index')->with('success', 'Data PL berhasil diupdate');
+    }
+
+    public function destroy($id)
+    {
+        if (session('siakad_user_role') == 5) {
+            abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
+        }
+
+        $pl = PL::findOrFail($id);
+        $pl->delete();
+        return redirect()->route('pl.index')->with('success', 'Data PL berhasil dihapus');
+    }
+}

@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class SubCPMK extends Model
+{
+    use HasFactory;
+    protected $table = 'sub_cpmk';
+    protected $fillable = [
+        'id',
+        'kode_sub_cpmk',
+        'deskripsi',
+        'id_cpmk',
+        'program_id',
+    ];
+
+    public function cpmks()
+    {
+        return $this->belongsTo(CPMK::class, 'id_cpmk');
+    }
+
+    public function prodis()
+    {
+        return $this->belongsTo(Prodi::class, 'program_id');
+    }
+}

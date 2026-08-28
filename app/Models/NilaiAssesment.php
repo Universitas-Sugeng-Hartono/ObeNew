@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class NilaiAssesment extends Model
+{
+    use HasFactory;
+
+    protected $table = 'nilai_assesment';
+
+    protected $fillable = [
+        'nim',
+        'id_assesment',
+        'nilai',
+        'tahun_ajaran',
+        'program_id',
+    ];
+
+    public function mahasiswa()
+    {
+        return $this->belongsTo(Mahasiswa::class, 'nim', 'nim');
+    }
+
+    public function assesment()
+    {
+        return $this->belongsTo(Assesment::class, 'id_assesment');
+    }
+
+    public function prodi()
+    {
+        return $this->belongsTo(Prodi::class, 'program_id');
+    }
+}
