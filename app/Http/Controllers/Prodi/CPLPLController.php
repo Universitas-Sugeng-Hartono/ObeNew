@@ -66,7 +66,7 @@ class CPLPLController extends Controller
             $query->where('program_id', $request->program_id);
         }
 
-        $data = $query->paginate(20);
+        $data = $query->get();
         return view('prodi.cplpl.index', compact('data'));
     }
 
