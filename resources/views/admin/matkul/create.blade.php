@@ -28,7 +28,7 @@
                         <select name="id_prodi" class="form-control mb-3">
                             <option value="">Pilih Prodi</option>
                             @foreach ($prodi as $p)
-                            <option value="{{ $p->id }}">{{ $p->NAMA_PRODI }}</option>
+                            <option value="{{ $p->ID_PRODI }}">{{ $p->NAMA_PRODI }}</option>
                             @endforeach
                         </select>
 

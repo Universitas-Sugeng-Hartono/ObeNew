@@ -34,7 +34,7 @@
                             <option value="">Pilih Progam Studi</option>
                             <option value="Non">Non Program</option>
                             @foreach ($program as $p)
-                            <option value="{{ $p->id }}" {{ $pl->id == $p->id ? 'selected' : '' }}>
+                            <option value="{{ $p->ID_PRODI }}" {{ $pl->program_id == $p->ID_PRODI ? 'selected' : '' }}>
                                 {{ $p->NAMA_PRODI }}
                             </option>
                             @endforeach
@@ -49,7 +49,7 @@
                         <label>Kurikulum</label>
                         <select name="id_kurikulum" class="form-control mb-3">
                             @foreach ($kurikulum as $p)
-                            <option value="{{ $p->id }}" {{ $pl->id == $p->id ? 'selected' : '' }}>
+                            <option value="{{ $p->id }}" {{ $pl->id_kurikulum == $p->id ? 'selected' : '' }}>
                                 {{ $p->NAMA_KURIKULUM }}
                             </option>
                             @endforeach

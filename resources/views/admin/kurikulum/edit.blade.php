@@ -16,18 +16,21 @@
             <div class="card">
                 <div class="card-body">
                     <h4 class="card-title">Ubah Kurikulum</h4>
-                    <form method="POST" action="{{ route('kurikulum.update', $kurikulum->ID_KURIKULUM) }}">
+                    <form method="POST" action="{{ route('kurikulum.update', $kurikulum->id) }}">
                         @csrf
                         @method('PUT')
 
+                        <label>Kode Kurikulum (ID)</label>
+                        <input type="text" name="ID_KURIKULUM" value="{{ $kurikulum->ID_KURIKULUM }}" class="form-control mb-3" required>
+
                         <label>Nama Kurikulum</label><br>
                         <input type="text" name="NAMA_KURIKULUM" value="{{ $kurikulum->NAMA_KURIKULUM }}"
-                            class="form-control mb-3">
+                            class="form-control mb-3" required>
 
                         <label>Prodi</label>
-                        <select name="ID_PRODI" class="form-control mb-3">
+                        <select name="ID_PRODI" class="form-control mb-3" required>
                             @foreach ($prodi as $p)
-                            <option value="{{ $p->id }}" {{ $kurikulum->id == $p->id ? 'selected' : '' }}>
+                            <option value="{{ $p->ID_PRODI }}" {{ $kurikulum->ID_PRODI == $p->ID_PRODI ? 'selected' : '' }}>
                                 {{ $p->NAMA_PRODI }}
                             </option>
                             @endforeach

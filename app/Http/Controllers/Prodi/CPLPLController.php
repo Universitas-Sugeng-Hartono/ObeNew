@@ -17,7 +17,7 @@ class CPLPLController extends Controller
 {
     public function index(Request $request)
     {
-        $query = CPLPL::query();
+        $query = CPLPL::with(['pls', 'cpls']);
 
         $userRole = session('siakad_user_role');
         $token = session('siakad_token');

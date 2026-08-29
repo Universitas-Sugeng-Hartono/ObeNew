@@ -20,6 +20,6 @@ class Mahasiswa extends Model
 
     public function prodis()
     {
-        return $this->belongsTo(Prodi::class, 'prodi');
+        return $this->belongsTo(Prodi::class, 'prodi', 'ID_PRODI');
     }
 }

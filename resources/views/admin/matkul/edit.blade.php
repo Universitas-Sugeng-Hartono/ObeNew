@@ -32,7 +32,7 @@
                         <select name="id_prodi" class="form-control mb-3">
                             <option value="">Pilih Prodi</option>
                             @foreach ($prodi as $p)
-                            <option value="{{ $p->id }}" {{ $matkul->id_prodi == $p->id ? 'selected' : '' }}>
+                            <option value="{{ $p->ID_PRODI }}" {{ $matkul->id_prodi == $p->ID_PRODI ? 'selected' : '' }}>
                                 {{ $p->NAMA_PRODI }}
                             </option>
                             @endforeach

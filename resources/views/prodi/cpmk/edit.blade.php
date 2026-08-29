@@ -31,7 +31,7 @@
                         <label>Mata Kuliah</label>
                         <select name="id_cpmk" class="form-control mb-3" required>
                             @foreach ($matkul as $p)
-                            <option value="{{ $p->id }}" {{ $cpmk->id == $p->id ? 'selected' : '' }}>
+                            <option value="{{ $p->id }}" {{ $cpmk->id_cpmk == $p->id ? 'selected' : '' }}>
                                 {{ $p->kode_mk }} - {{ $p->nama_mk }}
                             </option>
                             @endforeach

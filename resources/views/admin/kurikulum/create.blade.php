@@ -18,14 +18,17 @@
                     <h4 class="card-title">Tambah Kurikulum</h4>
                     <form method="POST" action="{{ route('kurikulum.store') }}">
                         @csrf
+                        <label>Kode Kurikulum (ID)</label>
+                        <input type="text" name="ID_KURIKULUM" class="form-control mb-3" placeholder="Contoh: K2026" required>
+
                         <label>Nama Kurikulum</label>
-                        <input type="text" name="NAMA_KURIKULUM" class="form-control mb-3">
+                        <input type="text" name="NAMA_KURIKULUM" class="form-control mb-3" placeholder="Contoh: Kurikulum 2026" required>
 
                         <label>Prodi</label>
-                        <select name="ID_PRODI" class="form-control mb-3">
+                        <select name="ID_PRODI" class="form-control mb-3" required>
                             <option value="">Pilih Prodi</option>
                             @foreach ($prodi as $p)
-                            <option value="{{ $p->id }}">{{ $p->NAMA_PRODI }}</option>
+                            <option value="{{ $p->ID_PRODI }}">{{ $p->NAMA_PRODI }}</option>
                             @endforeach
                         </select>
                         <div class="form-group">

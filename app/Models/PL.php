@@ -26,6 +26,6 @@ class PL extends Model
 
     public function programs()
     {
-        return $this->belongsTo(Prodi::class, 'program_id');
+        return $this->belongsTo(Prodi::class, 'program_id', 'ID_PRODI');
     }
 }

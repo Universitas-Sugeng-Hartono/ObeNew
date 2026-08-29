@@ -16,8 +16,26 @@
             <div class="card">
                 <div class="card-body">
                     <h4 class="card-title">Data Prodi</h4>
-                    <div class="d-flex justify-content-between mb-3">
-                        <a href="{{ route('prodi.create') }}" class="btn btn-rounded btn-primary">Tambah</a>
+                    @if(session('success'))
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        {{ session('success') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    @endif
+                    @if(session('error'))
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        {{ session('error') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    @endif
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <a href="{{ route('prodi.create') }}" class="btn btn-rounded btn-primary btn-sm">Tambah</a>
+                            <a href="/prodi/sync" class="btn btn-rounded btn-primary btn-sm"
+                                onclick="return confirm('Sinkronkan data Program Studi dari SIAKAD ke database lokal?')">
+                                🔄 Sinkronkan Data Prodi
+                            </a>
+                        </div>
                     </div>
                     <div class="table-responsive">
                         <table class="table table-bordered">
