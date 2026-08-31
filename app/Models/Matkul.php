@@ -20,7 +20,7 @@ class Matkul extends Model
 
     public function prodis()
     {
-        return $this->belongsTo(Prodi::class, 'id_prodi');
+        return $this->belongsTo(Prodi::class, 'id_prodi', 'ID_PRODI');
     }
 
     public function kurikulums()
@@ -30,7 +30,7 @@ class Matkul extends Model
 
     public function prodi()
     {
-        return $this->belongsTo(Prodi::class, 'id_prodi');
+        return $this->belongsTo(Prodi::class, 'id_prodi', 'ID_PRODI');
     }
 
     public static function syncTaughtCourses($siakadCourses)

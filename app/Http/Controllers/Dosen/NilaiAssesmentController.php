@@ -43,36 +43,67 @@ class NilaiAssesmentController extends Controller
             $studentNims = [];
             if ($token) {
                 try {
-                    $tahunAjaranSetting = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-                    $semesterSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
-                    $response = Http::withToken($token)
-                        ->acceptJson()
-                        ->get('http://127.0.0.1:8081/api/lecturer-students', [
-                            'tahun_ajaran' => $tahunAjaranSetting,
-                            'semester' => $semesterSetting
-                        ]);
-
-                    \Log::info('lecturer-students API call result:', [
-                        'status' => $response->status(),
-                        'success' => $response->successful(),
-                        'studentCount' => count($response->json('data') ?? []),
-                    ]);
-
-                    if ($response->successful()) {
-                        $siakadStudents = $response->json('data') ?? [];
-                        foreach ($siakadStudents as $s) {
-                            if (isset($s['nim'])) {
-                                Mahasiswa::updateOrCreate(
-                                    ['nim' => $s['nim']],
-                                    [
-                                        'nama' => $s['name'],
-                                        'angkatan' => $s['angkatan'] ?? date('Y'),
-                                        'prodi' => $s['id_prodi']
-                                    ]
-                                );
+                    // Fetch all courses taught by this lecturer
+                    $coursesResponse = Http::withToken($token)->acceptJson()
+                        ->get('http://127.0.0.1:8081/api/lecturer-courses');
+                    if ($coursesResponse->successful()) {
+                        $courses = $coursesResponse->json('data') ?? [];
+                        foreach ($courses as $c) {
+                            $kodeMk = $c['code'] ?? null;
+                            if ($kodeMk) {
+                                // Fetch students for each course
+                                $studentsResponse = Http::withToken($token)->acceptJson()
+                                    ->get('http://127.0.0.1:8081/api/course-students', [
+                                        'lesson_code' => $kodeMk
+                                    ]);
+                                if ($studentsResponse->successful()) {
+                                    $courseStudents = $studentsResponse->json('data') ?? [];
+                                    $nims = array_column($courseStudents, 'nim');
+                                    $studentNims = array_merge($studentNims, $nims);
+                                    
+                                    // Auto-import student metadata locally
+                                    foreach ($courseStudents as $s) {
+                                        if (isset($s['nim'])) {
+                                            Mahasiswa::updateOrCreate(
+                                                ['nim' => $s['nim']],
+                                                [
+                                                    'nama'     => $s['name'] ?? 'Mahasiswa Siakad',
+                                                    'angkatan' => $s['angkatan'] ?? ('20' . substr($s['nim'], 2, 2)),
+                                                    'prodi'    => $s['id_prodi'] ?? '24',
+                                                ]
+                                            );
+                                        }
+                                    }
+                                }
                             }
                         }
-                        $studentNims = array_column($siakadStudents, 'nim');
+                    }
+                    
+                    // Fallback to lecturer-students API if above is empty
+                    if (empty($studentNims)) {
+                        $tahunAjaranSetting = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+                        $semesterSetting    = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+                        $response = Http::withToken($token)->acceptJson()
+                            ->get('http://127.0.0.1:8081/api/lecturer-students', [
+                                'tahun_ajaran' => $tahunAjaranSetting,
+                                'semester'     => $semesterSetting,
+                            ]);
+                        if ($response->successful()) {
+                            $siakadStudents = $response->json('data') ?? [];
+                            foreach ($siakadStudents as $s) {
+                                if (isset($s['nim'])) {
+                                    Mahasiswa::updateOrCreate(
+                                        ['nim' => $s['nim']],
+                                        [
+                                            'nama' => $s['name'],
+                                            'angkatan' => $s['angkatan'] ?? date('Y'),
+                                            'prodi' => $s['id_prodi']
+                                        ]
+                                    );
+                                }
+                            }
+                            $studentNims = array_column($siakadStudents, 'nim');
+                        }
                     }
                 } catch (\Exception $e) {
                     \Log::error('Gagal mengambil mahasiswa dosen dari SIAKAD: ' . $e->getMessage());
@@ -135,7 +166,7 @@ class NilaiAssesmentController extends Controller
                 }
                 if (!empty($taughtMatkuls)) {
                     $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
-                    $programs = Prodi::whereIn('id', $prodiIds)->get();
+                    $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
                 } else {
                     $programs = Prodi::all();
                 }
@@ -146,10 +177,11 @@ class NilaiAssesmentController extends Controller
                 $query->whereRaw('1 = 0'); // empty
             }
         }
-        
-        if ($request->filled('program_id')) {
-            $query->where('prodi', $request->program_id);
-        }
+        \Log::info('NilaiAssesmentController@index query info:', [
+            'sql' => $query->toSql(),
+            'bindings' => $query->getBindings(),
+            'total_matching_students' => $query->count()
+        ]);
 
         $data = $query->paginate(20);
         
@@ -235,7 +267,7 @@ class NilaiAssesmentController extends Controller
             
             // Filter programs based on prodis of taught courses
             $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
-            $programs = Prodi::whereIn('id', $prodiIds)->get();
+            $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
         }
 
         if ($selectedProgram) {
@@ -275,19 +307,18 @@ class NilaiAssesmentController extends Controller
                 if (!empty($siakadStudents)) {
                     // Auto-sync students that are in SIAKAD but not in local OBE database
                     foreach ($siakadStudents as $s) {
-                        $exists = Mahasiswa::where('nim', $s['nim'])->exists();
-                        if (!$exists) {
-                            try {
-                                Mahasiswa::create([
-                                    'nim' => $s['nim'],
-                                    'nama' => $s['name'] ?? 'Mahasiswa Siakad',
+                        if (!isset($s['nim'])) continue;
+                        try {
+                            Mahasiswa::updateOrCreate(
+                                ['nim' => $s['nim']],
+                                [
+                                    'nama'     => $s['name'] ?? 'Mahasiswa Siakad',
                                     'angkatan' => $s['angkatan'] ?? ('20' . substr($s['nim'], 2, 2)),
-                                    'prodi' => $s['id_prodi'] ?? $selectedProgram,
-                                    'phone' => '0',
-                                ]);
-                            } catch (\Exception $ex) {
-                                \Log::error('Gagal melakukan auto-import mahasiswa ' . $s['nim'] . ': ' . $ex->getMessage());
-                            }
+                                    'prodi'    => $s['id_prodi'] ?? $selectedProgram,
+                                ]
+                            );
+                        } catch (\Exception $ex) {
+                            \Log::error('Gagal auto-import mahasiswa ' . $s['nim'] . ': ' . $ex->getMessage());
                         }
                     }
 
@@ -379,8 +410,8 @@ class NilaiAssesmentController extends Controller
                 if (\App\Models\Setting::getByKey('rumus_nilai_akhir', 'obe') === 'obe') {
                     $matkul = Matkul::find($request->id_matkul);
                     if ($matkul) {
-                        $nilaiAkhir = 0;
-                        $hasGrade = false;
+                        $nilaiSum   = 0;
+                        $nilaiCount = 0;
 
                         // Ambil semua assessments untuk matkul ini
                         $courseAssesments = Assesment::where('id_matkul', $matkul->id)->get();
@@ -389,21 +420,22 @@ class NilaiAssesmentController extends Controller
                                 ->where('id_assesment', $as->id)
                                 ->first();
                             if ($gradeRecord) {
-                                $nilaiAkhir += ($gradeRecord->nilai * ($as->bobot / 100));
-                                $hasGrade = true;
+                                $nilaiSum += $gradeRecord->nilai;
+                                $nilaiCount++;
                             }
                         }
 
-                        if ($hasGrade) {
+                        if ($nilaiCount > 0) {
+                            $tahunStart = explode('/', $tahunAjaran)[0];
                             \App\Models\Nilai::updateOrCreate(
                                 [
-                                    'nim' => $nim,
+                                    'nim'     => $nim,
                                     'kode_mk' => $matkul->kode_mk,
                                 ],
                                 [
-                                    'nilai' => round($nilaiAkhir, 2),
-                                    'tahun_ajaran' => $tahunAjaran,
-                                    'id_dosen_mata_kuliah' => null,
+                                    'nilai'                => round($nilaiSum / $nilaiCount, 2),
+                                    'tahun_ajaran'         => $tahunStart,
+                                    'id_dosen_mata_kuliah' => '0',
                                 ]
                             );
                         }
@@ -443,29 +475,30 @@ class NilaiAssesmentController extends Controller
             if ($idMatkul && \App\Models\Setting::getByKey('rumus_nilai_akhir', 'obe') === 'obe') {
                 $matkul = Matkul::find($idMatkul);
                 if ($matkul) {
-                    $nilaiAkhir = 0;
-                    $hasGrade = false;
+                    $nilaiSum   = 0;
+                    $nilaiCount = 0;
                     $courseAssesments = Assesment::where('id_matkul', $matkul->id)->get();
                     foreach ($courseAssesments as $as) {
                         $gradeRecord = NilaiAssesment::where('nim', $nim)
                             ->where('id_assesment', $as->id)
                             ->first();
                         if ($gradeRecord) {
-                            $nilaiAkhir += ($gradeRecord->nilai * ($as->bobot / 100));
-                            $hasGrade = true;
+                            $nilaiSum += $gradeRecord->nilai;
+                            $nilaiCount++;
                         }
                     }
 
-                    if ($hasGrade) {
+                    if ($nilaiCount > 0) {
+                        $tahunStart = explode('/', $tahunAjaran)[0];
                         \App\Models\Nilai::updateOrCreate(
                             [
-                                'nim' => $nim,
+                                'nim'     => $nim,
                                 'kode_mk' => $matkul->kode_mk,
-                            ],
+                             ],
                             [
-                                'nilai' => round($nilaiAkhir, 2),
-                                'tahun_ajaran' => $tahunAjaran,
-                                'id_dosen_mata_kuliah' => null,
+                                'nilai'                => round($nilaiSum / $nilaiCount, 2),
+                                'tahun_ajaran'         => $tahunStart,
+                                'id_dosen_mata_kuliah' => '0',
                             ]
                         );
                     } else {

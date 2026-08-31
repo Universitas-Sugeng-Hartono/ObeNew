@@ -35,7 +35,7 @@
                                     <select name="program_id" class="form-control btn-sm">
                                         <option value="">- Semua Prodi -</option>
                                         @foreach ($programs as $prog)
-                                            <option value="{{ $prog->id }}" {{ request('program_id') == $prog->id ? 'selected' : '' }}>
+                                            <option value="{{ $prog->ID_PRODI }}" {{ request('program_id') == $prog->ID_PRODI ? 'selected' : '' }}>
                                                 {{ $prog->NAMA_PRODI }}
                                             </option>
                                         @endforeach
@@ -54,7 +54,6 @@
                                     <th>Program Studi</th>
                                     <th>Mata Kuliah</th>
                                     <th>Nama Assesment</th>
-                                    <th>Bobot (%)</th>
                                     <th>Aksi</th>
                                 </tr>
                             </thead>
@@ -64,7 +63,6 @@
                                     <td>{{ $item->prodis->NAMA_PRODI ?? '-' }}</td>
                                     <td>{{ $item->matkuls->kode_mk ?? '-' }} - {{ $item->matkuls->nama_mk ?? '-' }}</td>
                                     <td>{{ $item->nama_assesment }}</td>
-                                    <td>{{ $item->bobot }}</td>
                                     <td>
                                         <a href="{{ route('assesment.edit', $item->id) }}" class="btn btn-rounded btn-warning btn-sm">Edit</a>
                                         <form action="{{ route('assesment.destroy', $item->id) }}" method="POST" style="display:inline;">
@@ -75,7 +73,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="5" class="text-center">Tidak ada data.</td>
+                                    <td colspan="4" class="text-center">Tidak ada data.</td>
                                 </tr>
                                 @endforelse
                             </tbody>

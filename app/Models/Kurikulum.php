@@ -17,6 +17,6 @@ class Kurikulum extends Model
 
     public function prodi()
     {
-        return $this->belongsTo(Prodi::class, 'ID_PRODI');
+        return $this->belongsTo(Prodi::class, 'ID_PRODI', 'ID_PRODI');
     }
 }

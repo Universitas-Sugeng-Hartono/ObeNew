@@ -49,11 +49,13 @@
                         </form>
                     </div>
 
+
+
                     <div class="table-responsive">
                         <table class="table table-bordered table-striped">
                             <thead>
                                 <tr>
-                                    <th>ID</th>
+                                    <th>No</th>
                                     <th>Kode PL</th>
                                     <th>Deskripsi PL</th>
                                     <th>Daftar CPL Terhubung & Bobot</th>
@@ -150,6 +152,7 @@
                             <tr class="table-secondary">
                                 <th colspan="3" class="text-right font-weight-bold">Total Akumulasi Bobot:</th>
                                 <th class="text-center" id="modalTotalBobot">0.00</th>
+                                <th></th>
                             </tr>
                         </tfoot>
                     </table>
@@ -189,6 +192,7 @@ $(document).ready(function() {
             const cplCode = item.cpls ? item.cpls.kode_cpl : '-';
             const cplDesc = item.cpls ? item.cpls.deskripsi_cpl : 'CPL tidak ditemukan';
             const bobot = parseFloat(item.bobot) || 0;
+            const itemId = item.id;
             totalBobot += bobot;
 
             // Generate actions: edit/delete only if user is not Dosen (role 5)

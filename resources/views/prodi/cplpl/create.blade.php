@@ -22,7 +22,7 @@
                         <select id="program_id" name="program_id" class="form-control mb-3">
                             <option value="">Pilih Program Studi</option>
                             @foreach ($programs as $prodi)
-                            <option value="{{ $prodi->id }}">{{ $prodi->NAMA_PRODI }}</option>
+                            <option value="{{ $prodi->ID_PRODI }}">{{ $prodi->NAMA_PRODI }}</option>
                             @endforeach
                         </select>
                         <label>PL</label>

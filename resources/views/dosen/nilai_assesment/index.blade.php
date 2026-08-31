@@ -26,7 +26,7 @@
                                 <select name="program_id" class="form-control form-control-sm border-secondary" style="border-radius: 6px; min-width: 200px;">
                                     <option value="">- Semua Prodi -</option>
                                     @foreach($programs as $prog)
-                                        <option value="{{ $prog->id }}" {{ request('program_id') == $prog->id ? 'selected' : '' }}>
+                                        <option value="{{ $prog->ID_PRODI }}" {{ request('program_id') == $prog->ID_PRODI ? 'selected' : '' }}>
                                             {{ $prog->NAMA_PRODI }}
                                         </option>
                                     @endforeach
@@ -75,7 +75,7 @@
                                         <button class="btn btn-rounded btn-info btn-sm text-white btn-detail-nilai" data-nim="{{ $item->nim }}" data-nama="{{ $item->nama }}">
                                             <i class="fas fa-eye"></i> Detail Ujian
                                         </button>
-                                        <a href="{{ route('hasil.show', $item->nim) }}" class="btn btn-rounded btn-success btn-sm text-white shadow-sm">
+                                        <a href="{{ route('hasil.show', [$item->nim, 'from' => 'nilai_assesment']) }}" class="btn btn-rounded btn-success btn-sm text-white shadow-sm">
                                             <i class="fas fa-chart-pie"></i> Portofolio CPL
                                         </a>
                                     </td>
@@ -209,16 +209,18 @@ $(document).ready(function() {
 
             // Grouping by course
             response.forEach(item => {
-                const matkulId = item.assesment && item.assesment.id_matkul ? item.assesment.id_matkul : null;
-                if (matkulId) {
-                    if (!gradesGroupedByCourse[matkulId]) {
-                        gradesGroupedByCourse[matkulId] = {
-                            kode_mk: item.assesment.matkuls.kode_mk,
-                            nama_mk: item.assesment.matkuls.nama_mk,
-                            grades: []
-                        };
+                if (item && item.assesment && item.assesment.matkuls) {
+                    const matkulId = item.assesment.id_matkul;
+                    if (matkulId) {
+                        if (!gradesGroupedByCourse[matkulId]) {
+                            gradesGroupedByCourse[matkulId] = {
+                                kode_mk: item.assesment.matkuls.kode_mk || 'N/A',
+                                nama_mk: item.assesment.matkuls.nama_mk || 'N/A',
+                                grades: []
+                            };
+                        }
+                        gradesGroupedByCourse[matkulId].grades.push(item);
                     }
-                    gradesGroupedByCourse[matkulId].grades.push(item);
                 }
             });
 

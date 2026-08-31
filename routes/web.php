@@ -27,6 +27,7 @@ Route::get('/logout', [LoginController::class, 'postLogout']);
 Route::middleware('checkToken')->group(function () {
     // Admin & Prodi (Kaprodi) only routes (roles 1, 4)
     Route::middleware('role:admin,prodi')->group(function () {
+        Route::get('/prodi/sync', [ProdiController::class, 'syncFromAPI']);
         Route::resource('prodi', ProdiController::class);
         Route::resource('kurikulum', KurikulumController::class);
         Route::resource('dosen', DosenController::class);

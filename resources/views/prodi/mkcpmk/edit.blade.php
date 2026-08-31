@@ -21,7 +21,7 @@
                         <label>CPMK</label>
                         <select name="id_cpmk" class="form-control mb-3">
                             @foreach ($cpmk as $p)
-                            <option value="{{ $p->id }}" {{ $mkcpmk->id == $p->id ? 'selected' : '' }}>
+                            <option value="{{ $p->id }}" {{ $mkcpmk->id_cpmk == $p->id ? 'selected' : '' }}>
                                 {{ $p->deskripsi }}
                             </option>
                             @endforeach
@@ -29,7 +29,7 @@
                         <label>CPL</label>
                         <select name="id_mk" class="form-control mb-3">
                             @foreach ($matkul as $p)
-                            <option value="{{ $p->id }}" {{ $mkcpmk->id == $p->id ? 'selected' : '' }}>
+                            <option value="{{ $p->id }}" {{ $mkcpmk->id_mk == $p->id ? 'selected' : '' }}>
                                 {{ $p->kode_mk }}
                             </option>
                             @endforeach

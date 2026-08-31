@@ -12,7 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('cpmk', function (Blueprint $table) {
-            $table->string('kode_cpmk')->nullable()->after('id');
+            if (!Schema::hasColumn('cpmk', 'kode_cpmk')) {
+                $table->string('kode_cpmk')->nullable()->after('id');
+            }
         });
     }
 
@@ -22,7 +24,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('cpmk', function (Blueprint $table) {
-            $table->dropColumn('kode_cpmk');
+            if (Schema::hasColumn('cpmk', 'kode_cpmk')) {
+                $table->dropColumn('kode_cpmk');
+            }
         });
     }
 };

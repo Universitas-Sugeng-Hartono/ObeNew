@@ -94,7 +94,7 @@ class StatistikController extends Controller
 
         if ($userRole == 5 && !empty($taughtMatkuls)) {
             $prodiIds = \App\Models\Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
-            $programs = Prodi::whereIn('id', $prodiIds)->get();
+            $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
         } else {
             $programs = Prodi::all();
         }

@@ -42,10 +42,7 @@
                             <label>Nama Assesment (Contoh: UTS, UAS, Tugas 1)</label>
                             <input type="text" name="nama_assesment" class="form-control" value="{{ $assesment->nama_assesment }}" required>
                         </div>
-                        <div class="form-group mb-3">
-                            <label>Bobot Keseluruhan (%) (Maksimal 100)</label>
-                            <input type="number" step="0.01" name="bobot" class="form-control" value="{{ $assesment->bobot }}" required>
-                        </div>
+                        <input type="hidden" name="bobot" value="0">
                         <div class="form-group">
                             <button type="submit" class="btn btn-rounded btn-primary mb-3">Simpan</button>
                             <a href="{{ route('assesment.index') }}" class="btn btn-rounded btn-secondary mb-3">Kembali</a>

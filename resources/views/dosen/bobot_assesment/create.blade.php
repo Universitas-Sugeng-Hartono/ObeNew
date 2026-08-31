@@ -32,7 +32,7 @@
                             <select id="program_id" name="program_id" class="form-control" required>
                                 <option value="">Pilih Program Studi</option>
                                 @foreach ($programs as $program)
-                                <option value="{{ $program->id }}" {{ (isset($selectedMatkul) && $selectedMatkul->id_prodi == $program->id) ? 'selected' : '' }}>{{ $program->NAMA_PRODI }}</option>
+                                <option value="{{ $program->ID_PRODI }}" {{ (isset($selectedMatkul) && $selectedMatkul->id_prodi == $program->ID_PRODI) ? 'selected' : '' }}>{{ $program->NAMA_PRODI }}</option>
                                 @endforeach
                             </select>
                         </div>

@@ -24,6 +24,6 @@ class SubCPMK extends Model
 
     public function prodis()
     {
-        return $this->belongsTo(Prodi::class, 'program_id');
+        return $this->belongsTo(Prodi::class, 'program_id', 'ID_PRODI');
     }
 }

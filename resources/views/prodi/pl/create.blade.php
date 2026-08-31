@@ -30,7 +30,7 @@
                         <label>Program Studi</label>
                         <select name="program_id" class="form-control mb-3">
                             @foreach ($program as $p)
-                            <option value="{{ $p->id }}">{{ $p->NAMA_PRODI }}</option>
+                            <option value="{{ $p->ID_PRODI }}">{{ $p->NAMA_PRODI }}</option>
                             @endforeach
                         </select>
                         <label>Deskripsi PL</label>

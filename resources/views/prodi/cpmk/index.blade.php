@@ -32,7 +32,7 @@
                                     <select name="program_id" class="form-control btn-sm">
                                         <option value="">- Pilih Prodi -</option>
                                         @foreach ($programs as $prog)
-                                            <option value="{{ $prog->id }}" {{ request('program_id') == $prog->id ? 'selected' : '' }}>
+                                            <option value="{{ $prog->ID_PRODI }}" {{ request('program_id') == $prog->ID_PRODI ? 'selected' : '' }}>
                                                 {{ $prog->NAMA_PRODI }}
                                             </option>
                                         @endforeach

@@ -31,6 +31,6 @@ class NilaiAssesment extends Model
 
     public function prodi()
     {
-        return $this->belongsTo(Prodi::class, 'program_id');
+        return $this->belongsTo(Prodi::class, 'program_id', 'ID_PRODI');
     }
 }

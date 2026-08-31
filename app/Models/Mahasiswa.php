@@ -15,11 +15,10 @@ class Mahasiswa extends Model
         'nama',
         'angkatan',
         'prodi',
-        'phone',
     ];
 
     public function prodis()
     {
-        return $this->belongsTo(Prodi::class, 'prodi');
+        return $this->belongsTo(Prodi::class, 'prodi', 'ID_PRODI');
     }
 }
