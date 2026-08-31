@@ -132,9 +132,9 @@ class CPMKController extends Controller
 
             if (!empty($taughtMK)) {
                 $query->whereIn('kode_mk', $taughtMK);
-            } else {
-                $query->whereRaw('1 = 0');
             }
+            // Jika taughtMK kosong (API offline & tidak ada DosenMatkul),
+            // tampilkan semua mata kuliah untuk prodi ini agar form tetap bisa digunakan
         }
         
         $matkul = $query->get();

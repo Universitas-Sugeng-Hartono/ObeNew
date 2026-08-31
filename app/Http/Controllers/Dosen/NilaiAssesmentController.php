@@ -18,6 +18,7 @@ use App\Models\Hasil;
 use App\Models\Statistik;
 use App\Models\Dosen;
 use App\Models\DosenMatkul;
+use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use DB;
@@ -356,6 +357,9 @@ class NilaiAssesmentController extends Controller
                 ->toArray();
         }
 
+        // Ambil rumus kustom jika ada
+        $rumusKustom = $selectedMatkul ? Setting::getByKey('rumus_nilai_akhir_matkul_' . $selectedMatkul, null) : null;
+
         return view('dosen.nilai_assesment.create', compact(
             'programs',
             'matkuls',
@@ -367,7 +371,8 @@ class NilaiAssesmentController extends Controller
             'selectedKelas',
             'classes',
             'tahunAjaran',
-            'academicYears'
+            'academicYears',
+            'rumusKustom'
         ));
     }
     public function store(Request $request)
@@ -379,71 +384,59 @@ class NilaiAssesmentController extends Controller
             'nilai' => 'required|array',
         ]);
 
-        $programId = $request->program_id;
+        $programId  = $request->program_id;
         $tahunAjaran = $request->tahun_ajaran;
+        $idMatkul   = $request->id_matkul;
+        $matkul     = Matkul::find($idMatkul);
+
+        // Ambil rumus kustom jika ada
+        $rumusKustom = Setting::getByKey('rumus_nilai_akhir_matkul_' . $idMatkul, null);
 
         DB::beginTransaction();
         try {
-            // Loop through students
             foreach ($request->nilai as $nim => $grades) {
-                // Loop through assessments
                 foreach ($grades as $idAssesment => $nilai) {
                     if ($nilai !== null && $nilai !== '') {
                         NilaiAssesment::updateOrCreate(
-                            [
-                                'nim' => $nim,
-                                'id_assesment' => $idAssesment,
-                            ],
-                            [
-                                'nilai' => $nilai,
-                                'tahun_ajaran' => $tahunAjaran,
-                                'program_id' => $programId,
-                            ]
+                            ['nim' => $nim, 'id_assesment' => $idAssesment],
+                            ['nilai' => $nilai, 'tahun_ajaran' => $tahunAjaran, 'program_id' => $programId]
                         );
                     }
                 }
 
-                // Hitung Ulang OBE untuk Mahasiswa ini setelah semua nilai assessment diinput
                 $this->calculateObeForStudent($nim, $programId, $tahunAjaran);
 
-                // Hitung Nilai Akhir Kuliah secara otomatis jika diatur ke 'obe'
-                if (\App\Models\Setting::getByKey('rumus_nilai_akhir', 'obe') === 'obe') {
-                    $matkul = Matkul::find($request->id_matkul);
-                    if ($matkul) {
+                if (Setting::getByKey('rumus_nilai_akhir', 'obe') === 'obe' && $matkul) {
+                    // Ambil assessment AKTIF saja
+                    $courseAssesments = Assesment::where('id_matkul', $matkul->id)->where('is_active', true)->get();
+
+                    if ($rumusKustom) {
+                        // Hitung dengan rumus kustom
+                        $naValue = $this->computeCustomFormula($rumusKustom, $nim, $courseAssesments);
+                    } else {
+                        // Hitung rata-rata sederhana dari assessment aktif
                         $nilaiSum   = 0;
                         $nilaiCount = 0;
-
-                        // Ambil semua assessments untuk matkul ini
-                        $courseAssesments = Assesment::where('id_matkul', $matkul->id)->get();
                         foreach ($courseAssesments as $as) {
-                            $gradeRecord = NilaiAssesment::where('nim', $nim)
-                                ->where('id_assesment', $as->id)
-                                ->first();
+                            $gradeRecord = NilaiAssesment::where('nim', $nim)->where('id_assesment', $as->id)->first();
                             if ($gradeRecord) {
                                 $nilaiSum += $gradeRecord->nilai;
                                 $nilaiCount++;
                             }
                         }
+                        $naValue = $nilaiCount > 0 ? round($nilaiSum / $nilaiCount, 2) : null;
+                    }
 
-                        if ($nilaiCount > 0) {
-                            $tahunStart = explode('/', $tahunAjaran)[0];
-                            \App\Models\Nilai::updateOrCreate(
-                                [
-                                    'nim'     => $nim,
-                                    'kode_mk' => $matkul->kode_mk,
-                                ],
-                                [
-                                    'nilai'                => round($nilaiSum / $nilaiCount, 2),
-                                    'tahun_ajaran'         => $tahunStart,
-                                    'id_dosen_mata_kuliah' => '0',
-                                ]
-                            );
-                        }
+                    if ($naValue !== null) {
+                        $tahunStart = explode('/', $tahunAjaran)[0];
+                        \App\Models\Nilai::updateOrCreate(
+                            ['nim' => $nim, 'kode_mk' => $matkul->kode_mk],
+                            ['nilai' => round($naValue, 2), 'tahun_ajaran' => $tahunStart, 'id_dosen_mata_kuliah' => '0']
+                        );
                     }
                 }
             }
 
-            // Hitung Ulang Statistik Global CPMK-CPL untuk Prodi ini
             $this->calculateGlobalStatistik($programId);
 
             DB::commit();
@@ -452,6 +445,39 @@ class NilaiAssesmentController extends Controller
             DB::rollBack();
             \Log::error('Gagal menyimpan nilai assessment:', ['error' => $e->getMessage()]);
             return back()->withInput()->with('error', 'Gagal menyimpan nilai: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Hitung Nilai Akhir menggunakan rumus kustom.
+     * Contoh rumus: (UTS + UAS + TUGAS) / 3  atau  0.3*UTS + 0.5*UAS + 0.2*TUGAS
+     */
+    private function computeCustomFormula(string $formula, string $nim, $assessments): ?float
+    {
+        $vars = [];
+        foreach ($assessments as $as) {
+            $gradeRecord = NilaiAssesment::where('nim', $nim)->where('id_assesment', $as->id)->first();
+            $safeKey = preg_replace('/[^A-Z0-9_]/i', '_', strtoupper($as->nama_assesment));
+            $vars[$safeKey] = $gradeRecord ? (float) $gradeRecord->nilai : 0.0;
+        }
+
+        // Ganti variabel di formula
+        $expr = strtoupper($formula);
+        foreach ($vars as $key => $val) {
+            $expr = str_replace($key, (string)$val, $expr);
+        }
+
+        // Bersihkan karakter berbahaya; hanya izinkan angka, operator, dan spasi
+        $expr = preg_replace('/[^0-9+\-*\/()\. ]/', '', $expr);
+
+        if (empty(trim($expr))) return null;
+
+        try {
+            $result = eval('return ' . $expr . ';');
+            return is_numeric($result) ? (float) $result : null;
+        } catch (\Throwable $e) {
+            \Log::error('Gagal evaluate rumus kustom: ' . $e->getMessage());
+            return null;
         }
     }
 
@@ -687,5 +713,101 @@ class NilaiAssesmentController extends Controller
             ->get();
             
         return response()->json($grades);
+    }
+
+    /**
+     * Toggle is_active status sebuah Assessment
+     */
+    public function toggleAssesmentActive(Request $request, $id)
+    {
+        $assesment = Assesment::findOrFail($id);
+        $assesment->update(['is_active' => !$assesment->is_active]);
+        return response()->json([
+            'success'   => true,
+            'is_active' => (bool) $assesment->fresh()->is_active,
+            'message'   => 'Status assessment berhasil diubah.'
+        ]);
+    }
+
+    /**
+     * Simpan rumus nilai akhir kustom per mata kuliah
+     */
+    public function saveRumus(Request $request, $idMatkul)
+    {
+        $request->validate(['rumus' => 'required|string|max:500']);
+        Setting::setByKey('rumus_nilai_akhir_matkul_' . $idMatkul, trim($request->rumus));
+        return response()->json(['success' => true, 'message' => 'Rumus berhasil disimpan.']);
+    }
+
+    /**
+     * Hapus rumus kustom (kembali ke rata-rata)
+     */
+    public function deleteRumus($idMatkul)
+    {
+        Setting::where('key', 'rumus_nilai_akhir_matkul_' . $idMatkul)->delete();
+        return response()->json(['success' => true, 'message' => 'Rumus dihapus, kembali ke rata-rata.']);
+    }
+
+    /**
+     * Hitung dan kembalikan capaian CPMK individu seorang mahasiswa di suatu mata kuliah
+     */
+    public function getCpmkScores($nim, $idMatkul)
+    {
+        $cpmks   = CPMK::where('id_cpmk', $idMatkul)->get();
+        $results = [];
+
+        foreach ($cpmks as $cpmk) {
+            $score = $this->calculateStudentCpmkScore($nim, $cpmk->id);
+            $results[] = [
+                'kode_cpmk'   => $cpmk->kode_cpmk,
+                'deskripsi'   => $cpmk->deskripsi,
+                'nilai_cpmk'  => $score !== null ? round($score, 2) : null,
+            ];
+        }
+
+        // Jika tidak ada CPMK langsung di matkul, coba lewat sub_cpmk
+        if (empty($results)) {
+            $subCpmks = SubCPMK::whereHas('cpmks', function($q) use ($idMatkul) {
+                $q->where('id_cpmk', $idMatkul);
+            })->with('cpmks')->get();
+
+            $cpmkGroups = $subCpmks->groupBy(fn($s) => $s->id_cpmk);
+            foreach ($cpmkGroups as $cpmkId => $subs) {
+                $firstSub = $subs->first();
+                $score = $this->calculateStudentCpmkScore($nim, $cpmkId);
+                $results[] = [
+                    'kode_cpmk'  => $firstSub->cpmks->kode_cpmk ?? '-',
+                    'deskripsi'  => $firstSub->cpmks->deskripsi ?? '-',
+                    'nilai_cpmk' => $score !== null ? round($score, 2) : null,
+                ];
+            }
+        }
+
+        return response()->json(['nim' => $nim, 'cpmk_scores' => $results]);
+    }
+
+    /**
+     * Export data template nilai ke JSON untuk diunduh sebagai Excel di frontend
+     */
+    public function exportTemplate(Request $request)
+    {
+        $idMatkul  = $request->id_matkul;
+        $programId = $request->program_id;
+
+        $assesments = Assesment::where('id_matkul', $idMatkul)->where('is_active', true)->get();
+        $students   = Mahasiswa::where('prodi', $programId)->get();
+
+        $headers = array_merge(['NIM', 'Nama'], $assesments->pluck('nama_assesment')->toArray());
+        $rows    = [];
+        foreach ($students as $mhs) {
+            $row = [$mhs->nim, $mhs->nama];
+            foreach ($assesments as $as) {
+                $grade = NilaiAssesment::where('nim', $mhs->nim)->where('id_assesment', $as->id)->first();
+                $row[] = $grade ? $grade->nilai : '';
+            }
+            $rows[] = $row;
+        }
+
+        return response()->json(['headers' => $headers, 'rows' => $rows]);
     }
 }

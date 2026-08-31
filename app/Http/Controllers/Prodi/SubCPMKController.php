@@ -125,8 +125,14 @@ class SubCPMKController extends Controller
                 }
             }
 
-            $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
-            $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
+            if (!empty($taughtMatkuls)) {
+                $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
+                $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
+            }
+            // Jika masih kosong, fallback ke semua prodi
+            if ($programs->isEmpty()) {
+                $programs = Prodi::all();
+            }
         }
 
         return view('prodi.subcpmk.create', compact('programs'));
@@ -209,8 +215,14 @@ class SubCPMKController extends Controller
                 }
             }
 
-            $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
-            $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
+            if (!empty($taughtMatkuls)) {
+                $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
+                $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
+            }
+            // Jika masih kosong, fallback ke semua prodi
+            if ($programs->isEmpty()) {
+                $programs = Prodi::all();
+            }
         }
 
         return view('prodi.subcpmk.edit', compact('subcpmk', 'programs'));

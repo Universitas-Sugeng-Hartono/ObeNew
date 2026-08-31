@@ -13,6 +13,7 @@ class Assesment extends Model
         'id',
         'nama_assesment',
         'bobot',
+        'is_active',
         'id_matkul',
         'program_id',
     ];

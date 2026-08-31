@@ -95,6 +95,11 @@ Route::middleware('checkToken')->group(function () {
         Route::resource('nilai_assesment', NilaiAssesmentController::class);
         Route::get('/get-mahasiswa-by-prodi/{prodi_id}', [NilaiAssesmentController::class, 'getMahasiswaByProdi']);
         Route::get('/get-student-grades-detail/{nim}', [NilaiAssesmentController::class, 'getStudentGradesDetail']);
+        Route::get('/nilai_assesment/export-template', [NilaiAssesmentController::class, 'exportTemplate'])->name('nilai_assesment.export_template');
+        Route::get('/get-cpmk-scores/{nim}/{id_matkul}', [NilaiAssesmentController::class, 'getCpmkScores'])->name('nilai_assesment.cpmk_scores');
+        Route::post('/assesment/{id}/toggle-active', [NilaiAssesmentController::class, 'toggleAssesmentActive'])->name('assesment.toggle_active');
+        Route::post('/nilai-rumus/{id_matkul}', [NilaiAssesmentController::class, 'saveRumus'])->name('nilai_assesment.save_rumus');
+        Route::delete('/nilai-rumus/{id_matkul}', [NilaiAssesmentController::class, 'deleteRumus'])->name('nilai_assesment.delete_rumus');
 
         Route::resource('statisik', StatistikController::class);
     });

@@ -10,45 +10,60 @@
     </div>
 </div>
 
+{{-- @media print CSS --}}
+<style>
+@media print {
+    .page-breadcrumb, .navbar, .sidebar, .page-wrapper > .page-sidebar,
+    #filterForm, .alert, .btn-toolbar-custom, .btn, .no-print {
+        display: none !important;
+    }
+    .print-only { display: block !important; }
+    body, .page-wrapper, .page-content, .container-fluid, .card, .card-body {
+        padding: 0 !important; margin: 0 !important; border: none !important; box-shadow: none !important;
+    }
+    table { font-size: 10px; }
+    th, td { padding: 4px 6px !important; }
+}
+.print-only { display: none; }
+.bg-light-extra { background-color: #f8fafc !important; }
+.bg-light-info  { background-color: #e0f2fe !important; }
+.bg-light-warning { background-color: #fef3c7 !important; }
+.align-middle { vertical-align: middle !important; }
+.assesment-inactive input { background-color: #f0f0f0 !important; color: #aaa !important; pointer-events: none; }
+.assesment-inactive th { opacity: 0.5; text-decoration: line-through; }
+.btn-toolbar-custom .btn { border-radius: 20px; font-size: 13px; padding: 6px 14px; }
+#toastMsg { position: fixed; bottom: 30px; right: 30px; z-index: 9999; min-width: 260px; }
+</style>
+
 <div class="container-fluid">
     <div class="row">
         <div class="col-12">
             <div class="card shadow-sm border-0" style="border-radius: 12px;">
                 <div class="card-body p-4">
-                    <h4 class="card-title text-dark font-weight-bold mb-3"><i class="fas fa-filter text-info"></i> Pilih Kelas & Mata Kuliah</h4>
-                    
-                    <!-- Alerts -->
+                    <h4 class="card-title text-dark font-weight-bold mb-3"><i class="fas fa-filter text-info"></i> Pilih Kelas &amp; Mata Kuliah</h4>
+
+                    {{-- Alerts --}}
                     @if(session('success'))
                         <div class="alert alert-success alert-dismissible fade show" role="alert">
                             <strong>Berhasil!</strong> {{ session('success') }}
-                            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                                <span aria-hidden="true">&times;</span>
-                            </button>
+                            <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
                         </div>
                     @endif
                     @if(session('error'))
                         <div class="alert alert-danger alert-dismissible fade show" role="alert">
                             <strong>Gagal!</strong> {{ session('error') }}
-                            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                                <span aria-hidden="true">&times;</span>
-                            </button>
+                            <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
                         </div>
                     @endif
                     @if($errors->any())
                         <div class="alert alert-danger alert-dismissible fade show" role="alert">
                             <strong>Terdapat Kesalahan:</strong>
-                            <ul class="mb-0">
-                                @foreach($errors->all() as $err)
-                                    <li>{{ $err }}</li>
-                                @endforeach
-                            </ul>
-                            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                                <span aria-hidden="true">&times;</span>
-                            </button>
+                            <ul class="mb-0">@foreach($errors->all() as $err)<li>{{ $err }}</li>@endforeach</ul>
+                            <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
                         </div>
                     @endif
 
-                    <!-- Filter Form -->
+                    {{-- Filter Form --}}
                     <form method="GET" action="{{ route('nilai_assesment.create') }}" id="filterForm">
                         <div class="row mb-3">
                             <div class="col-md-3">
@@ -78,9 +93,7 @@
                                 <select id="kelas" name="kelas" class="form-control form-control-line" style="border-radius: 6px;">
                                     <option value="">Semua Kelas</option>
                                     @foreach ($classes as $cls)
-                                        <option value="{{ $cls }}" {{ $selectedKelas == $cls ? 'selected' : '' }}>
-                                            Kelas {{ $cls }}
-                                        </option>
+                                        <option value="{{ $cls }}" {{ $selectedKelas == $cls ? 'selected' : '' }}>Kelas {{ $cls }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -88,12 +101,8 @@
                                 <label class="small font-weight-bold text-muted text-uppercase">Tahun Ajaran</label>
                                 <select name="tahun_ajaran" class="form-control form-control-line" required style="border-radius: 6px;" onchange="this.form.submit()">
                                     @foreach ($academicYears as $year)
-                                        @php
-                                            $yearName = is_array($year) ? $year['name'] : $year->name;
-                                        @endphp
-                                        <option value="{{ $yearName }}" {{ $tahunAjaran == $yearName ? 'selected' : '' }}>
-                                            {{ $yearName }}
-                                        </option>
+                                        @php $yearName = is_array($year) ? $year['name'] : $year->name; @endphp
+                                        <option value="{{ $yearName }}" {{ $tahunAjaran == $yearName ? 'selected' : '' }}>{{ $yearName }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -105,20 +114,21 @@
 
                     <hr class="my-4">
 
-                    <!-- Grade Spreadsheet Grid -->
+                    {{-- Grade Spreadsheet Grid --}}
                     @if(!empty($students) && !empty($assesments))
                         @php
                             $isLocked = \App\Models\Setting::getByKey('status_pengisian_nilai', 'Buka') === 'Kunci';
                         @endphp
 
                         @if($isLocked)
-                            <div class="alert alert-danger border-0 mb-3 bg-light-danger text-dark" style="border-radius: 8px;">
+                            <div class="alert alert-danger border-0 mb-3" style="border-radius: 8px;">
                                 <i class="fas fa-lock text-danger mr-2"></i>
-                                <strong>Akses Dikunci:</strong> Pengisian nilai assessment untuk periode ini telah dikunci oleh Kaprodi / Admin. Anda hanya dapat melihat nilai saat ini (Read-Only).
+                                <strong>Akses Dikunci:</strong> Pengisian nilai assessment untuk periode ini telah dikunci. Mode Read-Only.
                             </div>
                         @endif
 
-                        <div class="alert alert-info border-0 mb-4 bg-light-info text-dark" style="border-radius: 8px;">
+                        {{-- Assessment Bobot Status --}}
+                        <div class="alert alert-info border-0 mb-3" style="border-radius: 8px;">
                             <i class="fas fa-info-circle text-info mr-2"></i>
                             <strong>Status Matriks Bobot Assessment:</strong>
                             @php
@@ -129,38 +139,80 @@
                             @endphp
                             @if($allMapped)
                                 <span class="badge badge-success px-2 py-1"><i class="fas fa-check-circle"></i> Lengkap ({{ $mappedCount }}/{{ $totalCount }})</span>
-                                <small class="text-success ml-2">Semua assessment sudah dipetakan ke Sub-CPMK.</small>
                             @elseif($mappedCount > 0)
                                 <span class="badge badge-warning px-2 py-1">{{ $mappedCount }}/{{ $totalCount }}</span>
-                                <small class="text-warning ml-2 d-block d-md-inline">Peringatan: {{ $totalCount - $mappedCount }} assessment belum dipetakan ke Sub-CPMK. Silakan lengkapi di menu <strong>Bobot Assessment</strong> pada halaman OBE.</small>
+                                <small class="text-warning ml-2">{{ $totalCount - $mappedCount }} assessment belum dipetakan ke Sub-CPMK.</small>
                             @else
                                 <span class="badge badge-danger px-2 py-1">0/{{ $totalCount }}</span>
-                                <small class="text-danger ml-2 d-block d-md-inline">Peringatan: Matriks Bobot Assessment belum dikonfigurasi. Nilai akhir tidak dapat dihitung. Silakan isi di menu <strong>Bobot Assessment</strong> pada halaman OBE.</small>
+                                <small class="text-danger ml-2">Matriks Bobot Assessment belum dikonfigurasi.</small>
+                            @endif
+
+                            @if($rumusKustom)
+                                <span class="badge badge-primary px-2 py-1 ml-2"><i class="fas fa-function mr-1"></i>Rumus Kustom Aktif</span>
                             @endif
                         </div>
 
-                        <form method="POST" action="{{ route('nilai_assesment.store') }}">
+                        {{-- === ACTION TOOLBAR === --}}
+                        <div class="btn-toolbar-custom d-flex flex-wrap gap-2 mb-3 no-print" style="gap: 8px;">
+                            {{-- Export Excel --}}
+                            <button type="button" id="btnExportExcel" class="btn btn-success shadow-sm"
+                                    data-matkul="{{ $selectedMatkul }}" data-prodi="{{ $selectedProgram }}">
+                                <i class="fas fa-file-excel mr-1"></i> Unduh Template Excel
+                            </button>
+
+                            {{-- Import Excel --}}
+                            <button type="button" class="btn btn-warning shadow-sm" onclick="document.getElementById('excelImportFile').click()">
+                                <i class="fas fa-file-upload mr-1"></i> Unggah Nilai Excel
+                            </button>
+                            <input type="file" id="excelImportFile" accept=".xlsx,.xls,.csv" style="display:none">
+
+                            {{-- Cetak PDF --}}
+                            <button type="button" class="btn btn-danger shadow-sm" onclick="window.print()">
+                                <i class="fas fa-print mr-1"></i> Cetak PDF
+                            </button>
+
+                            {{-- Nilai Berlaku --}}
+                            <button type="button" class="btn btn-secondary shadow-sm" data-toggle="modal" data-target="#modalNilaiBerlaku">
+                                <i class="fas fa-toggle-on mr-1"></i> Nilai Berlaku
+                            </button>
+
+                            {{-- Set Rumus --}}
+                            <button type="button" class="btn btn-primary shadow-sm" data-toggle="modal" data-target="#modalSetRumus">
+                                <i class="fas fa-calculator mr-1"></i> Set Rumus
+                            </button>
+                        </div>
+
+                        {{-- Print Header (only visible when printing) --}}
+                        <div class="print-only mb-3">
+                            <h5>Daftar Nilai Mahasiswa</h5>
+                            <p>Tahun Ajaran: {{ $tahunAjaran }} | Mata Kuliah: {{ optional(\App\Models\Matkul::find($selectedMatkul))->nama_mk }}</p>
+                        </div>
+
+                        {{-- The main spreadsheet form --}}
+                        <form method="POST" action="{{ route('nilai_assesment.store') }}" id="gradeForm">
                             @csrf
                             <input type="hidden" name="program_id" value="{{ $selectedProgram }}">
                             <input type="hidden" name="id_matkul" value="{{ $selectedMatkul }}">
                             <input type="hidden" name="tahun_ajaran" value="{{ $tahunAjaran }}">
 
                             <div class="table-responsive mb-4" style="border-radius: 8px; overflow: hidden; border: 1px solid #e9ecef;">
-                                <table class="table table-striped table-bordered mb-0 align-middle">
+                                <table class="table table-striped table-bordered mb-0 align-middle" id="gradeTable">
                                     <thead class="bg-primary text-white">
                                         <tr class="align-middle">
                                             <th class="text-center" style="width: 50px;">No</th>
                                             <th style="width: 130px;">NIM</th>
                                             <th>Nama Mahasiswa</th>
                                             @foreach($assesments as $as)
-                                                <th class="text-center" style="width: 150px;">
+                                                <th class="text-center assesment-col-{{ $as->id }} {{ !$as->is_active ? 'assesment-inactive' : '' }}" style="width: 150px;" data-assesment-id="{{ $as->id }}">
                                                     <span class="d-block font-weight-bold">{{ $as->nama_assesment }}</span>
                                                     <small class="badge badge-light text-primary mt-1">{{ $as->bobot }}%</small>
+                                                    @if(!$as->is_active)
+                                                        <span class="badge badge-secondary d-block mt-1" style="font-size:9px;">Non-Aktif</span>
+                                                    @endif
                                                 </th>
                                             @endforeach
-                                            <th class="text-center bg-dark text-white font-weight-bold" style="width: 120px;">
-                                                Nilai Akhir (NA)
-                                            </th>
+                                            <th class="text-center bg-dark text-white font-weight-bold no-print" style="width: 80px;">CPMK</th>
+                                            <th class="text-center bg-dark text-white font-weight-bold" style="width: 120px;">Nilai Akhir (NA)</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -171,31 +223,42 @@
                                                 <td class="font-weight-medium text-dark">{{ $mhs->nama }}</td>
                                                 @php
                                                     $mhsGrades = $existingGrades[$mhs->nim] ?? [];
-                                                    $nilaiSum = 0;
+                                                    $nilaiSum   = 0;
                                                     $nilaiCount = 0;
                                                 @endphp
                                                 @foreach($assesments as $as)
                                                     @php
                                                         $val = $mhsGrades[$as->id] ?? null;
-                                                        if ($val !== null) {
+                                                        if ($val !== null && $as->is_active) {
                                                             $nilaiSum += $val;
                                                             $nilaiCount++;
                                                         }
                                                     @endphp
-                                                    <td class="p-1">
-                                                        <input type="number" 
-                                                               name="nilai[{{ $mhs->nim }}][{{ $as->id }}]" 
-                                                               step="0.01" 
-                                                               min="0" 
-                                                               max="100" 
+                                                    <td class="p-1 assesment-col-{{ $as->id }} {{ !$as->is_active ? 'assesment-inactive' : '' }}">
+                                                        <input type="number"
+                                                               name="nilai[{{ $mhs->nim }}][{{ $as->id }}]"
+                                                               step="0.01"
+                                                               min="0"
+                                                               max="100"
                                                                class="form-control form-control-sm text-center grade-input"
                                                                value="{{ $val }}"
                                                                data-weight="{{ $as->bobot }}"
+                                                               data-active="{{ $as->is_active ? '1' : '0' }}"
                                                                placeholder="-"
-                                                               {{ $isLocked ? 'readonly' : '' }}
+                                                               {{ ($isLocked || !$as->is_active) ? 'readonly' : '' }}
                                                                style="font-weight: 500; border-radius: 4px; border: 1px solid #cbd5e1;">
                                                     </td>
                                                 @endforeach
+                                                {{-- CPMK button column --}}
+                                                <td class="text-center no-print">
+                                                    <button type="button" class="btn btn-sm btn-outline-info btn-cpmk"
+                                                            data-nim="{{ $mhs->nim }}"
+                                                            data-matkul="{{ $selectedMatkul }}"
+                                                            data-nama="{{ $mhs->nama }}"
+                                                            style="border-radius: 12px; font-size: 11px; padding: 2px 10px;">
+                                                        CPMK
+                                                    </button>
+                                                </td>
                                                 <td class="text-center bg-light-extra font-weight-bold text-dark fs-5 na-value">
                                                     {{ $nilaiCount > 0 ? number_format($nilaiSum / $nilaiCount, 2) : '-' }}
                                                 </td>
@@ -205,20 +268,21 @@
                                 </table>
                             </div>
 
-                            <div class="form-group mb-2">
+                            <div class="form-group mb-2 no-print">
                                 <button type="submit" class="btn btn-rounded btn-primary px-4 btn-lg shadow-sm" {{ $isLocked ? 'disabled' : '' }}>
-                                    <i class="fas fa-save mr-1"></i> Simpan & Hitung Capaian OBE
+                                    <i class="fas fa-save mr-1"></i> Simpan &amp; Hitung Capaian OBE
                                 </button>
                                 <a href="{{ route('nilai_assesment.index') }}" class="btn btn-rounded btn-secondary px-4 btn-lg ml-2">
                                     Kembali
                                 </a>
                             </div>
                         </form>
+
                     @elseif($selectedProgram && $selectedMatkul)
-                        <div class="alert alert-warning text-center border-0 p-4 bg-light-warning" style="border-radius: 8px;">
+                        <div class="alert alert-warning text-center border-0 p-4" style="border-radius: 8px;">
                             <i class="fas fa-exclamation-triangle text-warning mb-2" style="font-size: 2rem;"></i>
                             <h5 class="font-weight-bold text-dark">Data Belum Lengkap</h5>
-                            <p class="text-muted mb-0">Tidak ditemukan mahasiswa atau komponen assessment aktif untuk mata kuliah ini. Pastikan Anda telah membuat assessment di dashboard OBE.</p>
+                            <p class="text-muted mb-0">Tidak ditemukan mahasiswa atau komponen assessment aktif untuk mata kuliah ini.</p>
                         </div>
                     @endif
                 </div>
@@ -227,85 +291,426 @@
     </div>
 </div>
 
+{{-- ============================================================ --}}
+{{-- MODAL 1: Nilai Berlaku (Toggle Assessment Active/Inactive)   --}}
+{{-- ============================================================ --}}
+<div class="modal fade" id="modalNilaiBerlaku" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content" style="border-radius: 12px;">
+            <div class="modal-header bg-secondary text-white" style="border-radius: 12px 12px 0 0;">
+                <h5 class="modal-title"><i class="fas fa-toggle-on mr-2"></i> Form Nilai Berlaku</h5>
+                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small mb-3">Aktifkan atau nonaktifkan komponen assessment. Assessment yang dinonaktifkan tidak akan ikut dalam perhitungan Nilai Akhir.</p>
+                <div id="assesmentToggleList">
+                    @if(!empty($assesments))
+                        @foreach($assesments as $as)
+                        <div class="d-flex align-items-center justify-content-between mb-3 p-3" style="border: 1px solid #e9ecef; border-radius: 8px;" id="toggle-row-{{ $as->id }}">
+                            <div>
+                                <strong>{{ $as->nama_assesment }}</strong>
+                                <span class="badge badge-light text-primary ml-2">{{ $as->bobot }}%</span>
+                            </div>
+                            <button type="button"
+                                    class="btn btn-sm btn-toggle-active {{ $as->is_active ? 'btn-success' : 'btn-outline-secondary' }}"
+                                    data-id="{{ $as->id }}"
+                                    data-active="{{ $as->is_active ? '1' : '0' }}"
+                                    style="border-radius: 20px; min-width: 110px;">
+                                {{ $as->is_active ? '✓ Aktif' : '✗ Non-Aktif' }}
+                            </button>
+                        </div>
+                        @endforeach
+                    @else
+                        <p class="text-muted text-center">Pilih mata kuliah terlebih dahulu.</p>
+                    @endif
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-rounded" data-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- ============================================================ --}}
+{{-- MODAL 2: Set Rumus Nilai Akhir                               --}}
+{{-- ============================================================ --}}
+<div class="modal fade" id="modalSetRumus" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+        <div class="modal-content" style="border-radius: 12px;">
+            <div class="modal-header bg-primary text-white" style="border-radius: 12px 12px 0 0;">
+                <h5 class="modal-title"><i class="fas fa-calculator mr-2"></i> Form Rumus Nilai Akhir</h5>
+                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info border-0" style="border-radius: 8px;">
+                    <strong>Petunjuk:</strong> Gunakan nama assessment (huruf besar, spasi ganti <code>_</code>) sebagai variabel.
+                    <br>Contoh assessment "<em>Tugas 1</em>" → variabel: <code>TUGAS_1</code>
+                    <br><strong>Contoh rumus:</strong> <code>(UTS + UAS + TUGAS_1) / 3</code> &nbsp;|&nbsp; <code>0.3*UTS + 0.5*UAS + 0.2*TUGAS_1</code>
+                </div>
+
+                <div class="mb-3">
+                    <label class="font-weight-bold">Variabel Assessment Tersedia:</label>
+                    <div class="d-flex flex-wrap" style="gap: 6px;">
+                        @if(!empty($assesments))
+                            @foreach($assesments as $as)
+                                @php $varName = preg_replace('/[^A-Z0-9_]/i', '_', strtoupper($as->nama_assesment)); @endphp
+                                <span class="badge badge-secondary px-2 py-1" style="cursor:pointer; font-size:12px;"
+                                      onclick="insertVar('{{ $varName }}')">
+                                    {{ $varName }}
+                                </span>
+                            @endforeach
+                        @endif
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="font-weight-bold">Rumus Nilai Akhir (NA):</label>
+                    <div class="input-group">
+                        <div class="input-group-prepend">
+                            <span class="input-group-text font-weight-bold">NA =</span>
+                        </div>
+                        <input type="text" id="inputRumus" class="form-control font-weight-bold"
+                               placeholder="cth: (UTS + UAS) / 2"
+                               value="{{ $rumusKustom ?? '' }}"
+                               style="font-family: monospace; font-size: 15px;">
+                    </div>
+                    <small class="text-muted">Kosongkan untuk kembali ke perhitungan rata-rata otomatis.</small>
+                </div>
+
+                @if($rumusKustom)
+                <div class="alert alert-success border-0 mb-2" style="border-radius: 8px;">
+                    <i class="fas fa-check-circle mr-1"></i> Rumus aktif saat ini: <code>{{ $rumusKustom }}</code>
+                </div>
+                @endif
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-danger btn-rounded mr-auto" id="btnDeleteRumus" {{ !$rumusKustom ? 'disabled' : '' }}>
+                    <i class="fas fa-trash mr-1"></i> Hapus Rumus
+                </button>
+                <button type="button" class="btn btn-secondary btn-rounded" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary btn-rounded" id="btnSaveRumus">
+                    <i class="fas fa-save mr-1"></i> Simpan Rumus
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- ============================================================ --}}
+{{-- MODAL 3: Detail Capaian CPMK per Mahasiswa                   --}}
+{{-- ============================================================ --}}
+<div class="modal fade" id="modalCpmkDetail" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content" style="border-radius: 12px;">
+            <div class="modal-header bg-info text-white" style="border-radius: 12px 12px 0 0;">
+                <h5 class="modal-title"><i class="fas fa-chart-bar mr-2"></i> Capaian CPMK Mahasiswa</h5>
+                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <p id="cpmkMahasiswaNama" class="font-weight-bold text-dark mb-3"></p>
+                <div id="cpmkDetailContent" class="text-center text-muted">
+                    <i class="fas fa-spinner fa-spin fa-2x"></i> Memuat data...
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-rounded" data-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Toast Notification --}}
+<div id="toastMsg" class="toast align-items-center text-white border-0" role="alert" style="display:none; opacity: 1;">
+    <div class="d-flex">
+        <div class="toast-body" id="toastText"></div>
+    </div>
+</div>
+
+{{-- SheetJS for Excel import/export --}}
+<script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
-$(document).ready(function() {
-    // Realtime Nilai Akhir (NA) Calculator — rata-rata semua nilai assessment
-    $(document).on('input', '.grade-input', function() {
-        const row = $(this).closest('tr');
-        let nilaiSum = 0;
-        let nilaiCount = 0;
+const MATKUL_ID  = '{{ $selectedMatkul }}';
+const PROGRAM_ID = '{{ $selectedProgram }}';
+const CSRF_TOKEN = '{{ csrf_token() }}';
 
-        row.find('.grade-input').each(function() {
+// ===================== Toast Helper =====================
+function showToast(msg, color='#28a745') {
+    const $t = $('#toastMsg');
+    $('#toastText').text(msg);
+    $t.css({'background-color': color, 'display': 'flex'});
+    setTimeout(() => $t.fadeOut(), 3000);
+}
+
+// ===================== Realtime NA Calculator =====================
+$(document).on('input', '.grade-input', function() {
+    const row = $(this).closest('tr');
+    let nilaiSum = 0, nilaiCount = 0;
+    row.find('.grade-input').each(function() {
+        if ($(this).data('active') == '1') {
             const val = parseFloat($(this).val());
             if (!isNaN(val) && $(this).val() !== '') {
                 nilaiSum += val;
                 nilaiCount++;
             }
-        });
-
-        const naCell = row.find('.na-value');
-        if (nilaiCount > 0) {
-            naCell.text((nilaiSum / nilaiCount).toFixed(2));
-        } else {
-            naCell.text('-');
         }
     });
+    const naCell = row.find('.na-value');
+    naCell.text(nilaiCount > 0 ? (nilaiSum / nilaiCount).toFixed(2) : '-');
+});
 
-    // Saat Prodi Berubah
+// ===================== Filter Form Logic =====================
+$(document).ready(function() {
     $('#program_id').on('change', function() {
         const programId = $(this).val();
         $('#id_matkul').html('<option value="">Memuat mata kuliah...</option>');
         $('#kelas').html('<option value="">Semua Kelas</option>');
-
         if (programId) {
             $.ajax({
                 url: '/get-matkul-by-prodi/' + programId,
                 type: 'GET',
                 success: function(response) {
-                    let options = '<option value="">Pilih Mata Kuliah</option>';
-                    response.forEach(function(mk) {
-                        options += `<option value="${mk.id}">${mk.kode_mk} - ${mk.nama_mk}</option>`;
-                    });
-                    $('#id_matkul').html(options);
+                    let opts = '<option value="">Pilih Mata Kuliah</option>';
+                    response.forEach(mk => { opts += `<option value="${mk.id}">${mk.kode_mk} - ${mk.nama_mk}</option>`; });
+                    $('#id_matkul').html(opts);
                 },
-                error: function() {
-                    alert("Gagal memuat data Mata Kuliah.");
-                    $('#id_matkul').html('<option value="">Pilih Mata Kuliah</option>');
-                }
+                error: () => { alert('Gagal memuat Mata Kuliah.'); }
             });
         } else {
             $('#id_matkul').html('<option value="">Pilih Mata Kuliah</option>');
         }
     });
 
-    // Saat Mata Kuliah Berubah
-    $('#id_matkul').on('change', function() {
-        if ($(this).val()) {
-            $('#kelas').val(''); // Reset kelas filter
-            $('#filterForm').submit();
-        }
+    $('#id_matkul').on('change', function() { if ($(this).val()) { $('#filterForm').submit(); } });
+    $('#kelas').on('change', function() { $('#filterForm').submit(); });
+});
+
+// ===================== POINT 3: CETAK PDF (via print()) =====================
+// sudah di tombol onclick="window.print()"
+
+// ===================== POINT 2: EXPORT EXCEL =====================
+document.getElementById('btnExportExcel')?.addEventListener('click', function() {
+    if (!MATKUL_ID || !PROGRAM_ID) { alert('Pilih mata kuliah dan prodi terlebih dahulu.'); return; }
+
+    const table = document.getElementById('gradeTable');
+    if (!table) return;
+
+    // Build data from current HTML table
+    const wb = XLSX.utils.book_new();
+    const data = [];
+
+    // Header row (skip CPMK and NA columns by index)
+    const headerCells = table.querySelectorAll('thead tr th');
+    const headerRow = [];
+    const colCount = headerCells.length;
+    headerCells.forEach((th, i) => {
+        if (i < colCount - 2) headerRow.push(th.innerText.trim().split('\n')[0]);
+    });
+    data.push(headerRow);
+
+    // Data rows
+    table.querySelectorAll('tbody tr').forEach(tr => {
+        const cells = tr.querySelectorAll('td');
+        const row = [];
+        cells.forEach((td, i) => {
+            if (i < colCount - 2) {
+                const inp = td.querySelector('input');
+                row.push(inp ? (inp.value || '') : td.innerText.trim());
+            }
+        });
+        data.push(row);
     });
 
-    // Saat Kelas Berubah
-    $('#kelas').on('change', function() {
-        $('#filterForm').submit();
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    XLSX.utils.book_append_sheet(wb, ws, 'Nilai');
+    XLSX.writeFile(wb, 'Template_Nilai_MK_' + MATKUL_ID + '.xlsx');
+    showToast('File Excel berhasil diunduh!', '#28a745');
+});
+
+// ===================== POINT 2: IMPORT EXCEL =====================
+document.getElementById('excelImportFile')?.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+        try {
+            const data = new Uint8Array(ev.target.result);
+            const wb   = XLSX.read(data, { type: 'array' });
+            const ws   = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+            if (rows.length < 2) { showToast('File Excel kosong atau tidak valid.', '#dc3545'); return; }
+
+            const headerRow  = rows[0]; // e.g. ['No', 'NIM', 'Nama', 'UTS', 'UAS', ...]
+            const table      = document.getElementById('gradeTable');
+            const bodyRows   = table.querySelectorAll('tbody tr');
+
+            // Build NIM-index map from excel
+            const nimIndex   = headerRow.indexOf('NIM');
+            if (nimIndex < 0) { showToast('Kolom "NIM" tidak ditemukan di file Excel.', '#dc3545'); return; }
+
+            const excelData  = {};
+            for (let r = 1; r < rows.length; r++) {
+                const nim = String(rows[r][nimIndex]).trim();
+                excelData[nim] = rows[r];
+            }
+
+            let filled = 0;
+            bodyRows.forEach(tr => {
+                const nimCell = tr.querySelectorAll('td')[1];
+                if (!nimCell) return;
+                const nim     = nimCell.innerText.trim();
+                if (!excelData[nim]) return;
+                const exRow   = excelData[nim];
+
+                const inputs = tr.querySelectorAll('input.grade-input');
+                inputs.forEach((inp, idx) => {
+                    // +3 offset: No, NIM, Nama columns
+                    const colVal = exRow[idx + 3];
+                    if (colVal !== undefined && colVal !== '') {
+                        inp.value = colVal;
+                        inp.dispatchEvent(new Event('input', { bubbles: true }));
+                        filled++;
+                    }
+                });
+            });
+            showToast(`Import selesai! ${filled} sel terisi dari Excel.`, '#17a2b8');
+        } catch (err) {
+            showToast('Gagal membaca file Excel: ' + err.message, '#dc3545');
+        }
+    };
+    reader.readAsArrayBuffer(file);
+    e.target.value = ''; // reset input
+});
+
+// ===================== POINT 5: TOGGLE NILAI BERLAKU =====================
+$(document).on('click', '.btn-toggle-active', function() {
+    const id      = $(this).data('id');
+    const $btn    = $(this);
+    const isActive = $btn.data('active') == '1';
+
+    $.ajax({
+        url: '/assesment/' + id + '/toggle-active',
+        type: 'POST',
+        headers: { 'X-CSRF-TOKEN': CSRF_TOKEN },
+        success: function(res) {
+            const nowActive = res.is_active;
+            $btn.data('active', nowActive ? '1' : '0');
+            $btn.text(nowActive ? '✓ Aktif' : '✗ Non-Aktif');
+            $btn.removeClass('btn-success btn-outline-secondary').addClass(nowActive ? 'btn-success' : 'btn-outline-secondary');
+
+            // Update table column styling
+            const $cols = $('.assesment-col-' + id);
+            $cols.toggleClass('assesment-inactive', !nowActive);
+
+            // Update inputs readonly
+            $('input[name*="[' + id + ']"]').each(function() {
+                $(this).attr('readonly', !nowActive);
+                $(this).data('active', nowActive ? '1' : '0');
+                $(this).attr('data-active', nowActive ? '1' : '0');
+            });
+
+            // Recalculate all NA cells
+            $('#gradeTable tbody tr').each(function() {
+                const row = $(this);
+                let sum = 0, cnt = 0;
+                row.find('.grade-input').each(function() {
+                    if ($(this).attr('data-active') == '1') {
+                        const v = parseFloat($(this).val());
+                        if (!isNaN(v) && $(this).val() !== '') { sum += v; cnt++; }
+                    }
+                });
+                row.find('.na-value').text(cnt > 0 ? (sum/cnt).toFixed(2) : '-');
+            });
+
+            showToast(res.message, nowActive ? '#28a745' : '#6c757d');
+        },
+        error: () => showToast('Gagal mengubah status assessment.', '#dc3545')
+    });
+});
+
+// ===================== POINT 6: SAVE RUMUS =====================
+function insertVar(varName) {
+    const inp = document.getElementById('inputRumus');
+    inp.value = inp.value + varName;
+    inp.focus();
+}
+
+$('#btnSaveRumus').on('click', function() {
+    const rumus = $('#inputRumus').val().trim();
+    if (!MATKUL_ID) { showToast('Pilih mata kuliah terlebih dahulu.', '#dc3545'); return; }
+
+    $.ajax({
+        url: '/nilai-rumus/' + MATKUL_ID,
+        type: 'POST',
+        data: { rumus: rumus || ' ', _token: CSRF_TOKEN },
+        success: function(res) {
+            showToast(res.message, '#007bff');
+            $('#btnDeleteRumus').prop('disabled', false);
+            $('#modalSetRumus').modal('hide');
+            setTimeout(() => location.reload(), 1200);
+        },
+        error: (xhr) => showToast(xhr.responseJSON?.message || 'Gagal menyimpan rumus.', '#dc3545')
+    });
+});
+
+$('#btnDeleteRumus').on('click', function() {
+    if (!confirm('Hapus rumus kustom? Nilai akhir akan kembali ke rata-rata otomatis.')) return;
+    $.ajax({
+        url: '/nilai-rumus/' + MATKUL_ID,
+        type: 'POST',
+        data: { _token: CSRF_TOKEN, _method: 'DELETE' },
+        success: function(res) {
+            showToast(res.message, '#6c757d');
+            $('#inputRumus').val('');
+            $(this).prop('disabled', true);
+            $('#modalSetRumus').modal('hide');
+            setTimeout(() => location.reload(), 1200);
+        }.bind(this),
+        error: () => showToast('Gagal menghapus rumus.', '#dc3545')
+    });
+});
+
+// ===================== POINT 4: MODAL DETAIL CPMK =====================
+$(document).on('click', '.btn-cpmk', function() {
+    const nim    = $(this).data('nim');
+    const matkul = $(this).data('matkul');
+    const nama   = $(this).data('nama');
+
+    $('#cpmkMahasiswaNama').text('Mahasiswa: ' + nama + ' (' + nim + ')');
+    $('#cpmkDetailContent').html('<i class="fas fa-spinner fa-spin fa-2x"></i> Memuat data...');
+    $('#modalCpmkDetail').modal('show');
+
+    $.ajax({
+        url: '/get-cpmk-scores/' + nim + '/' + matkul,
+        type: 'GET',
+        success: function(res) {
+            if (!res.cpmk_scores || res.cpmk_scores.length === 0) {
+                $('#cpmkDetailContent').html('<div class="alert alert-warning">Belum ada data capaian CPMK untuk mahasiswa ini.</div>');
+                return;
+            }
+            let html = '<table class="table table-sm table-bordered"><thead class="bg-info text-white"><tr><th>Kode CPMK</th><th>Deskripsi</th><th class="text-center">Nilai</th><th class="text-center">Evaluasi</th></tr></thead><tbody>';
+            res.cpmk_scores.forEach(function(c) {
+                const nilai  = c.nilai_cpmk !== null ? parseFloat(c.nilai_cpmk).toFixed(2) : '-';
+                let badge = '';
+                if (c.nilai_cpmk === null) {
+                    badge = '<span class="badge badge-secondary">Belum Ada</span>';
+                } else if (c.nilai_cpmk < 50) {
+                    badge = '<span class="badge badge-danger">P - Perbaikan</span>';
+                } else if (c.nilai_cpmk < 70) {
+                    badge = '<span class="badge badge-warning text-dark">I - Peningkatan</span>';
+                } else {
+                    badge = '<span class="badge badge-success">M - Dipertahankan</span>';
+                }
+                html += `<tr><td><strong>${c.kode_cpmk}</strong></td><td>${c.deskripsi}</td><td class="text-center"><strong>${nilai}</strong></td><td class="text-center">${badge}</td></tr>`;
+            });
+            html += '</tbody></table>';
+            $('#cpmkDetailContent').html(html);
+        },
+        error: () => { $('#cpmkDetailContent').html('<div class="alert alert-danger">Gagal memuat data CPMK.</div>'); }
     });
 });
 </script>
-
-<style>
-.bg-light-extra {
-    background-color: #f8fafc !important;
-}
-.bg-light-info {
-    background-color: #e0f2fe !important;
-}
-.bg-light-warning {
-    background-color: #fef3c7 !important;
-}
-.align-middle {
-    vertical-align: middle !important;
-}
-</style>
 @endsection
