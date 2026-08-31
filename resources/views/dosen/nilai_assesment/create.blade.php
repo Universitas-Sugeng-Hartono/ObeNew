@@ -17,6 +17,37 @@
                 <div class="card-body p-4">
                     <h4 class="card-title text-dark font-weight-bold mb-3"><i class="fas fa-filter text-info"></i> Pilih Kelas & Mata Kuliah</h4>
                     
+                    <!-- Alerts -->
+                    @if(session('success'))
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <strong>Berhasil!</strong> {{ session('success') }}
+                            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                    @endif
+                    @if(session('error'))
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <strong>Gagal!</strong> {{ session('error') }}
+                            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                    @endif
+                    @if($errors->any())
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <strong>Terdapat Kesalahan:</strong>
+                            <ul class="mb-0">
+                                @foreach($errors->all() as $err)
+                                    <li>{{ $err }}</li>
+                                @endforeach
+                            </ul>
+                            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                    @endif
+
                     <!-- Filter Form -->
                     <form method="GET" action="{{ route('nilai_assesment.create') }}" id="filterForm">
                         <div class="row mb-3">
@@ -25,7 +56,7 @@
                                 <select id="program_id" name="program_id" class="form-control form-control-line" required style="border-radius: 6px;">
                                     <option value="">Pilih Prodi</option>
                                     @foreach ($programs as $prog)
-                                        <option value="{{ $prog->id }}" {{ $selectedProgram == $prog->id ? 'selected' : '' }}>
+                                        <option value="{{ $prog->ID_PRODI }}" {{ $selectedProgram == $prog->ID_PRODI ? 'selected' : '' }}>
                                             {{ $prog->NAMA_PRODI }}
                                         </option>
                                     @endforeach
@@ -89,15 +120,22 @@
 
                         <div class="alert alert-info border-0 mb-4 bg-light-info text-dark" style="border-radius: 8px;">
                             <i class="fas fa-info-circle text-info mr-2"></i>
-                            <strong>Total Bobot Assessment Aktif:</strong> 
+                            <strong>Status Matriks Bobot Assessment:</strong>
                             @php
-                                $totalBobot = $assesments->sum('bobot');
+                                $assessmentIds = $assesments->pluck('id')->toArray();
+                                $mappedCount   = \App\Models\BobotAssesment::whereIn('id_assesment', $assessmentIds)->distinct('id_assesment')->count('id_assesment');
+                                $totalCount    = count($assessmentIds);
+                                $allMapped     = ($mappedCount === $totalCount && $totalCount > 0);
                             @endphp
-                            <span class="badge {{ $totalBobot == 100 ? 'badge-success' : 'badge-warning' }} px-2 py-1">
-                                {{ $totalBobot }}%
-                            </span>
-                            @if($totalBobot != 100)
-                                <small class="text-danger ml-2 d-block d-md-inline">(Peringatan: Total bobot disarankan 100% agar perhitungan Nilai Akhir akurat).</small>
+                            @if($allMapped)
+                                <span class="badge badge-success px-2 py-1"><i class="fas fa-check-circle"></i> Lengkap ({{ $mappedCount }}/{{ $totalCount }})</span>
+                                <small class="text-success ml-2">Semua assessment sudah dipetakan ke Sub-CPMK.</small>
+                            @elseif($mappedCount > 0)
+                                <span class="badge badge-warning px-2 py-1">{{ $mappedCount }}/{{ $totalCount }}</span>
+                                <small class="text-warning ml-2 d-block d-md-inline">Peringatan: {{ $totalCount - $mappedCount }} assessment belum dipetakan ke Sub-CPMK. Silakan lengkapi di menu <strong>Bobot Assessment</strong> pada halaman OBE.</small>
+                            @else
+                                <span class="badge badge-danger px-2 py-1">0/{{ $totalCount }}</span>
+                                <small class="text-danger ml-2 d-block d-md-inline">Peringatan: Matriks Bobot Assessment belum dikonfigurasi. Nilai akhir tidak dapat dihitung. Silakan isi di menu <strong>Bobot Assessment</strong> pada halaman OBE.</small>
                             @endif
                         </div>
 
@@ -133,15 +171,15 @@
                                                 <td class="font-weight-medium text-dark">{{ $mhs->nama }}</td>
                                                 @php
                                                     $mhsGrades = $existingGrades[$mhs->nim] ?? [];
-                                                    $nilaiAkhir = 0;
-                                                    $hasGrade = false;
+                                                    $nilaiSum = 0;
+                                                    $nilaiCount = 0;
                                                 @endphp
                                                 @foreach($assesments as $as)
                                                     @php
                                                         $val = $mhsGrades[$as->id] ?? null;
                                                         if ($val !== null) {
-                                                            $nilaiAkhir += ($val * ($as->bobot / 100));
-                                                            $hasGrade = true;
+                                                            $nilaiSum += $val;
+                                                            $nilaiCount++;
                                                         }
                                                     @endphp
                                                     <td class="p-1">
@@ -159,7 +197,7 @@
                                                     </td>
                                                 @endforeach
                                                 <td class="text-center bg-light-extra font-weight-bold text-dark fs-5 na-value">
-                                                    {{ $hasGrade ? number_format($nilaiAkhir, 2) : '-' }}
+                                                    {{ $nilaiCount > 0 ? number_format($nilaiSum / $nilaiCount, 2) : '-' }}
                                                 </td>
                                             </tr>
                                         @endforeach
@@ -192,24 +230,23 @@
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
 $(document).ready(function() {
-    // Realtime Nilai Akhir (NA) Calculator
+    // Realtime Nilai Akhir (NA) Calculator — rata-rata semua nilai assessment
     $(document).on('input', '.grade-input', function() {
         const row = $(this).closest('tr');
-        let totalWeighted = 0;
-        let hasGrade = false;
+        let nilaiSum = 0;
+        let nilaiCount = 0;
 
         row.find('.grade-input').each(function() {
             const val = parseFloat($(this).val());
-            const weight = parseFloat($(this).data('weight'));
-            if (!isNaN(val)) {
-                totalWeighted += (val * (weight / 100));
-                hasGrade = true;
+            if (!isNaN(val) && $(this).val() !== '') {
+                nilaiSum += val;
+                nilaiCount++;
             }
         });
 
         const naCell = row.find('.na-value');
-        if (hasGrade) {
-            naCell.text(totalWeighted.toFixed(2));
+        if (nilaiCount > 0) {
+            naCell.text((nilaiSum / nilaiCount).toFixed(2));
         } else {
             naCell.text('-');
         }

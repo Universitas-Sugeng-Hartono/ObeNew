@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\DB;
 
 use App\Models\BobotAssesment;
 use App\Models\Prodi;
@@ -60,7 +61,7 @@ class BobotAssesmentController extends Controller
             if (!empty($taughtMatkuls)) {
                 $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
             }
-            $programs = Prodi::whereIn('id', $prodiIds)->get();
+            $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
 
             $query->whereHas('assesments.matkuls', function ($q) use ($taughtMatkuls) {
                 $q->whereIn('kode_mk', $taughtMatkuls);
@@ -94,6 +95,52 @@ class BobotAssesmentController extends Controller
 
     public function store(Request $request)
     {
+        if ($request->has('matrix')) {
+            $request->validate([
+                'id_matkul' => 'required',
+                'program_id' => 'required',
+                'matrix' => 'required|array',
+            ]);
+
+            $idMatkul = $request->id_matkul;
+            $programId = $request->program_id;
+
+            DB::beginTransaction();
+            try {
+                // Delete existing bobot_assesment for this course (id_matkul)
+                $assessmentIds = Assesment::where('id_matkul', $idMatkul)->pluck('id');
+                BobotAssesment::whereIn('id_assesment', $assessmentIds)->delete();
+
+                // Save new mappings
+                foreach ($request->matrix as $assessmentId => $subCpmks) {
+                    foreach ($subCpmks as $subCpmkId => $bobotValue) {
+                        if ($bobotValue !== null && $bobotValue !== '' && (float)$bobotValue > 0) {
+                            BobotAssesment::create([
+                                'id_assesment' => $assessmentId,
+                                'id_sub_cpmk' => $subCpmkId,
+                                'bobot' => (float)$bobotValue,
+                                'program_id' => $programId,
+                            ]);
+                        }
+                    }
+                }
+
+                DB::commit();
+
+                if ($request->ajax() || $request->wantsJson()) {
+                    return response()->json(['success' => true, 'message' => 'Matriks Bobot Assesment berhasil disimpan!']);
+                }
+                return redirect()->back()->with('success', 'Matriks Bobot Assesment berhasil disimpan.');
+            } catch (\Exception $e) {
+                DB::rollBack();
+                \Log::error('Gagal menyimpan matriks bobot assessment: ' . $e->getMessage());
+                if ($request->ajax() || $request->wantsJson()) {
+                    return response()->json(['success' => false, 'message' => 'Gagal menyimpan matriks: ' . $e->getMessage()], 500);
+                }
+                return redirect()->back()->with('error', 'Gagal menyimpan matriks: ' . $e->getMessage());
+            }
+        }
+
         $request->validate([
             'id_assesment' => 'required',
             'id_sub_cpmk' => 'required',
@@ -102,6 +149,7 @@ class BobotAssesmentController extends Controller
         ]);
 
         $bobotAssesment = BobotAssesment::create($request->all());
+
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json(['success' => true, 'data' => $bobotAssesment, 'message' => 'Bobot Assesment berhasil disimpan!']);
         }
@@ -125,13 +173,16 @@ class BobotAssesmentController extends Controller
 
         $bobotAssesment = BobotAssesment::findOrFail($id);
         $bobotAssesment->update($request->all());
+
         return redirect()->route('bobot_assesment.index')->with('success', 'Bobot Assesment berhasil diperbarui.');
     }
 
     public function destroy($id)
     {
         $bobotAssesment = BobotAssesment::findOrFail($id);
+        $assessmentId = $bobotAssesment->id_assesment;
         $bobotAssesment->delete();
+
         if (request()->ajax() || request()->wantsJson()) {
             return response()->json(['success' => true, 'message' => 'Bobot Assesment berhasil dihapus!']);
         }

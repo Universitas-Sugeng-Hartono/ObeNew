@@ -24,7 +24,7 @@ class SubCPMKController extends Controller
         $query = SubCPMK::with(['cpmks.matkuls', 'prodis']);
 
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
-            $programs = Prodi::where('id', $prodiId)->get();
+            $programs = Prodi::where('ID_PRODI', $prodiId)->get();
         } else {
             $programs = Prodi::all();
         }
@@ -64,7 +64,7 @@ class SubCPMKController extends Controller
             if (!empty($taughtMatkuls)) {
                 $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
             }
-            $programs = Prodi::whereIn('id', $prodiIds)->get();
+            $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
 
             // Filter SubCPMK by taught matkuls
             $query->whereHas('cpmks.matkuls', function ($q) use ($taughtMatkuls) {
@@ -77,8 +77,13 @@ class SubCPMKController extends Controller
         } elseif ($request->filled('program_id')) {
             $query->where('program_id', $request->program_id);
         }
+
+        $auditQuery = clone $query;
+        $auditData = $auditQuery->get();
+
         $data = $query->paginate(20);
-        return view('prodi.subcpmk.index', compact('data', 'programs'));
+        $data->appends($request->all());
+        return view('prodi.subcpmk.index', compact('data', 'programs', 'auditData'));
     }
 
     public function create()
@@ -121,7 +126,7 @@ class SubCPMKController extends Controller
             }
 
             $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
-            $programs = Prodi::whereIn('id', $prodiIds)->get();
+            $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
         }
 
         return view('prodi.subcpmk.create', compact('programs'));
@@ -205,7 +210,7 @@ class SubCPMKController extends Controller
             }
 
             $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
-            $programs = Prodi::whereIn('id', $prodiIds)->get();
+            $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
         }
 
         return view('prodi.subcpmk.edit', compact('subcpmk', 'programs'));

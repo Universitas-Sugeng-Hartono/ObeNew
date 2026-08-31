@@ -59,7 +59,7 @@ class AssesmentController extends Controller
             if (!empty($taughtMatkuls)) {
                 $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
             }
-            $programs = Prodi::whereIn('id', $prodiIds)->get();
+            $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
 
             $query->whereHas('matkuls', function ($q) use ($taughtMatkuls) {
                 $q->whereIn('kode_mk', $taughtMatkuls);
@@ -89,6 +89,25 @@ class AssesmentController extends Controller
 
     public function store(Request $request)
     {
+        if ($request->has('bulk') && is_array($request->bulk)) {
+            $request->validate([
+                'id_matkul' => 'required',
+                'program_id' => 'required',
+                'bulk' => 'required|array',
+            ]);
+
+            foreach ($request->bulk as $row) {
+                Assesment::create([
+                    'id_matkul' => $request->id_matkul,
+                    'program_id' => $request->program_id,
+                    'nama_assesment' => $row['nama_assesment'],
+                    'bobot' => $row['bobot'] ?? 0,
+                ]);
+            }
+
+            return response()->json(['success' => true, 'message' => 'Bulk Assessment berhasil diimport!']);
+        }
+
         $request->validate([
             'nama_assesment' => 'required',
             'bobot' => 'required|numeric|min:0',

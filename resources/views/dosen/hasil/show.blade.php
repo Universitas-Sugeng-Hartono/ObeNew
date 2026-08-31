@@ -89,7 +89,7 @@
             <h4 class="page-title">Portofolio Capaian OBE Mahasiswa</h4>
             <div>
                 <button onclick="window.print()" class="btn btn-primary btn-rounded shadow"><i class="fas fa-print"></i> Cetak Portofolio (PDF)</button>
-                <a href="{{ route('hasil.index') }}" class="btn btn-outline-secondary btn-rounded ml-2">Kembali</a>
+                <a href="{{ request('from') === 'nilai_assesment' ? route('nilai_assesment.index') : route('hasil.index') }}" class="btn btn-outline-secondary btn-rounded ml-2">Kembali</a>
             </div>
         </div>
     </div>
@@ -163,8 +163,8 @@
                             <tbody>
                                 @forelse($cplAchievements as $cpl)
                                 <tr>
-                                    <td><strong>{{ $cpl->cpls->kode_cpl ?? $cpl->id_cpl }}</strong></td>
-                                    <td>{{ $cpl->cpls->deskripsi_cpl ?? '-' }}</td>
+                                    <td><strong>{{ $cpl->kode_cpl ?? $cpl->cpls->kode_cpl ?? '-' }}</strong></td>
+                                    <td>{{ $cpl->deskripsi ?? $cpl->cpls->deskripsi_cpl ?? '-' }}</td>
                                     <td class="text-center">
                                         @php
                                             $val = $cpl->nilai_cpl;
@@ -179,7 +179,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="3" class="text-center text-muted">Belum ada kalkulasi nilai capaian CPL.</td>
+                                    <td colspan="3" class="text-center text-muted">Belum ada kalkulasi nilai capaian CPL. Pastikan data Nilai Assessment, Bobot Assessment, dan mapping CPMK-CPL sudah diisi.</td>
                                 </tr>
                                 @endforelse
                             </tbody>

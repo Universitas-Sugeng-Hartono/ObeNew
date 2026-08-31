@@ -21,7 +21,7 @@ class CPMKController extends Controller
         $query = CPMK::with('matkuls');
         
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
-            $programs = Prodi::where('id', $prodiId)->get();
+            $programs = Prodi::where('ID_PRODI', $prodiId)->get();
         } else {
             $programs = Prodi::all();
         }
@@ -61,7 +61,7 @@ class CPMKController extends Controller
             if (!empty($taughtMatkuls)) {
                 $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
             }
-            $programs = Prodi::whereIn('id', $prodiIds)->get();
+            $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
 
             $query->whereHas('matkuls', function ($q) use ($taughtMatkuls) {
                 $q->whereIn('kode_mk', $taughtMatkuls);
@@ -171,6 +171,25 @@ class CPMKController extends Controller
 
     public function store(Request $request)
     {
+        if ($request->has('bulk') && is_array($request->bulk)) {
+            $request->validate([
+                'id_cpmk' => 'required',
+                'program_id' => 'required',
+                'bulk' => 'required|array',
+            ]);
+
+            foreach ($request->bulk as $row) {
+                CPMK::create([
+                    'id_cpmk' => $request->id_cpmk,
+                    'program_id' => $request->program_id,
+                    'kode_cpmk' => $row['kode_cpmk'],
+                    'deskripsi' => $row['deskripsi'],
+                ]);
+            }
+
+            return response()->json(['success' => true, 'message' => 'Bulk CPMK berhasil diimport!']);
+        }
+
         $request->validate([
             'id_cpmk' => 'required',
             'kode_cpmk' => 'required|string|max:50',

@@ -133,10 +133,17 @@
                     </div>
                 </div>
                 
-                <div class="d-flex justify-content-between align-items-center mb-3 no-print">
-                    <a href="{{ route('cpmk.download_template') }}" class="btn btn-sm btn-outline-danger btn-rounded"><i class="fas fa-download"></i> Unduh Template CPMK</a>
-                    <div class="alert-placeholder w-75 mb-0 ml-2"></div>
+                <div class="d-flex justify-content-between align-items-center mb-3 no-print bg-light p-3 rounded" style="border-radius: 8px;">
+                    <div>
+                        <a href="/templates/template_cpmk.xlsx?v={{ time() }}" download class="btn btn-sm btn-outline-danger btn-rounded"><i class="fas fa-download"></i> Unduh Template CPMK</a>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <label class="small font-weight-bold mb-0 mr-2 text-danger"><i class="fas fa-file-excel"></i> Import Excel/CSV:</label>
+                        <input type="file" id="file_import_cpmk" accept=".csv, .xlsx, .xls" class="form-control-file form-control-sm w-auto mr-2" style="font-size: 11px;">
+                        <button type="button" class="btn btn-sm btn-danger btn-rounded btn-import-cpmk"><i class="fas fa-upload"></i> Import</button>
+                    </div>
                 </div>
+                <div class="alert-placeholder"></div>
 
                 <div class="row">
                     <!-- Form Input CPMK -->
@@ -211,7 +218,16 @@
                         </div>
                     </div>
                 </div>
-
+                <div class="d-flex justify-content-between align-items-center mb-3 no-print bg-light p-3 rounded" style="border-radius: 8px;">
+                    <div>
+                        <a href="/templates/template_assessment.xlsx?v={{ time() }}" download class="btn btn-sm btn-outline-warning text-dark btn-rounded"><i class="fas fa-download"></i> Unduh Template Assessment</a>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <label class="small font-weight-bold mb-0 mr-2 text-warning"><i class="fas fa-file-excel"></i> Import Excel/CSV:</label>
+                        <input type="file" id="file_import_assesment" accept=".csv, .xlsx, .xls" class="form-control-file form-control-sm w-auto mr-2" style="font-size: 11px;">
+                        <button type="button" class="btn btn-sm btn-warning text-white btn-rounded btn-import-assesment"><i class="fas fa-upload"></i> Import</button>
+                    </div>
+                </div>
                 <div class="alert-placeholder"></div>
                 <div class="row">
                     <!-- Form Input Assessment -->
@@ -224,10 +240,7 @@
                                 <label class="small font-weight-bold">Nama Assesment (Ujian/Tugas)</label>
                                 <input type="text" name="nama_assesment" class="form-control form-control-sm" placeholder="Contoh: UTS, UAS, Tugas 1" required>
                             </div>
-                            <div class="form-group mb-3">
-                                <label class="small font-weight-bold">Bobot Penilaian (%)</label>
-                                <input type="number" name="bobot" step="0.01" min="0" max="100" class="form-control form-control-sm" placeholder="Contoh: 30" required>
-                            </div>
+                            <input type="hidden" name="bobot" value="0">
                             <button type="submit" class="btn btn-sm btn-warning text-white btn-block"><i class="fas fa-save"></i> Simpan Assesment</button>
                         </form>
                     </div>
@@ -239,7 +252,6 @@
                                 <thead class="bg-light">
                                     <tr>
                                         <th>Nama Assesment</th>
-                                        <th class="text-center">Bobot</th>
                                         <th width="15%" class="text-center">Aksi</th>
                                     </tr>
                                 </thead>
@@ -286,53 +298,38 @@
                         </div>
                     </div>
                 </div>
-
-                <div class="alert-placeholder"></div>
-                <div class="row">
-                    <!-- Form Input Bobot Assessment -->
-                    <div class="col-md-5 border-right">
-                        <h6 class="font-weight-bold mb-3 text-success"><i class="fas fa-link"></i> Petakan Ujian ke Sub CPMK</h6>
-                        <form id="formBobotAssesment">
-                            <input type="hidden" name="program_id" id="bobot_assesment_program_id">
-                            <div class="form-group mb-2">
-                                <label class="small font-weight-bold">Pilih Assesment (Ujian/Tugas)</label>
-                                <select name="id_assesment" id="opt_bobot_assesment" class="form-control form-control-sm" required>
-                                    <!-- Dinamis -->
-                                </select>
-                            </div>
-                            <div class="form-group mb-2">
-                                <label class="small font-weight-bold">Pilih Sub CPMK yang Diukur</label>
-                                <select name="id_sub_cpmk" id="opt_bobot_sub_cpmk" class="form-control form-control-sm" required>
-                                    <!-- Dinamis -->
-                                </select>
-                            </div>
-                            <div class="form-group mb-3">
-                                <label class="small font-weight-bold">Bobot Pengaruh terhadap Sub CPMK (%)</label>
-                                <input type="number" name="bobot" step="0.01" min="0" max="100" class="form-control form-control-sm" placeholder="Contoh: 100" required>
-                            </div>
-                            <button type="submit" class="btn btn-sm btn-success btn-block"><i class="fas fa-save"></i> Simpan Relasi</button>
-                        </form>
+                <div class="d-flex justify-content-between align-items-center mb-3 no-print bg-light p-3 rounded" style="border-radius: 8px;">
+                    <div>
+                        <button type="button" class="btn btn-sm btn-outline-success btn-rounded download-template-bobot-assesment"><i class="fas fa-download"></i> Unduh Template Matriks</button>
                     </div>
-                    <!-- Tabel Bobot Assessment Saat Ini -->
-                    <div class="col-md-7">
-                        <h6 class="font-weight-bold mb-3 text-dark"><i class="fas fa-list"></i> Matriks Bobot Aktif</h6>
-                        <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
-                            <table class="table table-sm table-bordered" id="tblBobotAssesment">
-                                <thead class="bg-light">
-                                    <tr>
-                                        <th>Assesment</th>
-                                        <th>Sub CPMK</th>
-                                        <th class="text-center">Bobot</th>
-                                        <th width="15%" class="text-center">Aksi</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <!-- Dinamis via AJAX -->
-                                </tbody>
-                            </table>
-                        </div>
+                    <div class="d-flex align-items-center">
+                        <label class="small font-weight-bold mb-0 mr-2 text-success"><i class="fas fa-file-excel"></i> Import Excel/CSV:</label>
+                        <input type="file" id="file_import_bobot_assesment" accept=".csv, .xlsx, .xls" class="form-control-file form-control-sm w-auto mr-2" style="font-size: 11px;">
+                        <button type="button" class="btn btn-sm btn-success btn-rounded btn-import-bobot-assesment"><i class="fas fa-upload"></i> Import</button>
                     </div>
                 </div>
+                <div class="alert-placeholder"></div>
+                <div class="alert alert-info py-2 small mb-3">
+                    <i class="fas fa-info-circle text-primary"></i> Hubungkan Assessment (Ujian/Tugas) dengan Sub-CPMK yang sesuai dengan memasukkan nilai bobotnya (persentase, contoh: 100 atau 50). Total akumulasi per baris akan dihitung secara real-time.
+                </div>
+                <form id="formBobotAssesment">
+                    <input type="hidden" name="program_id" id="bobot_assesment_program_id">
+                    <input type="hidden" name="id_matkul" id="bobot_assesment_id_matkul">
+                    <div class="table-responsive" style="max-height: 450px; overflow-y: auto;">
+                        <table class="table table-sm table-bordered text-center mb-0" id="tblBobotAssesmentMatrix">
+                            <thead class="bg-success text-white">
+                                <!-- Dinamis via JS -->
+                            </thead>
+                            <tbody>
+                                <!-- Dinamis via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="form-group text-right mt-3 mb-0">
+                        <button type="button" class="btn btn-sm btn-secondary mr-2" data-dismiss="modal">Tutup</button>
+                        <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-save"></i> Simpan Matriks Bobot</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
@@ -369,59 +366,41 @@
                         </div>
                     </div>
                 </div>
-
-                <div class="alert-placeholder"></div>
-                <div class="row">
-                    <!-- Form Input Bobot CPL -->
-                    <div class="col-md-5 border-right">
-                        <h6 class="font-weight-bold mb-3 text-info"><i class="fas fa-link"></i> Petakan CPMK ke CPL Prodi</h6>
-                        <form id="formBobotCPL">
-                            <input type="hidden" name="program_id" id="bobot_cpl_program_id">
-                            <input type="hidden" name="id_matkul" id="bobot_cpl_id_matkul">
-                            <div class="form-group mb-2">
-                                <label class="small font-weight-bold">Pilih CPMK</label>
-                                <select name="id_cpmk" id="opt_bobot_cpmk" class="form-control form-control-sm" required>
-                                    <!-- Dinamis -->
-                                </select>
-                            </div>
-                            <div class="form-group mb-2">
-                                <label class="small font-weight-bold">Pilih CPL yang Diturunkan</label>
-                                <select name="id_cpl" id="opt_bobot_cpl" class="form-control form-control-sm" required>
-                                    <!-- Dinamis -->
-                                </select>
-                            </div>
-                            <div class="form-group mb-3">
-                                <label class="small font-weight-bold">Bobot CPMK terhadap CPL (%)</label>
-                                <input type="number" name="bobot" step="0.01" min="0" max="100" class="form-control form-control-sm" placeholder="Contoh: 50" required>
-                            </div>
-                            <button type="submit" class="btn btn-sm btn-info btn-block"><i class="fas fa-save"></i> Simpan Relasi</button>
-                        </form>
+                <div class="d-flex justify-content-between align-items-center mb-3 no-print bg-light p-3 rounded" style="border-radius: 8px;">
+                    <div>
+                        <button type="button" class="btn btn-sm btn-outline-info btn-rounded download-template-bobot-cpl"><i class="fas fa-download"></i> Unduh Template Bobot CPL</button>
                     </div>
-                    <!-- Tabel Bobot CPL Saat Ini -->
-                    <div class="col-md-7">
-                        <h6 class="font-weight-bold mb-3 text-dark"><i class="fas fa-list"></i> Matriks CPMK-CPL Aktif</h6>
-                        <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
-                            <table class="table table-sm table-bordered" id="tblBobotCPL">
-                                <thead class="bg-light">
-                                    <tr>
-                                        <th>CPMK</th>
-                                        <th>CPL</th>
-                                        <th class="text-center">Bobot</th>
-                                        <th width="15%" class="text-center">Aksi</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <!-- Dinamis via AJAX -->
-                                </tbody>
-                            </table>
-                        </div>
+                    <div class="d-flex align-items-center">
+                        <label class="small font-weight-bold mb-0 mr-2 text-info"><i class="fas fa-file-excel"></i> Import Excel/CSV:</label>
+                        <input type="file" id="file_import_bobot_cpl" accept=".csv, .xlsx, .xls" class="form-control-file form-control-sm w-auto mr-2" style="font-size: 11px;">
+                        <button type="button" class="btn btn-sm btn-info text-white btn-rounded btn-import-bobot-cpl"><i class="fas fa-upload"></i> Import</button>
                     </div>
                 </div>
+                <div class="alert-placeholder"></div>
+                <form id="formBobotCPL">
+                    <input type="hidden" name="program_id" id="bobot_cpl_program_id">
+                    <input type="hidden" name="id_matkul" id="bobot_cpl_id_matkul">
+                    <div class="table-responsive" style="max-height: 450px; overflow-y: auto;">
+                        <table class="table table-sm table-bordered text-center mb-0" id="tblBobotCPLMatrix">
+                            <thead class="bg-info text-white">
+                                <!-- Dinamis via JS -->
+                            </thead>
+                            <tbody>
+                                <!-- Dinamis via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="form-group text-right mt-3 mb-0">
+                        <button type="button" class="btn btn-sm btn-secondary mr-2" data-dismiss="modal">Tutup</button>
+                        <button type="submit" class="btn btn-sm btn-info text-white"><i class="fas fa-save"></i> Simpan Matriks Bobot CPL</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
 $(document).ready(function() {
@@ -569,16 +548,15 @@ $(document).ready(function() {
     });
 
     function loadAssesmentTable(matkulId) {
-        $('#tblAssesment tbody').html('<tr><td colspan="3" class="text-center">Memuat...</td></tr>');
+        $('#tblAssesment tbody').html('<tr><td colspan="2" class="text-center">Memuat...</td></tr>');
         $.get(`/get-assesment-by-matkul/${matkulId}`, function(response) {
             let rows = '';
             if(response.length === 0) {
-                rows = '<tr><td colspan="3" class="text-center text-muted">Belum ada data Assesment.</td></tr>';
+                rows = '<tr><td colspan="2" class="text-center text-muted">Belum ada data Assesment.</td></tr>';
             } else {
                 response.forEach(item => {
                     rows += `<tr>
                         <td>${item.nama_assesment}</td>
-                        <td class="text-center">${item.bobot}%</td>
                         <td class="text-center">
                             <button type="button" class="btn btn-xs btn-danger btn-del-assesment" data-id="${item.id}"><i class="fas fa-trash-alt"></i></button>
                         </td>
@@ -644,72 +622,178 @@ $(document).ready(function() {
         populateMetadataHeaders('modalBobotAssesment', matkulKode, matkulNama, prodiName);
 
         $('#bobot_assesment_program_id').val(prodiId);
+        $('#bobot_assesment_id_matkul').val(matkulId);
         $('#modalBobotAssesment .alert-placeholder').empty();
-        $('#formBobotAssesment')[0].reset();
+        $('#tblBobotAssesmentMatrix thead').empty();
+        $('#tblBobotAssesmentMatrix tbody').html('<tr><td class="text-center p-3">Memuat Matriks...</td></tr>');
 
-        // Load Select Options via AJAX
-        $('#opt_bobot_assesment').html('<option value="">Memuat Assessment...</option>');
-        $('#opt_bobot_sub_cpmk').html('<option value="">Memuat Sub CPMK...</option>');
-
-        // Fetch Assessments
-        $.get(`/get-assesment-by-matkul/${matkulId}`, function(response) {
-            let opts = '<option value="">Pilih Assesment</option>';
-            if (response.length === 0) {
-                opts = '<option value="">[PENTING] Belum ada Assessment. Tambahkan dahulu di modal Assessment</option>';
-            } else {
-                response.forEach(item => {
-                    opts += `<option value="${item.id}">${item.nama_assesment} (Bobot: ${item.bobot}%)</option>`;
-                });
+        // Fetch Assessments, Sub-CPMKs, and existing mappings in parallel
+        Promise.all([
+            $.get(`/get-assesment-by-matkul/${matkulId}`),
+            $.get(`/get-subcpmk-by-matkul/${matkulId}`),
+            $.get(`/get-bobot-assesment-by-matkul/${matkulId}`)
+        ]).then(([assessments, subCpmks, currentWeights]) => {
+            if (assessments.length === 0) {
+                $('#tblBobotAssesmentMatrix tbody').html(
+                    '<tr><td class="text-center p-3 text-danger font-weight-bold">' +
+                    '[PENTING] Belum ada Assessment. Tambahkan dahulu di modal Assessment.' +
+                    '</td></tr>'
+                );
+                return;
             }
-            $('#opt_bobot_assesment').html(opts);
+            if (subCpmks.length === 0) {
+                $('#tblBobotAssesmentMatrix tbody').html(
+                    '<tr><td class="text-center p-3 text-danger font-weight-bold">' +
+                    '[PENTING] Belum ada Sub-CPMK. Tambahkan dahulu di menu 5. Sub CPMK.' +
+                    '</td></tr>'
+                );
+                return;
+            }
+
+            // Create matrix map for quick lookup: map[id_assesment][id_sub_cpmk] = bobot
+            const weightMap = {};
+            currentWeights.forEach(item => {
+                const aId = item.id_assesment;
+                const sId = item.id_sub_cpmk;
+                if (!weightMap[aId]) weightMap[aId] = {};
+                weightMap[aId][sId] = item.bobot;
+            });
+
+            // 1. Build Header
+            let headerHtml = `
+                <tr>
+                    <th rowspan="2" class="align-middle text-left" style="min-width: 200px;">Daftar Assessment</th>
+                    <th colspan="${subCpmks.length}" class="align-middle">Daftar Sub-CPMK</th>
+                    <th rowspan="2" class="align-middle" style="width: 100px;">Total</th>
+                </tr>
+                <tr>
+            `;
+            subCpmks.forEach(sub => {
+                const cpmkKode = sub.cpmks ? sub.cpmks.kode_cpmk : '';
+                headerHtml += `
+                    <th class="align-middle" title="${sub.deskripsi || ''}" style="cursor: help; min-width: 80px;" data-toggle="tooltip">
+                        <strong>${cpmkKode}</strong><br>
+                        <small>${sub.kode_sub_cpmk}</small>
+                    </th>
+                `;
+            });
+            headerHtml += '</tr>';
+            $('#tblBobotAssesmentMatrix thead').html(headerHtml);
+
+            // Enable bootstrap tooltips on dynamically added headers
+            $('[data-toggle="tooltip"]').tooltip({ boundary: 'window' });
+
+            // 2. Build Body Rows
+            let bodyHtml = '';
+            assessments.forEach(ass => {
+                bodyHtml += `
+                    <tr data-assessment-id="${ass.id}">
+                        <td class="text-left align-middle font-weight-bold">${ass.nama_assesment}</td>
+                `;
+
+                subCpmks.forEach(sub => {
+                    const savedVal = (weightMap[ass.id] && weightMap[ass.id][sub.id] !== undefined)
+                        ? weightMap[ass.id][sub.id]
+                        : '';
+                    bodyHtml += `
+                        <td class="align-middle p-1">
+                            <input type="number" 
+                                   name="matrix[${ass.id}][${sub.id}]" 
+                                   class="form-control form-control-sm text-center input-matrix-bobot px-1" 
+                                   min="0" 
+                                   max="100" 
+                                   step="0.01" 
+                                   value="${savedVal}" 
+                                   style="height: 28px; font-size: 13px;"
+                                   placeholder="0">
+                        </td>
+                    `;
+                });
+
+                bodyHtml += `
+                        <td class="align-middle font-weight-bold row-total" style="font-size: 14px;">0.00%</td>
+                    </tr>
+                `;
+            });
+            $('#tblBobotAssesmentMatrix tbody').html(bodyHtml);
+
+            // Initial calculate totals
+            calculateAllTotals();
+        }).catch(err => {
+            console.error(err);
+            $('#tblBobotAssesmentMatrix tbody').html('<tr><td class="text-center p-3 text-danger">Gagal memuat data matriks.</td></tr>');
         });
 
-        // Fetch Sub-CPMKs (using our new custom helper route)
-        $.get(`/get-subcpmk-by-matkul/${matkulId}`, function(response) {
-            let opts = '<option value="">Pilih Sub CPMK</option>';
-            if (response.length === 0) {
-                opts = '<option value="">[PENTING] Belum ada Sub CPMK. Tambahkan dahulu di menu 5. Sub CPMK</option>';
-            } else {
-                response.forEach(item => {
-                    opts += `<option value="${item.id}">[${item.cpmks ? item.cpmks.kode_cpmk : ''}] ${item.kode_sub_cpmk}</option>`;
-                });
-            }
-            $('#opt_bobot_sub_cpmk').html(opts);
-        });
-
-        loadBobotAssesmentTable(matkulId);
         $('#modalBobotAssesment').modal('show');
     });
 
-    function loadBobotAssesmentTable(matkulId) {
-        $('#tblBobotAssesment tbody').html('<tr><td colspan="4" class="text-center">Memuat...</td></tr>');
-        $.get(`/get-bobot-assesment-by-matkul/${matkulId}`, function(response) {
-            let rows = '';
-            if(response.length === 0) {
-                rows = '<tr><td colspan="4" class="text-center text-muted">Belum ada matrik bobot assessment.</td></tr>';
-            } else {
-                response.forEach(item => {
-                    const assesmentName = item.assesments ? item.assesments.nama_assesment : '-';
-                    const cpmkKode = (item.subcpmks && item.subcpmks.cpmks) ? item.subcpmks.cpmks.kode_cpmk : '';
-                    const subcpmkKode = item.subcpmks ? item.subcpmks.kode_sub_cpmk : '-';
-                    
-                    rows += `<tr>
-                        <td>${assesmentName}</td>
-                        <td>[${cpmkKode}] ${subcpmkKode}</td>
-                        <td class="text-center">${item.bobot}%</td>
-                        <td class="text-center">
-                            <button type="button" class="btn btn-xs btn-danger btn-del-bobot-assesment" data-id="${item.id}"><i class="fas fa-trash-alt"></i></button>
-                        </td>
-                    </tr>`;
-                });
-            }
-            $('#tblBobotAssesment tbody').html(rows);
+    // Helper functions to calculate totals dynamically
+    function calculateAllTotals() {
+        $('#tblBobotAssesmentMatrix tbody tr').each(function() {
+            calculateRowTotal($(this));
         });
     }
 
+    function calculateRowTotal($row) {
+        let total = 0;
+        let hasValue = false;
+        $row.find('.input-matrix-bobot').each(function() {
+            if ($(this).val() !== '') {
+                const val = parseFloat($(this).val()) || 0;
+                total += val;
+                hasValue = true;
+            }
+        });
+        
+        const $totalCell = $row.find('.row-total');
+        $totalCell.text(total.toFixed(2) + '%');
+        
+        if (hasValue && Math.abs(total - 100) >= 0.001 && Math.abs(total - 1) >= 0.001) {
+            $totalCell.removeClass('text-success').addClass('text-danger');
+        } else if (hasValue) {
+            $totalCell.removeClass('text-danger').addClass('text-success');
+        } else {
+            $totalCell.removeClass('text-danger text-success');
+            $totalCell.text('0.00%');
+        }
+    }
+
+    // Listener for input weight changes
+    $(document).on('input', '.input-matrix-bobot', function() {
+        calculateRowTotal($(this).closest('tr'));
+    });
+
+    // Form submit handler for saving Bobot Assessment Matrix
     $('#formBobotAssesment').on('submit', function(e) {
         e.preventDefault();
-        const currentMatkulId = $('#modalBobotAssesment').data('matkul-id');
+        
+        // Perform row total validations
+        let isValid = true;
+        let validationMsg = '';
+        
+        $('#tblBobotAssesmentMatrix tbody tr').each(function() {
+            let rowTotal = 0;
+            let hasValue = false;
+            const rowName = $(this).find('td:first').text();
+            
+            $(this).find('.input-matrix-bobot').each(function() {
+                if ($(this).val() !== '') {
+                    const val = parseFloat($(this).val()) || 0;
+                    rowTotal += val;
+                    hasValue = true;
+                }
+            });
+            
+            if (hasValue && Math.abs(rowTotal - 100) >= 0.001 && Math.abs(rowTotal - 1) >= 0.001) {
+                isValid = false;
+                validationMsg += `Total bobot untuk assessment <strong>${rowName}</strong> harus bernilai pas 100% atau 1.0 (saat ini: ${rowTotal.toFixed(2)}).<br>`;
+            }
+        });
+        
+        if (!isValid) {
+            showAlert('modalBobotAssesment', 'danger', validationMsg);
+            return;
+        }
 
         $.ajax({
             url: '/bobot_assesment',
@@ -717,32 +801,17 @@ $(document).ready(function() {
             data: $(this).serialize(),
             success: function(response) {
                 showAlert('modalBobotAssesment', 'success', response.message);
-                $('#formBobotAssesment')[0].reset();
-                loadBobotAssesmentTable(currentMatkulId);
+                // Reload the matrix to ensure latest data is displayed
+                const matkulId = $('#bobot_assesment_id_matkul').val();
+                setTimeout(() => {
+                    const btn = $('.btn-manage-bobot-assesment[data-id="' + matkulId + '"]');
+                    if (btn.length) {
+                        btn.trigger('click');
+                    }
+                }, 1000);
             },
             error: function(xhr) {
-                if (xhr.status === 422) {
-                    showErrors('modalBobotAssesment', xhr.responseJSON.errors);
-                } else {
-                    showAlert('modalBobotAssesment', 'danger', 'Gagal menyimpan relasi bobot.');
-                }
-            }
-        });
-    });
-
-    $(document).on('click', '.btn-del-bobot-assesment', function() {
-        if(!confirm('Hapus relasi bobot ini?')) return;
-        const id = $(this).data('id');
-        const currentMatkulId = $('#modalBobotAssesment').data('matkul-id');
-        $.ajax({
-            url: `/bobot_assesment/${id}`,
-            type: 'DELETE',
-            success: function(response) {
-                showAlert('modalBobotAssesment', 'success', response.message);
-                loadBobotAssesmentTable(currentMatkulId);
-            },
-            error: function() {
-                showAlert('modalBobotAssesment', 'danger', 'Gagal menghapus relasi bobot.');
+                showAlert('modalBobotAssesment', 'danger', xhr.responseJSON ? xhr.responseJSON.message : 'Gagal menyimpan matriks bobot.');
             }
         });
     });
@@ -765,103 +834,612 @@ $(document).ready(function() {
         $('#bobot_cpl_id_matkul').val(matkulId);
         $('#modalBobotCPL .alert-placeholder').empty();
         $('#formBobotCPL')[0].reset();
+        $('#bobot_cpl_id_matkul').val(matkulId);
+        $('#bobot_cpl_program_id').val(prodiId);
 
-        // Load Select Options via AJAX
-        $('#opt_bobot_cpmk').html('<option value="">Memuat CPMK...</option>');
-        $('#opt_bobot_cpl').html('<option value="">Memuat CPL...</option>');
-
-        // Fetch CPMKs
-        $.get(`/get-cpmk-by-matkul/${matkulId}`, function(response) {
-            let opts = '<option value="">Pilih CPMK</option>';
-            if (response.length === 0) {
-                opts = '<option value="">[PENTING] Belum ada CPMK. Tambahkan dahulu di modal CPMK</option>';
-            } else {
-                response.forEach(item => {
-                    opts += `<option value="${item.id}">${item.kode_cpmk} - ${item.deskripsi}</option>`;
-                });
-            }
-            $('#opt_bobot_cpmk').html(opts);
-        });
-
-        // Fetch CPLs
-        $.get(`/get-cpl-by-prodi/${prodiId}`, function(response) {
-            let opts = '<option value="">Pilih CPL</option>';
-            if (response.length === 0) {
-                opts = '<option value="">[PENTING] Belum ada CPL. Hubungi Admin untuk input CPL prodi</option>';
-            } else {
-                response.forEach(item => {
-                    opts += `<option value="${item.id}">${item.kode_cpl ? item.kode_cpl : item.id_pl} - ${item.deskripsi_cpl}</option>`;
-                });
-            }
-            $('#opt_bobot_cpl').html(opts);
-        });
-
-        loadBobotCPLTable(matkulId);
+        loadBobotCPLMatrix(matkulId, prodiId);
         $('#modalBobotCPL').modal('show');
     });
 
-    function loadBobotCPLTable(matkulId) {
-        $('#tblBobotCPL tbody').html('<tr><td colspan="4" class="text-center">Memuat...</td></tr>');
-        $.get(`/get-cpmkcpl-by-matkul/${matkulId}`, function(response) {
-            let rows = '';
-            if(response.length === 0) {
-                rows = '<tr><td colspan="4" class="text-center text-muted">Belum ada pemetaan CPMK ke CPL.</td></tr>';
-            } else {
-                response.forEach(item => {
-                    const cpmkKode = item.cpmks ? item.cpmks.kode_cpmk : '-';
-                    const cplKode = item.cpls ? (item.cpls.kode_cpl ? item.cpls.kode_cpl : item.cpls.id_pl) : '-';
-                    rows += `<tr>
-                        <td><strong>${cpmkKode}</strong></td>
-                        <td>${cplKode}</td>
-                        <td class="text-center">${item.bobot}%</td>
-                        <td class="text-center">
-                            <button type="button" class="btn btn-xs btn-danger btn-del-bobot-cpl" data-id="${item.id}"><i class="fas fa-trash-alt"></i></button>
-                        </td>
-                    </tr>`;
-                });
+    function loadBobotCPLMatrix(matkulId, prodiId) {
+        $('#tblBobotCPLMatrix thead').html('<tr><th class="p-3 text-center">Memuat...</th></tr>');
+        $('#tblBobotCPLMatrix tbody').html('');
+
+        Promise.all([
+            $.get(`/get-cpmk-by-matkul/${matkulId}`),
+            $.get(`/get-cpl-by-prodi/${prodiId}`),
+            $.get(`/get-cpmkcpl-by-matkul/${matkulId}`)
+        ]).then(([cpmks, cpls, existingWeights]) => {
+            if (cpmks.length === 0) {
+                $('#tblBobotCPLMatrix thead').html('<tr><th class="p-3 text-center text-danger">Mata kuliah ini belum memiliki data CPMK. Silakan isi CPMK terlebih dahulu.</th></tr>');
+                return;
             }
-            $('#tblBobotCPL tbody').html(rows);
+            if (cpls.length === 0) {
+                $('#tblBobotCPLMatrix thead').html('<tr><th class="p-3 text-center text-danger">Program studi ini belum memiliki data CPL. Silakan hubungi Admin.</th></tr>');
+                return;
+            }
+
+            // Create index of existing weights: key = cpmkId_cplId => weight
+            const weightsMap = {};
+            existingWeights.forEach(item => {
+                const key = `${item.id_cpmk}_${item.id_cpl}`;
+                weightsMap[key] = item.bobot;
+            });
+
+            // 1. Construct Header
+            let theadHtml = `
+                <tr>
+                    <th rowspan="2" class="align-middle text-center" style="width: 25%;">Daftar CPMK \\ Daftar CPL</th>
+                    <th colspan="${cpls.length}" class="text-center bg-info text-white">Daftar CPL</th>
+                    <th rowspan="2" class="align-middle text-center" style="width: 12%;">Total</th>
+                </tr>
+                <tr>
+            `;
+            cpls.forEach(cpl => {
+                const cplCode = cpl.kode_cpl ? cpl.kode_cpl : cpl.id_pl;
+                const cplDesc = cpl.deskripsi_cpl ? cpl.deskripsi_cpl.replace(/"/g, '&quot;') : '';
+                theadHtml += `
+                    <th class="text-center align-middle" style="min-width: 100px; cursor: help;" data-toggle="tooltip" data-placement="top" title="${cplDesc}">
+                        <small class="font-weight-bold d-block text-white">${cplCode}</small>
+                    </th>
+                `;
+            });
+            theadHtml += '</tr>';
+            $('#tblBobotCPLMatrix thead').html(theadHtml);
+
+            // Initialize bootstrap tooltips in modal
+            $('#tblBobotCPLMatrix [data-toggle="tooltip"]').tooltip({ trigger: 'hover' });
+
+            // 2. Construct Body Rows
+            let tbodyHtml = '';
+            cpmks.forEach(cpmk => {
+                let rowHtml = `
+                    <tr>
+                        <td class="text-left align-middle font-weight-bold" style="font-size: 12px; cursor: help;" data-toggle="tooltip" title="${cpmk.deskripsi.replace(/"/g, '&quot;')}">
+                            ${cpmk.kode_cpmk}
+                        </td>
+                `;
+
+                cpls.forEach(cpl => {
+                    const key = `${cpmk.id}_${cpl.id}`;
+                    const weightVal = weightsMap[key] !== undefined ? parseFloat(weightsMap[key]) : '';
+                    rowHtml += `
+                        <td class="align-middle p-1">
+                            <input type="number" 
+                                   name="matrix[${cpmk.id}][${cpl.id}]" 
+                                   value="${weightVal}" 
+                                   step="any" 
+                                   min="0" 
+                                   max="100" 
+                                   class="form-control form-control-sm text-center input-matrix-bobot-cpl m-0 border-0 bg-transparent" 
+                                   placeholder="0"
+                                   style="font-size: 13px;"
+                            >
+                        </td>
+                    `;
+                });
+
+                tbodyHtml += rowHtml + `
+                        <td class="align-middle text-center font-weight-bold row-total-cpl" style="font-size: 13px;">0%</td>
+                    </tr>
+                `;
+            });
+            $('#tblBobotCPLMatrix tbody').html(tbodyHtml);
+
+            // Re-apply tooltip to newly added rows
+            $('#tblBobotCPLMatrix tbody [data-toggle="tooltip"]').tooltip({ trigger: 'hover' });
+
+            // Calculate sums on inputs
+            calculateCplTotals();
+        }).catch(err => {
+            console.error(err);
+            $('#tblBobotCPLMatrix thead').html('<tr><th class="p-3 text-center text-danger">Gagal mengambil data pemetaan.</th></tr>');
         });
     }
+
+    function calculateCplTotals() {
+        $('#tblBobotCPLMatrix tbody tr').each(function() {
+            let rowSum = 0;
+            $(this).find('.input-matrix-bobot-cpl').each(function() {
+                const val = parseFloat($(this).val()) || 0;
+                rowSum += val;
+            });
+
+            const $totalCell = $(this).find('.row-total-cpl');
+            
+            if (rowSum > 0) {
+                if (rowSum <= 1.05 && rowSum >= 0.01) {
+                    $totalCell.text(rowSum.toFixed(2));
+                    if (Math.abs(rowSum - 1.0) < 0.001) {
+                        $totalCell.removeClass('text-danger').addClass('text-success');
+                    } else {
+                        $totalCell.removeClass('text-success').addClass('text-danger');
+                    }
+                } else {
+                    $totalCell.text(rowSum.toFixed(1) + '%');
+                    if (Math.abs(rowSum - 100.0) < 0.1) {
+                        $totalCell.removeClass('text-danger').addClass('text-success');
+                    } else {
+                        $totalCell.removeClass('text-success').addClass('text-danger');
+                    }
+                }
+            } else {
+                $totalCell.text('0%').removeClass('text-success text-danger');
+            }
+        });
+    }
+
+    $(document).on('input', '.input-matrix-bobot-cpl', function() {
+        calculateCplTotals();
+    });
 
     $('#formBobotCPL').on('submit', function(e) {
         e.preventDefault();
         const matkulId = $('#bobot_cpl_id_matkul').val();
+        
+        let hasError = false;
+        let errorMessage = '';
+
+        $('#tblBobotCPLMatrix tbody tr').each(function() {
+            const cpmkName = $(this).find('td:first').text().trim();
+            let rowSum = 0;
+            $(this).find('.input-matrix-bobot-cpl').each(function() {
+                const val = parseFloat($(this).val()) || 0;
+                rowSum += val;
+            });
+
+            if (rowSum > 0) {
+                const isPercentageBalanced = Math.abs(rowSum - 100.0) < 0.1;
+                const isDecimalBalanced = Math.abs(rowSum - 1.0) < 0.001;
+
+                if (!isPercentageBalanced && !isDecimalBalanced) {
+                    hasError = true;
+                    errorMessage += `<li>Total bobot untuk <strong>${cpmkName}</strong> harus bernilai pas 100% atau 1.00 (Saat ini: ${rowSum}).</li>`;
+                }
+            }
+        });
+
+        if (hasError) {
+            showAlert('modalBobotCPL', 'danger', `<ul class="mb-0">${errorMessage}</ul>`);
+            return;
+        }
+
         $.ajax({
             url: '/cpmkcpl',
             type: 'POST',
             data: $(this).serialize(),
             success: function(response) {
                 showAlert('modalBobotCPL', 'success', response.message);
-                $('#formBobotCPL')[0].reset();
-                $('#bobot_cpl_id_matkul').val(matkulId);
-                loadBobotCPLTable(matkulId);
+                loadBobotCPLMatrix(matkulId, $('#bobot_cpl_program_id').val());
             },
             error: function(xhr) {
                 if (xhr.status === 422) {
                     showErrors('modalBobotCPL', xhr.responseJSON.errors);
                 } else {
-                    showAlert('modalBobotCPL', 'danger', 'Gagal menyimpan relasi CPMK-CPL.');
+                    showAlert('modalBobotCPL', 'danger', 'Gagal menyimpan matriks Bobot CPL.');
                 }
             }
         });
     });
 
-    $(document).on('click', '.btn-del-bobot-cpl', function() {
-        if(!confirm('Hapus pemetaan CPMK-CPL ini?')) return;
-        const id = $(this).data('id');
-        const matkulId = $('#bobot_cpl_id_matkul').val();
-        $.ajax({
-            url: `/cpmkcpl/${id}`,
-            type: 'DELETE',
-            success: function(response) {
-                showAlert('modalBobotCPL', 'success', response.message);
-                loadBobotCPLTable(matkulId);
-            },
-            error: function() {
-                showAlert('modalBobotCPL', 'danger', 'Gagal menghapus pemetaan CPMK-CPL.');
+    // -------------------------------------------------------------
+    // EXCEL / CSV IMPORT AND EXPORT FOR MODALS
+    // -------------------------------------------------------------
+    
+    // helper to download CSV client side
+    function downloadCSV(filename, csvData) {
+        const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        if (link.download !== undefined) {
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    }
+
+    // A. CPMK IMPORT (Template uses direct file link /templates/template_cpmk.xlsx)
+    $(document).on('click', '.btn-import-cpmk', function() {
+        const fileInput = $('#file_import_cpmk')[0];
+        const matkulId = $('#cpmk_id_matkul').val();
+        const prodiId = $('#cpmk_program_id').val();
+
+        if (fileInput.files.length === 0) {
+            showAlert('modalCPMK', 'danger', 'Silakan pilih file terlebih dahulu.');
+            return;
+        }
+
+        const file = fileInput.files[0];
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const firstSheetName = workbook.SheetNames[0];
+                const worksheet = workbook.Sheets[firstSheetName];
+                const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                
+                const bulk = [];
+                for (let i = 4; i < rows.length; i++) {
+                    const row = rows[i];
+                    if (row && row[0] && row[1]) {
+                        bulk.push({
+                            kode_cpmk: row[0].toString().trim(),
+                            deskripsi: row[1].toString().trim()
+                        });
+                    }
+                }
+
+                if (bulk.length === 0) {
+                    showAlert('modalCPMK', 'danger', 'File kosong atau format salah.');
+                    return;
+                }
+
+                $.ajax({
+                    url: '/cpmk',
+                    type: 'POST',
+                    data: {
+                        id_cpmk: matkulId,
+                        program_id: prodiId,
+                        bulk: bulk
+                    },
+                    success: function(res) {
+                        showAlert('modalCPMK', 'success', res.message);
+                        loadCPMKTable(matkulId);
+                        fileInput.value = '';
+                    },
+                    error: function(xhr) {
+                        showAlert('modalCPMK', 'danger', xhr.responseJSON ? xhr.responseJSON.message : 'Gagal mengimport CPMK.');
+                    }
+                });
+            } catch (err) {
+                console.error(err);
+                showAlert('modalCPMK', 'danger', 'Gagal membaca file. Pastikan format Excel/CSV benar.');
             }
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    // B. ASSESSMENT IMPORT (Template uses direct file link /templates/template_assessment.xlsx)
+    $(document).on('click', '.btn-import-assesment', function() {
+        const fileInput = $('#file_import_assesment')[0];
+        const matkulId = $('#assesment_id_matkul').val();
+        const prodiId = $('#assesment_program_id').val();
+
+        if (fileInput.files.length === 0) {
+            showAlert('modalAssesment', 'danger', 'Silakan pilih file terlebih dahulu.');
+            return;
+        }
+
+        const file = fileInput.files[0];
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const firstSheetName = workbook.SheetNames[0];
+                const worksheet = workbook.Sheets[firstSheetName];
+                const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                
+                const bulk = [];
+                for (let i = 4; i < rows.length; i++) {
+                    const row = rows[i];
+                    if (row && row[0]) {
+                        bulk.push({
+                            nama_assesment: row[0].toString().trim()
+                        });
+                    }
+                }
+
+                if (bulk.length === 0) {
+                    showAlert('modalAssesment', 'danger', 'File kosong atau format salah.');
+                    return;
+                }
+
+                $.ajax({
+                    url: '/assesment',
+                    type: 'POST',
+                    data: {
+                        id_matkul: matkulId,
+                        program_id: prodiId,
+                        bulk: bulk
+                    },
+                    success: function(res) {
+                        showAlert('modalAssesment', 'success', res.message);
+                        loadAssesmentTable(matkulId);
+                        fileInput.value = '';
+                    },
+                    error: function(xhr) {
+                        showAlert('modalAssesment', 'danger', xhr.responseJSON ? xhr.responseJSON.message : 'Gagal mengimport Assessment.');
+                    }
+                });
+            } catch (err) {
+                console.error(err);
+                showAlert('modalAssesment', 'danger', 'Gagal membaca file.');
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    // C. BOBOT ASSESSMENT MATRIX IMPORT & TEMPLATE (Generates native XLSX on the fly!)
+    $(document).on('click', '.download-template-bobot-assesment', function() {
+        const subCpmkHeaders = [];
+        $('#tblBobotAssesmentMatrix thead tr:last th').each(function() {
+            const text = $(this).find('small').text().trim();
+            if (text) subCpmkHeaders.push(text);
         });
+
+        if (subCpmkHeaders.length === 0) {
+            alert('Tidak dapat mengunduh template: Data Sub-CPMK kosong.');
+            return;
+        }
+
+        const headers = ["Assessment", ...subCpmkHeaders];
+        const rows = [headers];
+
+        $('#tblBobotAssesmentMatrix tbody tr').each(function() {
+            const rowName = $(this).find('td:first').text().trim();
+            const cols = subCpmkHeaders.map(() => 0);
+            rows.push([rowName, ...cols]);
+        });
+
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [{ wch: 25 }, ...subCpmkHeaders.map(() => ({ wch: 15 }))];
+
+        // Apply styles to matrix template cells
+        const headerStyle = {
+            fill: { fgColor: { rgb: "27AE60" } },
+            font: { name: "Segoe UI", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
+            alignment: { vertical: "middle", horizontal: "center" },
+            border: {
+                top: { style: "thin", color: { rgb: "BDC3C7" } },
+                left: { style: "thin", color: { rgb: "BDC3C7" } },
+                bottom: { style: "medium", color: { rgb: "2C3E50" } },
+                right: { style: "thin", color: { rgb: "BDC3C7" } }
+            }
+        };
+
+        const dataStyle = {
+            font: { name: "Segoe UI", sz: 10 },
+            alignment: { vertical: "middle", horizontal: "left" },
+            border: {
+                top: { style: "thin", color: { rgb: "E0E0E0" } },
+                left: { style: "thin", color: { rgb: "E0E0E0" } },
+                bottom: { style: "thin", color: { rgb: "E0E0E0" } },
+                right: { style: "thin", color: { rgb: "E0E0E0" } }
+            }
+        };
+
+        for (let key in ws) {
+            if (key[0] === '!') continue;
+            const cell = ws[key];
+            const rowNum = parseInt(key.replace(/[^0-9]/g, ''));
+            if (rowNum === 1) {
+                cell.s = headerStyle;
+            } else {
+                cell.s = dataStyle;
+                if (key.startsWith('A')) {
+                    cell.s = { ...dataStyle, alignment: { vertical: "middle", horizontal: "center" } };
+                }
+            }
+        }
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Template Matriks Bobot");
+        XLSX.writeFile(wb, "template_matriks_bobot.xlsx");
+    });
+
+    $(document).on('click', '.btn-import-bobot-assesment', function() {
+        const fileInput = $('#file_import_bobot_assesment')[0];
+        if (fileInput.files.length === 0) {
+            showAlert('modalBobotAssesment', 'danger', 'Silakan pilih file terlebih dahulu.');
+            return;
+        }
+
+        const file = fileInput.files[0];
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const firstSheetName = workbook.SheetNames[0];
+                const worksheet = workbook.Sheets[firstSheetName];
+                const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                
+                if (rows.length < 2) {
+                    showAlert('modalBobotAssesment', 'danger', 'File kosong atau tidak lengkap.');
+                    return;
+                }
+
+                const fileHeaders = rows[0].slice(1).map(h => h.toString().trim());
+                
+                let appliedCount = 0;
+                for (let i = 1; i < rows.length; i++) {
+                    const row = rows[i];
+                    if (!row || !row[0]) continue;
+                    const assessmentName = row[0].toString().trim();
+                    
+                    let $rowEl = null;
+                    $('#tblBobotAssesmentMatrix tbody tr').each(function() {
+                        if ($(this).find('td:first').text().trim() === assessmentName) {
+                            $rowEl = $(this);
+                        }
+                    });
+
+                    if (!$rowEl) continue;
+
+                    for (let j = 0; j < fileHeaders.length; j++) {
+                        const subCpmkCode = fileHeaders[j];
+                        const cellVal = parseFloat(row[j + 1]) || 0;
+
+                        let colIndex = -1;
+                        $('#tblBobotAssesmentMatrix thead tr:last th').each(function(index) {
+                            if ($(this).find('small').text().trim() === subCpmkCode) {
+                                colIndex = index;
+                            }
+                        });
+
+                        if (colIndex === -1) continue;
+
+                        const $input = $rowEl.find('.input-matrix-bobot').eq(colIndex);
+                        if ($input.length) {
+                            $input.val(cellVal > 0 ? cellVal : '');
+                            appliedCount++;
+                        }
+                    }
+                }
+
+                calculateAllTotals();
+                showAlert('modalBobotAssesment', 'success', `Berhasil memuat ${appliedCount} nilai bobot ke tabel matriks di bawah. Klik tombol "Simpan Matriks Bobot" di bawah untuk menyimpannya ke database.`);
+                fileInput.value = '';
+            } catch (err) {
+                console.error(err);
+                showAlert('modalBobotAssesment', 'danger', 'Gagal membaca file matriks.');
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    // D. BOBOT CPL IMPORT & TEMPLATE (Generates native CPL matrix template and parses it client-side)
+    $(document).on('click', '.download-template-bobot-cpl', function() {
+        const cplHeaders = [];
+        $('#tblBobotCPLMatrix thead tr:last th').each(function() {
+            const text = $(this).find('small').text().trim();
+            if (text) cplHeaders.push(text);
+        });
+
+        if (cplHeaders.length === 0) {
+            alert('Tidak dapat mengunduh template: Data CPL kosong.');
+            return;
+        }
+
+        const headers = ["CPMK", ...cplHeaders];
+        const rows = [headers];
+
+        $('#tblBobotCPLMatrix tbody tr').each(function() {
+            const rowName = $(this).find('td:first').text().trim();
+            const cols = cplHeaders.map(() => 0);
+            rows.push([rowName, ...cols]);
+        });
+
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [{ wch: 25 }, ...cplHeaders.map(() => ({ wch: 15 }))];
+
+        // Apply styles to Bobot CPL template cells
+        const headerStyle = {
+            fill: { fgColor: { rgb: "2980B9" } },
+            font: { name: "Segoe UI", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
+            alignment: { vertical: "middle", horizontal: "center" },
+            border: {
+                top: { style: "thin", color: { rgb: "BDC3C7" } },
+                left: { style: "thin", color: { rgb: "BDC3C7" } },
+                bottom: { style: "medium", color: { rgb: "2C3E50" } },
+                right: { style: "thin", color: { rgb: "BDC3C7" } }
+            }
+        };
+
+        const dataStyle = {
+            font: { name: "Segoe UI", sz: 10 },
+            alignment: { vertical: "middle", horizontal: "left" },
+            border: {
+                top: { style: "thin", color: { rgb: "E0E0E0" } },
+                left: { style: "thin", color: { rgb: "E0E0E0" } },
+                bottom: { style: "thin", color: { rgb: "E0E0E0" } },
+                right: { style: "thin", color: { rgb: "E0E0E0" } }
+            }
+        };
+
+        for (let key in ws) {
+            if (key[0] === '!') continue;
+            const cell = ws[key];
+            const rowNum = parseInt(key.replace(/[^0-9]/g, ''));
+            if (rowNum === 1) {
+                cell.s = headerStyle;
+            } else {
+                cell.s = dataStyle;
+                if (key.startsWith('A')) {
+                    cell.s = { ...dataStyle, alignment: { vertical: "middle", horizontal: "center" } };
+                }
+            }
+        }
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Template Bobot CPL");
+        XLSX.writeFile(wb, "template_bobot_cpl.xlsx");
+    });
+
+    $(document).on('click', '.btn-import-bobot-cpl', function() {
+        const fileInput = $('#file_import_bobot_cpl')[0];
+        if (fileInput.files.length === 0) {
+            showAlert('modalBobotCPL', 'danger', 'Silakan pilih file terlebih dahulu.');
+            return;
+        }
+
+        const file = fileInput.files[0];
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const firstSheetName = workbook.SheetNames[0];
+                const worksheet = workbook.Sheets[firstSheetName];
+                const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                
+                if (rows.length < 2) {
+                    showAlert('modalBobotCPL', 'danger', 'File kosong atau tidak lengkap.');
+                    return;
+                }
+
+                const fileHeaders = rows[0].slice(1).map(h => h.toString().trim());
+                
+                let appliedCount = 0;
+                for (let i = 1; i < rows.length; i++) {
+                    const row = rows[i];
+                    if (!row || !row[0]) continue;
+                    const cpmkCode = row[0].toString().trim();
+                    
+                    let $rowEl = null;
+                    $('#tblBobotCPLMatrix tbody tr').each(function() {
+                        if ($(this).find('td:first').text().trim() === cpmkCode) {
+                            $rowEl = $(this);
+                        }
+                    });
+
+                    if (!$rowEl) continue;
+
+                    for (let j = 0; j < fileHeaders.length; j++) {
+                        const cplCode = fileHeaders[j];
+                        const cellVal = parseFloat(row[j + 1]) || 0;
+
+                        let colIndex = -1;
+                        $('#tblBobotCPLMatrix thead tr:last th').each(function(index) {
+                            if ($(this).find('small').text().trim() === cplCode) {
+                                colIndex = index;
+                            }
+                        });
+
+                        if (colIndex === -1) continue;
+
+                        const $input = $rowEl.find('.input-matrix-bobot-cpl').eq(colIndex);
+                        if ($input.length) {
+                            $input.val(cellVal > 0 ? cellVal : '');
+                            appliedCount++;
+                        }
+                    }
+                }
+
+                calculateCplTotals();
+                showAlert('modalBobotCPL', 'success', `Berhasil memuat ${appliedCount} nilai bobot ke tabel matriks di bawah. Klik tombol "Simpan Matriks Bobot CPL" di bawah untuk menyimpannya ke database.`);
+                fileInput.value = '';
+            } catch (err) {
+                console.error(err);
+                showAlert('modalBobotCPL', 'danger', 'Gagal membaca file matriks.');
+            }
+        };
+        reader.readAsArrayBuffer(file);
     });
 });
 </script>

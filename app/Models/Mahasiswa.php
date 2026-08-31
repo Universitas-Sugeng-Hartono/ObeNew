@@ -15,7 +15,6 @@ class Mahasiswa extends Model
         'nama',
         'angkatan',
         'prodi',
-        'phone',
     ];
 
     public function prodis()

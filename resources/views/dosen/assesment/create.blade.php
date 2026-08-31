@@ -32,7 +32,7 @@
                             <select id="program_id" name="program_id" class="form-control" required>
                                 <option value="">Pilih Program Studi</option>
                                 @foreach ($programs as $program)
-                                <option value="{{ $program->id }}" {{ (isset($selectedMatkul) && $selectedMatkul->id_prodi == $program->id) ? 'selected' : '' }}>{{ $program->NAMA_PRODI }}</option>
+                                <option value="{{ $program->ID_PRODI }}" {{ (isset($selectedMatkul) && $selectedMatkul->id_prodi == $program->ID_PRODI) ? 'selected' : '' }}>{{ $program->NAMA_PRODI }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -50,10 +50,7 @@
                             <label>Nama Assesment (Contoh: UTS, UAS, Tugas 1)</label>
                             <input type="text" name="nama_assesment" class="form-control" required>
                         </div>
-                        <div class="form-group mb-3">
-                            <label>Bobot Keseluruhan (%) (Maksimal 100)</label>
-                            <input type="number" step="0.01" name="bobot" class="form-control" required>
-                        </div>
+                        <input type="hidden" name="bobot" value="0">
                         <div class="form-group">
                             <button type="submit" class="btn btn-rounded btn-primary mb-3">Simpan</button>
                             <a href="{{ route('assesment.index', ['id_matkul' => request('id_matkul')]) }}" class="btn btn-rounded btn-secondary mb-3">Kembali</a>

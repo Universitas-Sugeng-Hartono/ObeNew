@@ -105,6 +105,7 @@ class NilaiController extends Controller
                     $tahun_ajaran = $grade['semester'] ?? null;
 
                     if ($nim && $kode_mk) {
+                        $tahunStart = $tahun_ajaran ? explode('/', $tahun_ajaran)[0] : date('Y');
                         Nilai::updateOrCreate(
                             [
                                 'nim' => $nim,
@@ -112,8 +113,8 @@ class NilaiController extends Controller
                             ],
                             [
                                 'nilai' => $nilai,
-                                'tahun_ajaran' => $tahun_ajaran,
-                                'id_dosen_mata_kuliah' => null
+                                'tahun_ajaran' => $tahunStart,
+                                'id_dosen_mata_kuliah' => '0'
                             ]
                         );
                     }

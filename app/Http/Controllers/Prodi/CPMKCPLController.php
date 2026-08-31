@@ -86,13 +86,109 @@ class CPMKCPLController extends Controller
 
     public function store(Request $request)
     {
+        if ($request->has('matrix')) {
+            $request->validate([
+                'id_matkul' => 'required',
+                'program_id' => 'required',
+                'matrix' => 'required|array',
+            ]);
+
+            $idMatkul = $request->id_matkul;
+            $programId = $request->program_id;
+
+            \DB::beginTransaction();
+            try {
+                // Delete existing cpmkcpl and Statistik for CPMKs of this course
+                $cpmkIds = CPMK::where('id_cpmk', $idMatkul)->pluck('id');
+                
+                CPMKCPL::whereIn('id_cpmk', $cpmkIds)->delete();
+                Statistik::whereIn('id_cpmk', $cpmkIds)->delete();
+
+                // Save new mappings from matrix
+                foreach ($request->matrix as $cpmkId => $cpls) {
+                    foreach ($cpls as $cplId => $bobotValue) {
+                        if ($bobotValue !== null && $bobotValue !== '' && (float)$bobotValue > 0) {
+                            $cpmkcpl = CPMKCPL::create([
+                                'id_cpmk' => $cpmkId,
+                                'id_cpl' => $cplId,
+                                'bobot' => (float)$bobotValue,
+                                'program_id' => $programId,
+                            ]);
+
+                            Statistik::create([
+                                'id_cpmk' => $cpmkId,
+                                'id_cpl' => $cplId,
+                                'rata_rata_cpmk' => (float)$bobotValue,
+                                'rata_rata_cpl' => 0,
+                                'program_id' => $programId,
+                            ]);
+                        }
+                    }
+                }
+
+                \DB::commit();
+
+                return response()->json(['success' => true, 'message' => 'Matriks Bobot CPL berhasil disimpan!']);
+            } catch (\Exception $e) {
+                \DB::rollBack();
+                \Log::error('Gagal menyimpan matriks CPL: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
+                return response()->json(['success' => false, 'message' => 'Gagal menyimpan matriks: ' . $e->getMessage()], 500);
+            }
+        }
+
+        if ($request->has('bulk') && is_array($request->bulk)) {
+            $request->validate([
+                'id_matkul' => 'required',
+                'program_id' => 'required',
+                'bulk' => 'required|array',
+            ]);
+
+            foreach ($request->bulk as $row) {
+                // Find CPMK by code and id_cpmk (which is the matkul ID)
+                $cpmk = CPMK::where('id_cpmk', $request->input('id_matkul'))
+                    ->where('kode_cpmk', $row['kode_cpmk'])
+                    ->first();
+                // Find CPL by code and program_id (which is the prodi ID)
+                $cpl = CPL::where('program_id', $request->input('program_id'))
+                    ->where('kode_cpl', $row['kode_cpl'])
+                    ->first();
+                
+                if ($cpmk && $cpl) {
+                    $cpmkcpl = CPMKCPL::updateOrCreate(
+                        [
+                            'id_cpmk' => $cpmk->id,
+                            'id_cpl' => $cpl->id,
+                            'program_id' => $request->input('program_id'),
+                        ],
+                        [
+                            'bobot' => $row['bobot']
+                        ]
+                    );
+
+                    Statistik::updateOrCreate(
+                        [
+                            'id_cpmk' => $cpmk->id,
+                            'id_cpl' => $cpl->id,
+                            'program_id' => $request->input('program_id'),
+                        ],
+                        [
+                            'rata_rata_cpmk' => $row['bobot'],
+                            'rata_rata_cpl' => 0
+                        ]
+                    );
+                }
+            }
+
+            return response()->json(['success' => true, 'message' => 'Bulk CPMK-CPL berhasil diimport!']);
+        }
+
         $cpmkcpl = CPMKCPL::create($request->all());
         Statistik::create([
             'id_cpmk' => $request->input('id_cpmk'),
             'id_cpl' => $request->input('id_cpl'),
             'rata_rata_cpmk' => $cpmkcpl->bobot,
+            'rata_rata_cpl' => 0,
             'program_id' => $cpmkcpl->program_id,
-            // 'rata_rata_cpl' => $cpmk->id
         ]);
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json(['success' => true, 'data' => $cpmkcpl, 'message' => 'Bobot CPMK-CPL berhasil disimpan!']);
