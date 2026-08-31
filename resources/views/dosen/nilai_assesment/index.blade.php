@@ -22,8 +22,9 @@
                             <i class="fas fa-plus-circle"></i> Input Nilai Baru (Spreadsheet)
                         </a>
                         <form method="GET" action="{{ route('nilai_assesment.index') }}" class="form-inline">
-                            <div class="d-flex gap-2">
-                                <select name="program_id" class="form-control form-control-sm border-secondary" style="border-radius: 6px; min-width: 200px;">
+                            <div class="d-flex gap-2 align-items-center">
+                                <input type="text" name="search" class="form-control form-control-sm border-secondary mr-2" placeholder="Cari NIM atau Nama..." value="{{ request('search') }}" style="border-radius: 6px; min-width: 220px;">
+                                <select name="program_id" class="form-control form-control-sm border-secondary mr-2" style="border-radius: 6px; min-width: 200px;">
                                     <option value="">- Semua Prodi -</option>
                                     @foreach($programs as $prog)
                                         <option value="{{ $prog->ID_PRODI }}" {{ request('program_id') == $prog->ID_PRODI ? 'selected' : '' }}>
@@ -31,7 +32,7 @@
                                         </option>
                                     @endforeach
                                 </select>
-                                <button class="btn btn-rounded btn-primary btn-sm px-3" type="submit">Filter</button>
+                                <button class="btn btn-rounded btn-primary btn-sm px-3" type="submit">Cari & Filter</button>
                             </div>
                         </form>
                     </div>
@@ -82,7 +83,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="5" class="text-center text-muted p-4">Belum ada data mahasiswa. Silakan tambahkan data mahasiswa terlebih dahulu.</td>
+                                    <td colspan="5" class="text-center text-muted p-4">Belum ada riwayat mahasiswa yang diinputkan nilai dari spreadsheet untuk tahun ajaran aktif ini. Silakan klik tombol "Input Nilai Baru" di atas untuk memasukkan nilai.</td>
                                 </tr>
                                 @endforelse
                             </tbody>

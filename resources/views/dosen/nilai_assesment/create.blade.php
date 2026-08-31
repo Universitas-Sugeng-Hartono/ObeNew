@@ -79,7 +79,7 @@
                             </div>
                             <div class="col-md-3">
                                 <label class="small font-weight-bold text-muted text-uppercase">Mata Kuliah</label>
-                                <select id="id_matkul" name="id_matkul" class="form-control form-control-line" required style="border-radius: 6px;">
+                                <select id="id_matkul" name="id_matkul" class="form-control form-control-line" required style="border-radius: 6px;" {{ empty($selectedProgram) ? 'disabled' : '' }}>
                                     <option value="">Pilih Mata Kuliah</option>
                                     @foreach ($matkuls as $mk)
                                         <option value="{{ $mk->id }}" {{ $selectedMatkul == $mk->id ? 'selected' : '' }}>
@@ -90,11 +90,17 @@
                             </div>
                             <div class="col-md-3">
                                 <label class="small font-weight-bold text-muted text-uppercase">Kelas</label>
-                                <select id="kelas" name="kelas" class="form-control form-control-line" style="border-radius: 6px;">
-                                    <option value="">Semua Kelas</option>
-                                    @foreach ($classes as $cls)
-                                        <option value="{{ $cls }}" {{ $selectedKelas == $cls ? 'selected' : '' }}>Kelas {{ $cls }}</option>
-                                    @endforeach
+                                <select id="kelas" name="kelas" class="form-control form-control-line" style="border-radius: 6px;" {{ empty($selectedMatkul) ? 'disabled' : '' }}>
+                                    @if(empty($selectedMatkul))
+                                        <option value="">Pilih Mata Kuliah Terlebih Dahulu</option>
+                                    @else
+                                        <option value="">Semua Kelas</option>
+                                        @foreach ($classes as $cls)
+                                            <option value="{{ is_array($cls) ? $cls['id'] : $cls }}" {{ $selectedKelas == (is_array($cls) ? $cls['id'] : $cls) ? 'selected' : '' }}>
+                                                Kelas {{ is_array($cls) ? $cls['name'] : $cls }}
+                                            </option>
+                                        @endforeach
+                                    @endif
                                 </select>
                             </div>
                             <div class="col-md-3">
@@ -295,34 +301,91 @@
 {{-- MODAL 1: Nilai Berlaku (Toggle Assessment Active/Inactive)   --}}
 {{-- ============================================================ --}}
 <div class="modal fade" id="modalNilaiBerlaku" tabindex="-1" role="dialog">
-    <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
         <div class="modal-content" style="border-radius: 12px;">
             <div class="modal-header bg-secondary text-white" style="border-radius: 12px 12px 0 0;">
-                <h5 class="modal-title"><i class="fas fa-toggle-on mr-2"></i> Form Nilai Berlaku</h5>
+                <h5 class="modal-title"><i class="fas fa-toggle-on mr-2"></i> FORM NILAI BERLAKU</h5>
                 <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
             </div>
             <div class="modal-body">
-                <p class="text-muted small mb-3">Aktifkan atau nonaktifkan komponen assessment. Assessment yang dinonaktifkan tidak akan ikut dalam perhitungan Nilai Akhir.</p>
-                <div id="assesmentToggleList">
-                    @if(!empty($assesments))
-                        @foreach($assesments as $as)
-                        <div class="d-flex align-items-center justify-content-between mb-3 p-3" style="border: 1px solid #e9ecef; border-radius: 8px;" id="toggle-row-{{ $as->id }}">
-                            <div>
-                                <strong>{{ $as->nama_assesment }}</strong>
-                                <span class="badge badge-light text-primary ml-2">{{ $as->bobot }}%</span>
-                            </div>
-                            <button type="button"
-                                    class="btn btn-sm btn-toggle-active {{ $as->is_active ? 'btn-success' : 'btn-outline-secondary' }}"
-                                    data-id="{{ $as->id }}"
-                                    data-active="{{ $as->is_active ? '1' : '0' }}"
-                                    style="border-radius: 20px; min-width: 110px;">
-                                {{ $as->is_active ? '✓ Aktif' : '✗ Non-Aktif' }}
-                            </button>
-                        </div>
-                        @endforeach
-                    @else
-                        <p class="text-muted text-center">Pilih mata kuliah terlebih dahulu.</p>
-                    @endif
+                <div class="card mb-3">
+                    <div class="card-header font-weight-bold">Lingkup Akademis</div>
+                    <div class="card-body py-2">
+                        @php
+                            $curMk = optional(\App\Models\Matkul::find($selectedMatkul));
+                        @endphp
+                        <table class="table table-sm table-borderless mb-0">
+                            <tr>
+                                <td style="width: 150px;">Kode MK</td>
+                                <td style="width: 10px;">:</td>
+                                <td class="font-weight-bold">{{ $curMk->kode_mk ?? '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td>Mata Kuliah</td>
+                                <td>:</td>
+                                <td class="font-weight-bold">{{ $curMk->nama_mk ?? '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td>Kelas</td>
+                                <td>:</td>
+                                <td class="font-weight-bold">{{ $selectedKelas ?? 'Semua Kelas' }}</td>
+                            </tr>
+                            <tr>
+                                <td>Tahun Akademik</td>
+                                <td>:</td>
+                                <td class="font-weight-bold">{{ $tahunAjaran }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped align-middle">
+                        <thead class="bg-primary text-white text-center">
+                            <tr>
+                                <th style="width: 50px;">NO</th>
+                                <th>ASSESSMENT</th>
+                                <th>KODE</th>
+                                <th>STATUS</th>
+                                <th>PILIHAN</th>
+                            </tr>
+                        </thead>
+                        <tbody id="assesmentToggleList">
+                            @if(!empty($assesments))
+                                @php $index = 1; @endphp
+                                @foreach($assesments as $as)
+                                    @php
+                                        // Cari kode sub-cpmk melalui pemetaan bobot
+                                        $bobotMapping = \App\Models\BobotAssesment::with('subcpmks')->where('id_assesment', $as->id)->first();
+                                        $subCpmkKode = $bobotMapping && $bobotMapping->subcpmks ? $bobotMapping->subcpmks->kode_sub_cpmk : '-';
+                                    @endphp
+                                    <tr id="toggle-row-{{ $as->id }}">
+                                        <td class="text-center">{{ $index++ }}</td>
+                                        <td class="text-center font-weight-bold">{{ $as->nama_assesment }}</td>
+                                        <td class="text-center">{{ $subCpmkKode }}</td>
+                                        <td class="text-center status-cell">
+                                            <span class="font-weight-bold {{ $as->is_active ? 'text-success' : 'text-danger' }}">
+                                                {{ $as->is_active ? 'Aktif' : 'Non-Aktif' }}
+                                            </span>
+                                        </td>
+                                        <td class="text-center">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-toggle-active {{ $as->is_active ? 'btn-danger' : 'btn-success' }}"
+                                                    data-id="{{ $as->id }}"
+                                                    data-active="{{ $as->is_active ? '1' : '0' }}"
+                                                    style="border-radius: 4px; min-width: 110px;">
+                                                {{ $as->is_active ? 'Non-Aktifkan' : 'Aktifkan' }}
+                                            </button>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            @else
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted">Pilih mata kuliah terlebih dahulu.</td>
+                                </tr>
+                            @endif
+                        </tbody>
+                    </table>
                 </div>
             </div>
             <div class="modal-footer">
@@ -464,26 +527,58 @@ $(document).on('input', '.grade-input', function() {
 $(document).ready(function() {
     $('#program_id').on('change', function() {
         const programId = $(this).val();
-        $('#id_matkul').html('<option value="">Memuat mata kuliah...</option>');
-        $('#kelas').html('<option value="">Semua Kelas</option>');
+        const ta = $('select[name="tahun_ajaran"]').val();
+        
+        $('#id_matkul').html('<option value="">Memuat mata kuliah...</option>').prop('disabled', true);
+        $('#kelas').html('<option value="">Pilih Mata Kuliah Terlebih Dahulu</option>').prop('disabled', true);
+        
         if (programId) {
             $.ajax({
-                url: '/get-matkul-by-prodi/' + programId,
+                url: '/get-matkul-by-prodi-active/' + programId + '?tahun_ajaran=' + encodeURIComponent(ta),
                 type: 'GET',
                 success: function(response) {
                     let opts = '<option value="">Pilih Mata Kuliah</option>';
                     response.forEach(mk => { opts += `<option value="${mk.id}">${mk.kode_mk} - ${mk.nama_mk}</option>`; });
-                    $('#id_matkul').html(opts);
+                    $('#id_matkul').html(opts).prop('disabled', false);
                 },
-                error: () => { alert('Gagal memuat Mata Kuliah.'); }
+                error: () => { 
+                    alert('Gagal memuat Mata Kuliah.');
+                    $('#id_matkul').html('<option value="">Pilih Mata Kuliah</option>').prop('disabled', false);
+                }
             });
         } else {
-            $('#id_matkul').html('<option value="">Pilih Mata Kuliah</option>');
+            $('#id_matkul').html('<option value="">Pilih Mata Kuliah</option>').prop('disabled', true);
         }
     });
 
-    $('#id_matkul').on('change', function() { if ($(this).val()) { $('#filterForm').submit(); } });
-    $('#kelas').on('change', function() { $('#filterForm').submit(); });
+    $('#id_matkul').on('change', function() {
+        const idMatkul = $(this).val();
+        const ta = $('select[name="tahun_ajaran"]').val();
+        
+        $('#kelas').html('<option value="">Memuat kelas...</option>').prop('disabled', true);
+        
+        if (idMatkul) {
+            $.ajax({
+                url: '/get-kelas-by-matkul-active/' + idMatkul + '?tahun_ajaran=' + encodeURIComponent(ta),
+                type: 'GET',
+                success: function(response) {
+                    let opts = '<option value="">Semua Kelas</option>';
+                    response.forEach(cls => { 
+                        const id = cls.id || cls;
+                        const name = cls.name || cls;
+                        opts += `<option value="${id}">Kelas ${name}</option>`; 
+                    });
+                    $('#kelas').html(opts).prop('disabled', false);
+                },
+                error: () => {
+                    alert('Gagal memuat Kelas.');
+                    $('#kelas').html('<option value="">Semua Kelas</option>').prop('disabled', false);
+                }
+            });
+        } else {
+            $('#kelas').html('<option value="">Pilih Mata Kuliah Terlebih Dahulu</option>').prop('disabled', true);
+        }
+    });
 });
 
 // ===================== POINT 3: CETAK PDF (via print()) =====================
@@ -598,8 +693,12 @@ $(document).on('click', '.btn-toggle-active', function() {
         success: function(res) {
             const nowActive = res.is_active;
             $btn.data('active', nowActive ? '1' : '0');
-            $btn.text(nowActive ? '✓ Aktif' : '✗ Non-Aktif');
-            $btn.removeClass('btn-success btn-outline-secondary').addClass(nowActive ? 'btn-success' : 'btn-outline-secondary');
+            $btn.text(nowActive ? 'Non-Aktifkan' : 'Aktifkan');
+            $btn.removeClass('btn-success btn-danger').addClass(nowActive ? 'btn-danger' : 'btn-success');
+
+            // Update status badge
+            const statusCell = $btn.closest('tr').find('.status-cell');
+            statusCell.html(`<span class="font-weight-bold ${nowActive ? 'text-success' : 'text-danger'}">${nowActive ? 'Aktif' : 'Non-Aktif'}</span>`);
 
             // Update table column styling
             const $cols = $('.assesment-col-' + id);

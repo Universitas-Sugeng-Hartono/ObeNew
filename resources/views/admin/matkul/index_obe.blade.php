@@ -872,7 +872,6 @@ $(document).ready(function() {
                 <tr>
                     <th rowspan="2" class="align-middle text-center" style="width: 25%;">Daftar CPMK \\ Daftar CPL</th>
                     <th colspan="${cpls.length}" class="text-center bg-info text-white">Daftar CPL</th>
-                    <th rowspan="2" class="align-middle text-center" style="width: 12%;">Total</th>
                 </tr>
                 <tr>
             `;
@@ -880,17 +879,17 @@ $(document).ready(function() {
                 const cplCode = cpl.kode_cpl ? cpl.kode_cpl : cpl.id_pl;
                 const cplDesc = cpl.deskripsi_cpl ? cpl.deskripsi_cpl.replace(/"/g, '&quot;') : '';
                 theadHtml += `
-                    <th class="text-center align-middle" style="min-width: 100px; cursor: help;" data-toggle="tooltip" data-placement="top" title="${cplDesc}">
+                    <th class="text-center align-middle cpl-header-col" style="min-width: 100px; cursor: help;" data-toggle="tooltip" data-placement="top" title="${cplDesc}" data-cpl-id="${cpl.id}">
                         <small class="font-weight-bold d-block text-white">${cplCode}</small>
                     </th>
                 `;
             });
             theadHtml += '</tr>';
             $('#tblBobotCPLMatrix thead').html(theadHtml);
-
+ 
             // Initialize bootstrap tooltips in modal
             $('#tblBobotCPLMatrix [data-toggle="tooltip"]').tooltip({ trigger: 'hover' });
-
+ 
             // 2. Construct Body Rows
             let tbodyHtml = '';
             cpmks.forEach(cpmk => {
@@ -900,7 +899,7 @@ $(document).ready(function() {
                             ${cpmk.kode_cpmk}
                         </td>
                 `;
-
+ 
                 cpls.forEach(cpl => {
                     const key = `${cpmk.id}_${cpl.id}`;
                     const weightVal = weightsMap[key] !== undefined ? parseFloat(weightsMap[key]) : '';
@@ -914,22 +913,36 @@ $(document).ready(function() {
                                    max="100" 
                                    class="form-control form-control-sm text-center input-matrix-bobot-cpl m-0 border-0 bg-transparent" 
                                    placeholder="0"
+                                   data-cpl-id="${cpl.id}"
                                    style="font-size: 13px;"
                             >
                         </td>
                     `;
                 });
-
+ 
                 tbodyHtml += rowHtml + `
-                        <td class="align-middle text-center font-weight-bold row-total-cpl" style="font-size: 13px;">0%</td>
                     </tr>
                 `;
             });
-            $('#tblBobotCPLMatrix tbody').html(tbodyHtml);
 
+            // 3. Add Vertical Total Row at the bottom
+            let totalRowHtml = `
+                <tr class="bg-light font-weight-bold text-center text-dark" id="trBobotCPLTotal">
+                    <td class="align-middle text-left font-weight-bold" style="font-size: 12px;">TOTAL</td>
+            `;
+            cpls.forEach(cpl => {
+                totalRowHtml += `
+                    <td class="align-middle py-2 cpl-total-cell" data-cpl-id="${cpl.id}" style="font-size: 13px;">0%</td>
+                `;
+            });
+            totalRowHtml += '</tr>';
+            tbodyHtml += totalRowHtml;
+
+            $('#tblBobotCPLMatrix tbody').html(tbodyHtml);
+ 
             // Re-apply tooltip to newly added rows
             $('#tblBobotCPLMatrix tbody [data-toggle="tooltip"]').tooltip({ trigger: 'hover' });
-
+ 
             // Calculate sums on inputs
             calculateCplTotals();
         }).catch(err => {
@@ -937,28 +950,32 @@ $(document).ready(function() {
             $('#tblBobotCPLMatrix thead').html('<tr><th class="p-3 text-center text-danger">Gagal mengambil data pemetaan.</th></tr>');
         });
     }
-
+ 
     function calculateCplTotals() {
-        $('#tblBobotCPLMatrix tbody tr').each(function() {
-            let rowSum = 0;
-            $(this).find('.input-matrix-bobot-cpl').each(function() {
+        // Loop over each CPL header column to calculate sum vertically
+        $('.cpl-header-col').each(function() {
+            const cplId = $(this).data('cpl-id');
+            let colSum = 0;
+            
+            // Find all inputs for this specific CPL ID
+            $(`.input-matrix-bobot-cpl[data-cpl-id="${cplId}"]`).each(function() {
                 const val = parseFloat($(this).val()) || 0;
-                rowSum += val;
+                colSum += val;
             });
 
-            const $totalCell = $(this).find('.row-total-cpl');
+            const $totalCell = $(`.cpl-total-cell[data-cpl-id="${cplId}"]`);
             
-            if (rowSum > 0) {
-                if (rowSum <= 1.05 && rowSum >= 0.01) {
-                    $totalCell.text(rowSum.toFixed(2));
-                    if (Math.abs(rowSum - 1.0) < 0.001) {
+            if (colSum > 0) {
+                if (colSum <= 1.05 && colSum >= 0.01) {
+                    $totalCell.text(colSum.toFixed(2));
+                    if (Math.abs(colSum - 1.0) < 0.001) {
                         $totalCell.removeClass('text-danger').addClass('text-success');
                     } else {
                         $totalCell.removeClass('text-success').addClass('text-danger');
                     }
                 } else {
-                    $totalCell.text(rowSum.toFixed(1) + '%');
-                    if (Math.abs(rowSum - 100.0) < 0.1) {
+                    $totalCell.text(colSum.toFixed(1) + '%');
+                    if (Math.abs(colSum - 100.0) < 0.1) {
                         $totalCell.removeClass('text-danger').addClass('text-success');
                     } else {
                         $totalCell.removeClass('text-success').addClass('text-danger');
@@ -969,11 +986,11 @@ $(document).ready(function() {
             }
         });
     }
-
+ 
     $(document).on('input', '.input-matrix-bobot-cpl', function() {
         calculateCplTotals();
     });
-
+ 
     $('#formBobotCPL').on('submit', function(e) {
         e.preventDefault();
         const matkulId = $('#bobot_cpl_id_matkul').val();
@@ -981,25 +998,27 @@ $(document).ready(function() {
         let hasError = false;
         let errorMessage = '';
 
-        $('#tblBobotCPLMatrix tbody tr').each(function() {
-            const cpmkName = $(this).find('td:first').text().trim();
-            let rowSum = 0;
-            $(this).find('.input-matrix-bobot-cpl').each(function() {
+        $('.cpl-header-col').each(function() {
+            const cplId = $(this).data('cpl-id');
+            const cplName = $(this).find('small').text().trim();
+            let colSum = 0;
+
+            $(`.input-matrix-bobot-cpl[data-cpl-id="${cplId}"]`).each(function() {
                 const val = parseFloat($(this).val()) || 0;
-                rowSum += val;
+                colSum += val;
             });
 
-            if (rowSum > 0) {
-                const isPercentageBalanced = Math.abs(rowSum - 100.0) < 0.1;
-                const isDecimalBalanced = Math.abs(rowSum - 1.0) < 0.001;
+            if (colSum > 0) {
+                const isPercentageBalanced = Math.abs(colSum - 100.0) < 0.1;
+                const isDecimalBalanced = Math.abs(colSum - 1.0) < 0.001;
 
                 if (!isPercentageBalanced && !isDecimalBalanced) {
                     hasError = true;
-                    errorMessage += `<li>Total bobot untuk <strong>${cpmkName}</strong> harus bernilai pas 100% atau 1.00 (Saat ini: ${rowSum}).</li>`;
+                    errorMessage += `<li>Total bobot untuk <strong>${cplName}</strong> harus bernilai pas 100% atau 1.00 (Saat ini: ${colSum}).</li>`;
                 }
             }
         });
-
+ 
         if (hasError) {
             showAlert('modalBobotCPL', 'danger', `<ul class="mb-0">${errorMessage}</ul>`);
             return;

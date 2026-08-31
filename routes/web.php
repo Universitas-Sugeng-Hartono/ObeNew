@@ -93,6 +93,8 @@ Route::middleware('checkToken')->group(function () {
         Route::resource('nilai', NilaiController::class)->except(['show']);
 
         Route::resource('nilai_assesment', NilaiAssesmentController::class);
+        Route::get('/get-matkul-by-prodi-active/{program_id}', [NilaiAssesmentController::class, 'ajaxGetMatkulByProdi'])->name('nilai_assesment.ajax_get_matkul');
+        Route::get('/get-kelas-by-matkul-active/{id_matkul}', [NilaiAssesmentController::class, 'ajaxGetKelasByMatkul'])->name('nilai_assesment.ajax_get_kelas');
         Route::get('/get-mahasiswa-by-prodi/{prodi_id}', [NilaiAssesmentController::class, 'getMahasiswaByProdi']);
         Route::get('/get-student-grades-detail/{nim}', [NilaiAssesmentController::class, 'getStudentGradesDetail']);
         Route::get('/nilai_assesment/export-template', [NilaiAssesmentController::class, 'exportTemplate'])->name('nilai_assesment.export_template');

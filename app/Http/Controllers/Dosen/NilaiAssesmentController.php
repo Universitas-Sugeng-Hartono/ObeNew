@@ -31,7 +31,7 @@ class NilaiAssesmentController extends Controller
         $userRole = session('siakad_user_role');
         $dosenNip = session('siakad_user_nidn');
 
-        \Log::info('NilaiAssesmentController@index debug:', [
+        \Log::info('NilaiAssesmentController@index debug (Graded Students Only):', [
             'userRole' => $userRole,
             'dosenNip' => $dosenNip,
             'hasToken' => !empty($token),
@@ -40,151 +40,82 @@ class NilaiAssesmentController extends Controller
         $query = Mahasiswa::with('prodis');
         $programs = Prodi::all();
 
+        // 1. Get active period settings
+        $tahunAjaranSetting = Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $semesterSetting    = Setting::getByKey('aktif_semester', 'Ganjil');
+
+        // 2. Query graded student Nims from NilaiAssesment for active period
+        $gradedNimsQuery = NilaiAssesment::where('tahun_ajaran', $tahunAjaranSetting);
+
+        // 3. Filter by taught courses if the user is a lecturer (Role 5)
         if ($userRole == 5) {
-            $studentNims = [];
+            $taughtMatkuls = [];
             if ($token) {
                 try {
-                    // Fetch all courses taught by this lecturer
-                    $coursesResponse = Http::withToken($token)->acceptJson()
-                        ->get('http://127.0.0.1:8081/api/lecturer-courses');
-                    if ($coursesResponse->successful()) {
-                        $courses = $coursesResponse->json('data') ?? [];
-                        foreach ($courses as $c) {
-                            $kodeMk = $c['code'] ?? null;
-                            if ($kodeMk) {
-                                // Fetch students for each course
-                                $studentsResponse = Http::withToken($token)->acceptJson()
-                                    ->get('http://127.0.0.1:8081/api/course-students', [
-                                        'lesson_code' => $kodeMk
-                                    ]);
-                                if ($studentsResponse->successful()) {
-                                    $courseStudents = $studentsResponse->json('data') ?? [];
-                                    $nims = array_column($courseStudents, 'nim');
-                                    $studentNims = array_merge($studentNims, $nims);
-                                    
-                                    // Auto-import student metadata locally
-                                    foreach ($courseStudents as $s) {
-                                        if (isset($s['nim'])) {
-                                            Mahasiswa::updateOrCreate(
-                                                ['nim' => $s['nim']],
-                                                [
-                                                    'nama'     => $s['name'] ?? 'Mahasiswa Siakad',
-                                                    'angkatan' => $s['angkatan'] ?? ('20' . substr($s['nim'], 2, 2)),
-                                                    'prodi'    => $s['id_prodi'] ?? '24',
-                                                ]
-                                            );
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    
-                    // Fallback to lecturer-students API if above is empty
-                    if (empty($studentNims)) {
-                        $tahunAjaranSetting = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-                        $semesterSetting    = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
-                        $response = Http::withToken($token)->acceptJson()
-                            ->get('http://127.0.0.1:8081/api/lecturer-students', [
-                                'tahun_ajaran' => $tahunAjaranSetting,
-                                'semester'     => $semesterSetting,
-                            ]);
-                        if ($response->successful()) {
-                            $siakadStudents = $response->json('data') ?? [];
-                            foreach ($siakadStudents as $s) {
-                                if (isset($s['nim'])) {
-                                    Mahasiswa::updateOrCreate(
-                                        ['nim' => $s['nim']],
-                                        [
-                                            'nama' => $s['name'],
-                                            'angkatan' => $s['angkatan'] ?? date('Y'),
-                                            'prodi' => $s['id_prodi']
-                                        ]
-                                    );
-                                }
-                            }
-                            $studentNims = array_column($siakadStudents, 'nim');
-                        }
+                    $response = Http::withToken($token)->acceptJson()
+                        ->get('http://127.0.0.1:8081/api/lecturer-courses', [
+                            'tahun_ajaran' => $tahunAjaranSetting,
+                            'semester'     => $semesterSetting
+                        ]);
+                    if ($response->successful()) {
+                        $siakadCourses = $response->json('data') ?? [];
+                        Matkul::syncTaughtCourses($siakadCourses);
+                        $taughtMatkuls = array_column($siakadCourses, 'code');
                     }
                 } catch (\Exception $e) {
-                    \Log::error('Gagal mengambil mahasiswa dosen dari SIAKAD: ' . $e->getMessage());
+                    \Log::error('Gagal mengambil matkul dosen di index: ' . $e->getMessage());
                 }
             }
 
-            // Fallback to local DB if API empty/offline
-            if (empty($studentNims)) {
-                \Log::info('lecturer-students empty, trying fallback to local DB');
-                $taughtMatkuls = [];
-                if ($dosenNip) {
-                    $normalizedNip = ltrim($dosenNip, '0');
-                    $dosen = Dosen::whereRaw("TRIM(LEADING '0' FROM nip) = ?", [$normalizedNip])->first();
-                    if ($dosen) {
-                        $taughtMatkuls = DosenMatkul::where('nip', $dosen->nip)->pluck('kode_mk')->toArray();
-                    }
-                }
-                
-                if (!empty($taughtMatkuls)) {
-                    $localNims = \App\Models\Nilai::whereIn('kode_mk', $taughtMatkuls)->pluck('nim')->toArray();
-                    $localAssesmentNims = NilaiAssesment::whereIn('id_assesment', function($q) use ($taughtMatkuls) {
-                        $q->select('id')->from('assesment')->whereIn('id_matkul', function($q2) use ($taughtMatkuls) {
-                            $q2->select('id')->from('matakuliah')->whereIn('kode_mk', $taughtMatkuls);
-                        });
-                    })->pluck('nim')->toArray();
-                    $studentNims = array_unique(array_merge($localNims, $localAssesmentNims));
-                    \Log::info('Fallback local student count:', ['count' => count($studentNims)]);
+            if (empty($taughtMatkuls) && $dosenNip) {
+                $normalizedNip = ltrim($dosenNip, '0');
+                $dosen = Dosen::whereRaw("TRIM(LEADING '0' FROM nip) = ?", [$normalizedNip])->first();
+                if ($dosen) {
+                    $taughtMatkuls = DosenMatkul::where('nip', $dosen->nip)->pluck('kode_mk')->toArray();
                 }
             }
 
-            \Log::info('Final studentNims count:', ['count' => count($studentNims)]);
+            if (!empty($taughtMatkuls)) {
+                $gradedNimsQuery->whereIn('id_assesment', function($q) use ($taughtMatkuls) {
+                    $q->select('id')->from('assesment')->whereIn('id_matkul', function($q2) use ($taughtMatkuls) {
+                        $q2->select('id')->from('matakuliah')->whereIn('kode_mk', $taughtMatkuls);
+                    });
+                });
 
-            if (!empty($studentNims)) {
-                // Get taught courses to populate the programs dropdown
-                $taughtMatkuls = [];
-                if ($token) {
-                    try {
-                        $tahunAjaranSetting = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-                        $semesterSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
-                        $response = Http::withToken($token)
-                            ->acceptJson()
-                            ->get('http://127.0.0.1:8081/api/lecturer-courses', [
-                                'tahun_ajaran' => $tahunAjaranSetting,
-                                'semester' => $semesterSetting
-                            ]);
-
-                        if ($response->successful()) {
-                            $siakadCourses = $response->json('data') ?? [];
-                            \App\Models\Matkul::syncTaughtCourses($siakadCourses);
-                            $taughtMatkuls = array_column($siakadCourses, 'code');
-                        }
-                    } catch (\Exception $e) {}
-                }
-                if (empty($taughtMatkuls) && $dosenNip) {
-                    $normalizedNip = ltrim($dosenNip, '0');
-                    $dosen = Dosen::whereRaw("TRIM(LEADING '0' FROM nip) = ?", [$normalizedNip])->first();
-                    if ($dosen) {
-                        $taughtMatkuls = DosenMatkul::where('nip', $dosen->nip)->pluck('kode_mk')->toArray();
-                    }
-                }
-                if (!empty($taughtMatkuls)) {
-                    $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
-                    $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
-                } else {
-                    $programs = Prodi::all();
-                }
-
-                $query->whereIn('nim', $studentNims);
+                // Limit programs dropdown to the lecturer's taught programs
+                $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
+                $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
             } else {
+                $gradedNimsQuery->whereRaw('1 = 0');
                 $programs = collect();
-                $query->whereRaw('1 = 0'); // empty
             }
         }
-        \Log::info('NilaiAssesmentController@index query info:', [
-            'sql' => $query->toSql(),
-            'bindings' => $query->getBindings(),
-            'total_matching_students' => $query->count()
-        ]);
 
-        $data = $query->paginate(20);
+        // Get unique NIMs with inputs
+        $studentNims = $gradedNimsQuery->pluck('nim')->unique()->toArray();
+
+        // 4. Apply Nims filter to Mahasiswa query
+        if (!empty($studentNims)) {
+            $query->whereIn('nim', $studentNims);
+        } else {
+            $query->whereRaw('1 = 0'); // empty
+        }
+
+        // Fitur Search (NIM / Nama)
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('nim', 'like', "%{$search}%")
+                  ->orWhere('nama', 'like', "%{$search}%");
+            });
+        }
+
+        // Fitur Filter Prodi
+        if ($request->filled('program_id')) {
+            $query->where('prodi', $request->program_id);
+        }
+
+        $data = $query->paginate(20)->withQueryString();
         
         return view('dosen.nilai_assesment.index', compact('data', 'programs'));
     }    public function create(Request $request)
@@ -286,15 +217,41 @@ class NilaiAssesmentController extends Controller
         if ($selectedProgram && $selectedMatkul && !$assesments->isEmpty()) {
             $matkul = Matkul::find($selectedMatkul);
             if ($matkul) {
+                // Fetch classes for the dropdown from Siakad API
+                $classes = [];
+                if ($token) {
+                    try {
+                        $semesterSetting = Setting::getByKey('aktif_semester', 'Ganjil');
+                        $response = Http::withToken($token)
+                            ->acceptJson()
+                            ->get('http://127.0.0.1:8081/api/lecturer-classes', [
+                                'lesson_code' => $matkul->kode_mk,
+                                'tahun_ajaran' => $tahunAjaran,
+                                'semester' => $semesterSetting
+                            ]);
+                        if ($response->successful()) {
+                            $classes = $response->json('data') ?? [];
+                        }
+                    } catch (\Exception $e) {
+                        \Log::error('Gagal mengambil kelas dari SIAKAD: ' . $e->getMessage());
+                    }
+                }
+
                 // Fetch students enrolled in this course from Siakad API
                 $siakadStudents = [];
                 if ($token) {
                     try {
+                        $params = [
+                            'lesson_code' => $matkul->kode_mk,
+                            'tahun_ajaran' => $tahunAjaran,
+                            'semester' => Setting::getByKey('aktif_semester', 'Ganjil')
+                        ];
+                        if ($selectedKelas) {
+                            $params['id_class_room'] = $selectedKelas;
+                        }
                         $response = Http::withToken($token)
                             ->acceptJson()
-                            ->get('http://127.0.0.1:8081/api/course-students', [
-                                'lesson_code' => $matkul->kode_mk
-                            ]);
+                            ->get('http://127.0.0.1:8081/api/course-students', $params);
 
                         if ($response->successful()) {
                             $siakadStudents = $response->json('data') ?? [];
@@ -326,14 +283,21 @@ class NilaiAssesmentController extends Controller
                     $enrolledNims = array_column($siakadStudents, 'nim');
                     $studentsQuery = Mahasiswa::whereIn('nim', $enrolledNims);
                     
-                    // Extract unique classes
-                    $classes = array_values(array_unique(array_filter(array_column($siakadStudents, 'kelas'))));
+                    if (empty($classes)) {
+                        $uniqueClasses = array_values(array_unique(array_filter(array_column($siakadStudents, 'kelas'))));
+                        foreach ($uniqueClasses as $cls) {
+                            $classes[] = [
+                                'id' => $cls,
+                                'name' => $cls
+                            ];
+                        }
+                    }
                     
-                    // If a specific class is selected, filter by it
+                    // If a specific class is selected, filter by it (fallback / redundancy check)
                     if ($selectedKelas) {
                         $filteredNims = [];
                         foreach ($siakadStudents as $s) {
-                            if ($s['kelas'] === $selectedKelas) {
+                            if ((isset($s['id_class_room']) && $s['id_class_room'] == $selectedKelas) || $s['kelas'] === $selectedKelas) {
                                 $filteredNims[] = $s['nim'];
                             }
                         }
@@ -374,6 +338,89 @@ class NilaiAssesmentController extends Controller
             'academicYears',
             'rumusKustom'
         ));
+    }
+
+    public function ajaxGetMatkulByProdi(Request $request, $program_id)
+    {
+        $token = session('siakad_token');
+        $userRole = session('siakad_user_role');
+        $tahunAjaran = $request->query('tahun_ajaran') ?? Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $semesterSetting = Setting::getByKey('aktif_semester', 'Ganjil');
+
+        $taughtMatkuls = [];
+        if ($userRole == 5) {
+            if ($token) {
+                try {
+                    $response = Http::withToken($token)
+                        ->acceptJson()
+                        ->get('http://127.0.0.1:8081/api/lecturer-courses', [
+                            'tahun_ajaran' => $tahunAjaran,
+                            'semester' => $semesterSetting,
+                            'id_prodi' => $program_id
+                        ]);
+
+                    if ($response->successful()) {
+                        $siakadCourses = $response->json('data') ?? [];
+                        Matkul::syncTaughtCourses($siakadCourses);
+                        $taughtMatkuls = array_column($siakadCourses, 'code');
+                    }
+                } catch (\Exception $e) {
+                    \Log::error('Gagal mengambil mata kuliah dosen dari SIAKAD via AJAX: ' . $e->getMessage());
+                }
+            }
+
+            if (empty($taughtMatkuls)) {
+                $dosenNip = session('siakad_user_nidn');
+                if ($dosenNip) {
+                    $normalizedNip = ltrim($dosenNip, '0');
+                    $dosen = Dosen::whereRaw("TRIM(LEADING '0' FROM nip) = ?", [$normalizedNip])->first();
+                    if ($dosen) {
+                        $taughtMatkuls = DosenMatkul::where('nip', $dosen->nip)->pluck('kode_mk')->toArray();
+                    }
+                }
+            }
+
+            $matkuls = Matkul::where('id_prodi', $program_id)->whereIn('kode_mk', $taughtMatkuls)->get();
+        } else {
+            $matkuls = Matkul::where('id_prodi', $program_id)->get();
+        }
+
+        return response()->json($matkuls);
+    }
+
+    public function ajaxGetKelasByMatkul(Request $request, $id_matkul)
+    {
+        $token = session('siakad_token');
+        $tahunAjaran = $request->query('tahun_ajaran') ?? Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $semesterSetting = Setting::getByKey('aktif_semester', 'Ganjil');
+
+        $matkul = Matkul::find($id_matkul);
+        if (!$matkul) {
+            return response()->json([]);
+        }
+
+        $classes = [];
+        if ($token) {
+            try {
+                $response = Http::withToken($token)
+                    ->acceptJson()
+                    ->get('http://127.0.0.1:8081/api/lecturer-classes', [
+                        'lesson_code' => $matkul->kode_mk,
+                        'tahun_ajaran' => $tahunAjaran,
+                        'semester' => $semesterSetting
+                    ]);
+
+                if ($response->successful()) {
+                    $classes = $response->json('data') ?? [];
+                }
+            } catch (\Exception $e) {
+                \Log::error('Gagal mengambil kelas dari SIAKAD via AJAX: ' . $e->getMessage());
+            }
+        }
+
+
+
+        return response()->json($classes);
     }
     public function store(Request $request)
     {
