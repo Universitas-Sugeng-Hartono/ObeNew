@@ -53,6 +53,9 @@
                 <li class="sidebar-item"><a href="/matkul" class="sidebar-link"><span class="hide-menu">
                             Mata Kuliah</span></a>
                 </li>
+                <li class="sidebar-item"><a href="/skala-nilai" class="sidebar-link"><span class="hide-menu">
+                            Skala Nilai</span></a>
+                </li>
             </ul>
         </li>
         <li class="nav-small-cap"><span class="hide-menu">Dosen</span></li>

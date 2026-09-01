@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\{SiakadController, DashboardController, LoginController};
-use App\Http\Controllers\Admin\{ProdiController, KurikulumController, DosenController, DosenMatkulController, MahasiswaController, MataKuliahController, SettingController};
+use App\Http\Controllers\Admin\{ProdiController, KurikulumController, DosenController, DosenMatkulController, MahasiswaController, MataKuliahController, SettingController, SkalaNilaiController};
 use App\Http\Controllers\Prodi\{PLController, CPLController, CPLPLController, CPMKController, CPMKCPLController, MKCPMKController, SubCPMKController};
 use App\Http\Controllers\Dosen\{AssesmentController, BobotAssesmentController, NilaiAssesmentController, NilaiController, HasilController, StatistikController};
 
@@ -27,6 +27,8 @@ Route::get('/logout', [LoginController::class, 'postLogout']);
 Route::middleware('checkToken')->group(function () {
     // Admin & Prodi (Kaprodi) only routes (roles 1, 4)
     Route::middleware('role:admin,prodi')->group(function () {
+        Route::get('/skala-nilai/sync', [SkalaNilaiController::class, 'syncFromAPI']);
+        Route::resource('skala-nilai', SkalaNilaiController::class);
         Route::get('/prodi/sync', [ProdiController::class, 'syncFromAPI']);
         Route::resource('prodi', ProdiController::class);
         Route::resource('kurikulum', KurikulumController::class);

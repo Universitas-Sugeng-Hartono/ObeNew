@@ -84,7 +84,7 @@
                                     Hitung Otomatis dari Rata-rata Bobot Assessment OBE
                                 </label>
                             </div>
-                            <small class="text-muted d-block ml-4 mb-3">Sistem akan secara otomatis menghitung Nilai Akhir (NA) mata kuliah berdasarkan akumulasi bobot assessment Dosen (UTS, UAS, Tugas, Kuis, Presensi) dan menyimpannya langsung ke transkrip nilai.</small>
+                            <small class="text-muted d-block ml-4 mb-3">Sistem akan secara otomatis menghitung Nilai Akhir (NA) mata kuliah berdasarkan akumulasi bobot assessment Dosen (UTS, UAS, Tugas, Kuis, Presensi) dan menyimpannya ke database lokal sebelum didorong ke KHS SIAKAD.</small>
 
                             <div class="custom-control custom-radio mt-2">
                                 <input type="radio" id="rumus_siakad" name="rumus_nilai_akhir" value="siakad" 

@@ -182,10 +182,12 @@
                                 <i class="fas fa-toggle-on mr-1"></i> Nilai Berlaku
                             </button>
 
-                            {{-- Set Rumus --}}
+                            {{-- Set Rumus (Hanya muncul jika mode hitung dari OBE aktif) --}}
+                            @if(\App\Models\Setting::getByKey('rumus_nilai_akhir', 'obe') === 'obe')
                             <button type="button" class="btn btn-primary shadow-sm" data-toggle="modal" data-target="#modalSetRumus">
                                 <i class="fas fa-calculator mr-1"></i> Set Rumus
                             </button>
+                            @endif
                         </div>
 
                         {{-- Print Header (only visible when printing) --}}
@@ -219,6 +221,7 @@
                                             @endforeach
                                             <th class="text-center bg-dark text-white font-weight-bold no-print" style="width: 80px;">CPMK</th>
                                             <th class="text-center bg-dark text-white font-weight-bold" style="width: 120px;">Nilai Akhir (NA)</th>
+                                            <th class="text-center bg-dark text-white font-weight-bold" style="width: 80px;">NH</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -265,8 +268,24 @@
                                                         CPMK
                                                     </button>
                                                 </td>
+                                                @php
+                                                    $finalNa = isset($existingFinalGrades[$mhs->nim]) ? $existingFinalGrades[$mhs->nim] : ($nilaiCount > 0 ? ($nilaiSum / $nilaiCount) : null);
+                                                    $nh = '-';
+                                                    if ($finalNa !== null) {
+                                                        if ($finalNa >= 85) $nh = 'A';
+                                                        elseif ($finalNa >= 80) $nh = 'A-';
+                                                        elseif ($finalNa >= 75) $nh = 'B+';
+                                                        elseif ($finalNa >= 65) $nh = 'B';
+                                                        elseif ($finalNa >= 60) $nh = 'C';
+                                                        elseif ($finalNa >= 45) $nh = 'D';
+                                                        else $nh = 'E';
+                                                    }
+                                                @endphp
                                                 <td class="text-center bg-light-extra font-weight-bold text-dark fs-5 na-value">
-                                                    {{ $nilaiCount > 0 ? number_format($nilaiSum / $nilaiCount, 2) : '-' }}
+                                                    {{ $finalNa !== null ? number_format($finalNa, 2) : '-' }}
+                                                </td>
+                                                <td class="text-center bg-light-extra font-weight-bold text-dark fs-5 nh-value">
+                                                    {{ $nh }}
                                                 </td>
                                             </tr>
                                         @endforeach
@@ -506,7 +525,7 @@ function showToast(msg, color='#28a745') {
     setTimeout(() => $t.fadeOut(), 3000);
 }
 
-// ===================== Realtime NA Calculator =====================
+// ===================== Realtime NA Calculator & NH Converter =====================
 $(document).on('input', '.grade-input', function() {
     const row = $(this).closest('tr');
     let nilaiSum = 0, nilaiCount = 0;
@@ -520,7 +539,23 @@ $(document).on('input', '.grade-input', function() {
         }
     });
     const naCell = row.find('.na-value');
-    naCell.text(nilaiCount > 0 ? (nilaiSum / nilaiCount).toFixed(2) : '-');
+    const naVal = nilaiCount > 0 ? (nilaiSum / nilaiCount) : null;
+    naCell.text(naVal !== null ? naVal.toFixed(2) : '-');
+
+    // Update NH
+    const nhCell = row.find('.nh-value');
+    if (naVal !== null) {
+        let nh = 'E';
+        if (naVal >= 85) nh = 'A';
+        else if (naVal >= 80) nh = 'A-';
+        else if (naVal >= 75) nh = 'B+';
+        else if (naVal >= 65) nh = 'B';
+        else if (naVal >= 60) nh = 'C';
+        else if (naVal >= 45) nh = 'D';
+        nhCell.text(nh);
+    } else {
+        nhCell.text('-');
+    }
 });
 
 // ===================== Filter Form Logic =====================
@@ -595,12 +630,12 @@ document.getElementById('btnExportExcel')?.addEventListener('click', function() 
     const wb = XLSX.utils.book_new();
     const data = [];
 
-    // Header row (skip CPMK and NA columns by index)
+    // Header row (skip CPMK, NA, and NH columns by index)
     const headerCells = table.querySelectorAll('thead tr th');
     const headerRow = [];
     const colCount = headerCells.length;
     headerCells.forEach((th, i) => {
-        if (i < colCount - 2) headerRow.push(th.innerText.trim().split('\n')[0]);
+        if (i < colCount - 3) headerRow.push(th.innerText.trim().split('\n')[0]);
     });
     data.push(headerRow);
 
@@ -609,7 +644,7 @@ document.getElementById('btnExportExcel')?.addEventListener('click', function() 
         const cells = tr.querySelectorAll('td');
         const row = [];
         cells.forEach((td, i) => {
-            if (i < colCount - 2) {
+            if (i < colCount - 3) {
                 const inp = td.querySelector('input');
                 row.push(inp ? (inp.value || '') : td.innerText.trim());
             }
@@ -711,18 +746,33 @@ $(document).on('click', '.btn-toggle-active', function() {
                 $(this).attr('data-active', nowActive ? '1' : '0');
             });
 
-            // Recalculate all NA cells
-            $('#gradeTable tbody tr').each(function() {
-                const row = $(this);
-                let sum = 0, cnt = 0;
-                row.find('.grade-input').each(function() {
-                    if ($(this).attr('data-active') == '1') {
-                        const v = parseFloat($(this).val());
-                        if (!isNaN(v) && $(this).val() !== '') { sum += v; cnt++; }
-                    }
-                });
-                row.find('.na-value').text(cnt > 0 ? (sum/cnt).toFixed(2) : '-');
-            });
+             // Recalculate all NA and NH cells
+             $('#gradeTable tbody tr').each(function() {
+                 const row = $(this);
+                 let sum = 0, cnt = 0;
+                 row.find('.grade-input').each(function() {
+                     if ($(this).attr('data-active') == '1') {
+                         const v = parseFloat($(this).val());
+                         if (!isNaN(v) && $(this).val() !== '') { sum += v; cnt++; }
+                     }
+                 });
+                 const naVal = cnt > 0 ? (sum / cnt) : null;
+                 row.find('.na-value').text(naVal !== null ? naVal.toFixed(2) : '-');
+
+                 const nhCell = row.find('.nh-value');
+                 if (naVal !== null) {
+                     let nh = 'E';
+                     if (naVal >= 85) nh = 'A';
+                     else if (naVal >= 80) nh = 'A-';
+                     else if (naVal >= 75) nh = 'B+';
+                     else if (naVal >= 65) nh = 'B';
+                     else if (naVal >= 60) nh = 'C';
+                     else if (naVal >= 45) nh = 'D';
+                     nhCell.text(nh);
+                 } else {
+                     nhCell.text('-');
+                 }
+             });
 
             showToast(res.message, nowActive ? '#28a745' : '#6c757d');
         },

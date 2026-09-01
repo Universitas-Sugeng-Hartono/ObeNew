@@ -134,6 +134,7 @@ class NilaiAssesmentController extends Controller
         $assesments = [];
         $students = [];
         $existingGrades = [];
+        $existingFinalGrades = [];
         $classes = [];
         $academicYears = [];
 
@@ -319,6 +320,16 @@ class NilaiAssesmentController extends Controller
                     return $grades->pluck('nilai', 'id_assesment')->toArray();
                 })
                 ->toArray();
+
+            // Load existing final grades from Nilai table
+            $matkulModel = Matkul::find($selectedMatkul);
+            $existingFinalGrades = [];
+            if ($matkulModel) {
+                $existingFinalGrades = \App\Models\Nilai::where('kode_mk', $matkulModel->kode_mk)
+                    ->whereIn('nim', $students->pluck('nim'))
+                    ->pluck('nilai', 'nim')
+                    ->toArray();
+            }
         }
 
         // Ambil rumus kustom jika ada
@@ -330,6 +341,7 @@ class NilaiAssesmentController extends Controller
             'assesments',
             'students',
             'existingGrades',
+            'existingFinalGrades',
             'selectedProgram',
             'selectedMatkul',
             'selectedKelas',
