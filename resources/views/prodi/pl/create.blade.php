@@ -27,10 +27,14 @@
                             <option value="Fakultas">Fakultas</option>
                             <option value="Prodi">Program Studi</option>
                         </select>
+                        @php
+                            $userProdiId = session('siakad_user_prodi_id') ?? (auth()->check() ? (auth()->user()->id_prodi ?? auth()->user()->program_id) : null);
+                        @endphp
                         <label>Program Studi</label>
                         <select name="program_id" class="form-control mb-3">
+                            <option value="">Pilih Program Studi</option>
                             @foreach ($program as $p)
-                            <option value="{{ $p->ID_PRODI }}">{{ $p->NAMA_PRODI }}</option>
+                            <option value="{{ $p->ID_PRODI }}" {{ old('program_id', $userProdiId) == $p->ID_PRODI ? 'selected' : '' }}>{{ $p->NAMA_PRODI }}</option>
                             @endforeach
                         </select>
                         <label>Deskripsi PL</label>

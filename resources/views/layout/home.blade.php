@@ -184,9 +184,8 @@
         }
     }
     </script>
-    <script src="{{asset('assets/libs/jquery/dist/jquery.min.js') }}"></script>
+    <!-- <script src="{{asset('assets/libs/jquery/dist/jquery.min.js') }}"></script> -->
     <script src="{{asset('assets/libs/popper.js/dist/umd/popper.min.js') }}"></script>
-    <script src="{{asset('assets/libs/bootstrap/dist/js/bootstrap.bundle.min.js') }}"></script>
     <!-- apps -->
     <!-- apps -->
     <script src="{{asset('dist/js/app-style-switcher.js') }}"></script>
@@ -216,25 +215,37 @@
     document.addEventListener("DOMContentLoaded", function() {
         const languageSelect = document.getElementById("languageSelect");
 
-        // Fungsi untuk mengubah bahasa menggunakan Google Translate
         function translatePage(language) {
             if (language === 'en') {
-                // Redirect menggunakan Google Translate
                 const currentUrl = window.location.href;
                 const googleTranslateUrl =
                     `https://translate.google.com/translate?sl=id&tl=en&u=${encodeURIComponent(currentUrl)}`;
                 window.location.href = googleTranslateUrl;
             } else {
-                // Kembali ke halaman original tanpa terjemahan
                 window.location.reload();
             }
         }
 
-        // Event listener untuk dropdown
         languageSelect.addEventListener("change", function() {
             const selectedLanguage = languageSelect.value;
             translatePage(selectedLanguage);
         });
+    });
+
+    // Universal Modal Close Handler (Fix for all X and Tutup/Close buttons across modals)
+    $(document).on('click', '[data-dismiss="modal"], [data-bs-dismiss="modal"], .close, .btn-close', function(e) {
+        e.preventDefault();
+        const $modal = $(this).closest('.modal');
+        if ($modal.length) {
+            $modal.modal('hide');
+            if (typeof bootstrap !== 'undefined' && bootstrap && bootstrap.Modal) {
+                try {
+                    const modalEl = $modal[0];
+                    const inst = bootstrap.Modal.getInstance(modalEl) || bootstrap.Modal.getOrCreateInstance(modalEl);
+                    if (inst) inst.hide();
+                } catch(err) {}
+            }
+        }
     });
     </script>
 

@@ -109,7 +109,7 @@
         <div class="modal-content">
             <div class="modal-header bg-danger text-white">
                 <h5 class="modal-title font-weight-bold">Pengaturan CPMK - <span class="lbl-matkul"></span></h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                <button type="button" class="close text-white" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
@@ -195,7 +195,7 @@
         <div class="modal-content">
             <div class="modal-header bg-warning text-white">
                 <h5 class="modal-title font-weight-bold">Pengaturan Assesment - <span class="lbl-matkul"></span></h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                <button type="button" class="close text-white" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
@@ -275,7 +275,7 @@
         <div class="modal-content">
             <div class="modal-header bg-success text-white">
                 <h5 class="modal-title font-weight-bold">Bobot Assesment - <span class="lbl-matkul"></span></h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                <button type="button" class="close text-white" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
@@ -326,7 +326,7 @@
                         </table>
                     </div>
                     <div class="form-group text-right mt-3 mb-0">
-                        <button type="button" class="btn btn-sm btn-secondary mr-2" data-dismiss="modal">Tutup</button>
+                        <button type="button" class="btn btn-sm btn-secondary mr-2" data-dismiss="modal" data-bs-dismiss="modal">Tutup</button>
                         <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-save"></i> Simpan Matriks Bobot</button>
                     </div>
                 </form>
@@ -343,7 +343,7 @@
         <div class="modal-content">
             <div class="modal-header bg-info text-white">
                 <h5 class="modal-title font-weight-bold">Bobot CPL (CPMK - CPL) - <span class="lbl-matkul"></span></h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                <button type="button" class="close text-white" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
@@ -391,7 +391,7 @@
                         </table>
                     </div>
                     <div class="form-group text-right mt-3 mb-0">
-                        <button type="button" class="btn btn-sm btn-secondary mr-2" data-dismiss="modal">Tutup</button>
+                        <button type="button" class="btn btn-sm btn-secondary mr-2" data-dismiss="modal" data-bs-dismiss="modal">Tutup</button>
                         <button type="submit" class="btn btn-sm btn-info text-white"><i class="fas fa-save"></i> Simpan Matriks Bobot CPL</button>
                     </div>
                 </form>

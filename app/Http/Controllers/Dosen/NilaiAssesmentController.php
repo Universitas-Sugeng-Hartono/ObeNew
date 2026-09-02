@@ -29,41 +29,31 @@ class NilaiAssesmentController extends Controller
     {
         $token = session('siakad_token');
         $userRole = session('siakad_user_role');
+        $userName = session('siakad_user_name');
         $dosenNip = session('siakad_user_nidn');
 
-        \Log::info('NilaiAssesmentController@index debug (Graded Students Only):', [
-            'userRole' => $userRole,
-            'dosenNip' => $dosenNip,
-            'hasToken' => !empty($token),
-        ]);
-
-        $query = Mahasiswa::with('prodis');
         $programs = Prodi::all();
+        $tahunAjaran = $request->tahun_ajaran ?? Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $semesterSetting = Setting::getByKey('aktif_semester', 'Ganjil');
 
-        // 1. Get active period settings
-        $tahunAjaranSetting = Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-        $semesterSetting    = Setting::getByKey('aktif_semester', 'Ganjil');
-
-        // 2. Query graded student Nims from NilaiAssesment for active period
-        $gradedNimsQuery = NilaiAssesment::where('tahun_ajaran', $tahunAjaranSetting);
-
-        // 3. Filter by taught courses if the user is a lecturer (Role 5)
+        $taughtMatkuls = [];
         if ($userRole == 5) {
-            $taughtMatkuls = [];
             if ($token) {
                 try {
-                    $response = Http::withToken($token)->acceptJson()
+                    $response = Http::withToken($token)
+                        ->acceptJson()
                         ->get('http://127.0.0.1:8081/api/lecturer-courses', [
-                            'tahun_ajaran' => $tahunAjaranSetting,
-                            'semester'     => $semesterSetting
+                            'tahun_ajaran' => $tahunAjaran,
+                            'semester' => $semesterSetting
                         ]);
+
                     if ($response->successful()) {
                         $siakadCourses = $response->json('data') ?? [];
                         Matkul::syncTaughtCourses($siakadCourses);
                         $taughtMatkuls = array_column($siakadCourses, 'code');
                     }
                 } catch (\Exception $e) {
-                    \Log::error('Gagal mengambil matkul dosen di index: ' . $e->getMessage());
+                    \Log::error('Gagal mengambil mata kuliah dosen di index: ' . $e->getMessage());
                 }
             }
 
@@ -75,50 +65,191 @@ class NilaiAssesmentController extends Controller
                 }
             }
 
-            if (!empty($taughtMatkuls)) {
-                $gradedNimsQuery->whereIn('id_assesment', function($q) use ($taughtMatkuls) {
-                    $q->select('id')->from('assesment')->whereIn('id_matkul', function($q2) use ($taughtMatkuls) {
-                        $q2->select('id')->from('matakuliah')->whereIn('kode_mk', $taughtMatkuls);
-                    });
-                });
+            $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
+            $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
+        }
 
-                // Limit programs dropdown to the lecturer's taught programs
-                $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
-                $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
-            } else {
-                $gradedNimsQuery->whereRaw('1 = 0');
-                $programs = collect();
+        $selectedProgram = $request->program_id;
+        if (!$selectedProgram && $programs->isNotEmpty()) {
+            $selectedProgram = $programs->first()->ID_PRODI;
+        }
+
+        $matkuls = [];
+        if ($selectedProgram) {
+            $matkulsQuery = Matkul::where('id_prodi', $selectedProgram);
+            if ($userRole == 5 && !empty($taughtMatkuls)) {
+                $matkulsQuery->whereIn('kode_mk', $taughtMatkuls);
+            }
+            $matkuls = $matkulsQuery->get();
+        }
+
+        $selectedMatkul = $request->id_matkul;
+        if (!$selectedMatkul && !empty($matkuls) && count($matkuls) > 0) {
+            $selectedMatkul = is_object($matkuls->first()) ? $matkuls->first()->id : null;
+        }
+
+        $selectedKelas = $request->kelas;
+        $assesments = [];
+        $students = [];
+        $existingGrades = [];
+        $existingFinalGrades = [];
+        $existingNhGrades = [];
+        $classes = [];
+        $academicYears = [];
+
+        if ($token) {
+            try {
+                $response = Http::withToken($token)->acceptJson()->get('http://127.0.0.1:8081/api/get-tahun-akademik');
+                if ($response->successful()) {
+                    $academicYears = $response->json('data') ?? [];
+                }
+            } catch (\Exception $e) {}
+        }
+        if (empty($academicYears)) {
+            $academicYears = [
+                ['name' => '2022/2023'],
+                ['name' => '2023/2024'],
+                ['name' => '2024/2025'],
+                ['name' => '2025/2026'],
+            ];
+        }
+
+        if ($selectedMatkul) {
+            $assesments = Assesment::where('id_matkul', $selectedMatkul)->get();
+        }
+
+        if ($selectedProgram && $selectedMatkul && !$assesments->isEmpty()) {
+            $matkul = Matkul::find($selectedMatkul);
+            if ($matkul) {
+                $siakadStudents = [];
+                if ($token) {
+                    try {
+                        $params = [
+                            'lesson_code' => $matkul->kode_mk,
+                            'tahun_ajaran' => $tahunAjaran,
+                            'semester' => $semesterSetting
+                        ];
+                        if ($selectedKelas) {
+                            $params['id_class_room'] = $selectedKelas;
+                        }
+                        $response = Http::withToken($token)->acceptJson()->get('http://127.0.0.1:8081/api/course-students', $params);
+                        if ($response->successful()) {
+                            $siakadStudents = $response->json('data') ?? [];
+                        }
+                    } catch (\Exception $e) {}
+                }
+
+                if (!empty($siakadStudents)) {
+                    $enrolledNims = array_column($siakadStudents, 'nim');
+                    $studentsQuery = Mahasiswa::whereIn('nim', $enrolledNims);
+
+                    $uniqueClasses = array_values(array_unique(array_filter(array_column($siakadStudents, 'kelas'))));
+                    foreach ($uniqueClasses as $cls) {
+                        $classes[] = ['id' => $cls, 'name' => $cls];
+                    }
+                    if ($selectedKelas) {
+                        $filteredNims = [];
+                        foreach ($siakadStudents as $s) {
+                            if ((isset($s['id_class_room']) && $s['id_class_room'] == $selectedKelas) || $s['kelas'] === $selectedKelas) {
+                                $filteredNims[] = $s['nim'];
+                            }
+                        }
+                        $studentsQuery->whereIn('nim', $filteredNims);
+                    }
+                    $students = $studentsQuery->get();
+                } else {
+                    $students = Mahasiswa::where('prodi', $selectedProgram)->get();
+                }
+
+                if ($request->filled('search')) {
+                    $search = $request->search;
+                    $students = $students->filter(function($m) use ($search) {
+                        return stripos($m->nim, $search) !== false || stripos($m->nama, $search) !== false;
+                    });
+                }
+            }
+
+            $existingGrades = NilaiAssesment::whereIn('id_assesment', $assesments->pluck('id'))
+                ->get()
+                ->groupBy('nim')
+                ->map(function ($grades) {
+                    return $grades->pluck('nilai', 'id_assesment')->toArray();
+                })
+                ->toArray();
+
+            $matkulModel = Matkul::find($selectedMatkul);
+            if ($matkulModel) {
+                $nilaiRecords = \App\Models\Nilai::where('kode_mk', $matkulModel->kode_mk)
+                    ->whereIn('nim', $students->pluck('nim'))
+                    ->get();
+                $existingFinalGrades = $nilaiRecords->pluck('nilai', 'nim')->toArray();
+                $existingNhGrades    = $nilaiRecords->pluck('nilai_huruf', 'nim')->toArray();
             }
         }
 
-        // Get unique NIMs with inputs
-        $studentNims = $gradedNimsQuery->pluck('nim')->unique()->toArray();
+        $rumusKustom = $selectedMatkul ? Setting::getByKey('rumus_nilai_akhir_matkul_' . $selectedMatkul, null) : null;
 
-        // 4. Apply Nims filter to Mahasiswa query
-        if (!empty($studentNims)) {
-            $query->whereIn('nim', $studentNims);
-        } else {
-            $query->whereRaw('1 = 0'); // empty
+        $cpmkMappingData = [];
+        if ($selectedMatkul) {
+            $cpmkList = CPMK::where('id_cpmk', $selectedMatkul)->get();
+            if ($cpmkList->isEmpty()) {
+                $subCpmks = SubCPMK::whereHas('cpmks', function($q) use ($selectedMatkul) {
+                    $q->where('id_cpmk', $selectedMatkul);
+                })->with('cpmks')->get();
+                $cpmkIds = $subCpmks->pluck('id_cpmk')->unique();
+                $cpmkList = CPMK::whereIn('id', $cpmkIds)->get();
+            }
+
+            foreach ($cpmkList as $cpmk) {
+                $subs = SubCPMK::where('id_cpmk', $cpmk->id)->get();
+                $subData = [];
+                foreach ($subs as $sub) {
+                    $bobots = BobotAssesment::where('id_sub_cpmk', $sub->id)->get();
+                    $bobotData = [];
+                    foreach ($bobots as $b) {
+                        $bobotData[] = [
+                            'id_assesment' => $b->id_assesment,
+                            'bobot'        => (float)$b->bobot,
+                        ];
+                    }
+                    $subData[] = [
+                        'id'            => $sub->id,
+                        'kode_sub_cpmk' => $sub->kode_sub_cpmk,
+                        'bobots'        => $bobotData,
+                    ];
+                }
+                $cpmkMappingData[] = [
+                    'id'        => $cpmk->id,
+                    'kode_cpmk' => $cpmk->kode_cpmk,
+                    'deskripsi' => $cpmk->deskripsi,
+                    'subs'      => $subData,
+                ];
+            }
         }
 
-        // Fitur Search (NIM / Nama)
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function($q) use ($search) {
-                $q->where('nim', 'like', "%{$search}%")
-                  ->orWhere('nama', 'like', "%{$search}%");
-            });
-        }
+        $skalaNilaiList = \App\Models\SkalaNilai::orderBy('batas_bawah', 'desc')->get();
 
-        // Fitur Filter Prodi
-        if ($request->filled('program_id')) {
-            $query->where('prodi', $request->program_id);
-        }
+        return view('dosen.nilai_assesment.index', compact(
+            'programs',
+            'matkuls',
+            'assesments',
+            'students',
+            'existingGrades',
+            'existingFinalGrades',
+            'existingNhGrades',
+            'selectedProgram',
+            'selectedMatkul',
+            'selectedKelas',
+            'classes',
+            'tahunAjaran',
+            'academicYears',
+            'rumusKustom',
+            'cpmkMappingData',
+            'skalaNilaiList'
+        ));
+    }
 
-        $data = $query->paginate(20)->withQueryString();
-        
-        return view('dosen.nilai_assesment.index', compact('data', 'programs'));
-    }    public function create(Request $request)
+    public function create(Request $request)
     {
         $token = session('siakad_token');
         $userRole = session('siakad_user_role');
@@ -135,6 +266,7 @@ class NilaiAssesmentController extends Controller
         $students = [];
         $existingGrades = [];
         $existingFinalGrades = [];
+        $existingNhGrades = [];
         $classes = [];
         $academicYears = [];
 
@@ -324,16 +456,59 @@ class NilaiAssesmentController extends Controller
             // Load existing final grades from Nilai table
             $matkulModel = Matkul::find($selectedMatkul);
             $existingFinalGrades = [];
+            $existingNhGrades = [];
             if ($matkulModel) {
-                $existingFinalGrades = \App\Models\Nilai::where('kode_mk', $matkulModel->kode_mk)
+                $nilaiRecords = \App\Models\Nilai::where('kode_mk', $matkulModel->kode_mk)
                     ->whereIn('nim', $students->pluck('nim'))
-                    ->pluck('nilai', 'nim')
-                    ->toArray();
+                    ->get();
+                $existingFinalGrades = $nilaiRecords->pluck('nilai', 'nim')->toArray();
+                $existingNhGrades    = $nilaiRecords->pluck('nilai_huruf', 'nim')->toArray();
             }
         }
 
         // Ambil rumus kustom jika ada
         $rumusKustom = $selectedMatkul ? Setting::getByKey('rumus_nilai_akhir_matkul_' . $selectedMatkul, null) : null;
+
+        // Ambil pemetaan CPMK-SubCPMK-Assesment untuk kalkulasi realtime client-side
+        $cpmkMappingData = [];
+        if ($selectedMatkul) {
+            $cpmkList = CPMK::where('id_cpmk', $selectedMatkul)->get();
+            if ($cpmkList->isEmpty()) {
+                $subCpmks = SubCPMK::whereHas('cpmks', function($q) use ($selectedMatkul) {
+                    $q->where('id_cpmk', $selectedMatkul);
+                })->with('cpmks')->get();
+                $cpmkIds = $subCpmks->pluck('id_cpmk')->unique();
+                $cpmkList = CPMK::whereIn('id', $cpmkIds)->get();
+            }
+
+            foreach ($cpmkList as $cpmk) {
+                $subs = SubCPMK::where('id_cpmk', $cpmk->id)->get();
+                $subData = [];
+                foreach ($subs as $sub) {
+                    $bobots = BobotAssesment::where('id_sub_cpmk', $sub->id)->get();
+                    $bobotData = [];
+                    foreach ($bobots as $b) {
+                        $bobotData[] = [
+                            'id_assesment' => $b->id_assesment,
+                            'bobot'        => (float)$b->bobot,
+                        ];
+                    }
+                    $subData[] = [
+                        'id'            => $sub->id,
+                        'kode_sub_cpmk' => $sub->kode_sub_cpmk,
+                        'bobots'        => $bobotData,
+                    ];
+                }
+                $cpmkMappingData[] = [
+                    'id'        => $cpmk->id,
+                    'kode_cpmk' => $cpmk->kode_cpmk,
+                    'deskripsi' => $cpmk->deskripsi,
+                    'subs'      => $subData,
+                ];
+            }
+        }
+
+        $skalaNilaiList = \App\Models\SkalaNilai::orderBy('batas_bawah', 'desc')->get();
 
         return view('dosen.nilai_assesment.create', compact(
             'programs',
@@ -342,13 +517,16 @@ class NilaiAssesmentController extends Controller
             'students',
             'existingGrades',
             'existingFinalGrades',
+            'existingNhGrades',
             'selectedProgram',
             'selectedMatkul',
             'selectedKelas',
             'classes',
             'tahunAjaran',
             'academicYears',
-            'rumusKustom'
+            'rumusKustom',
+            'cpmkMappingData',
+            'skalaNilaiList'
         ));
     }
 
@@ -443,6 +621,8 @@ class NilaiAssesmentController extends Controller
             'nilai' => 'required|array',
         ]);
 
+        $nhData = $request->input('nh', []);
+
         $programId  = $request->program_id;
         $tahunAjaran = $request->tahun_ajaran;
         $idMatkul   = $request->id_matkul;
@@ -488,9 +668,10 @@ class NilaiAssesmentController extends Controller
 
                     if ($naValue !== null) {
                         $tahunStart = explode('/', $tahunAjaran)[0];
+                        $nilaiHuruf = $nhData[$nim] ?? null;
                         \App\Models\Nilai::updateOrCreate(
                             ['nim' => $nim, 'kode_mk' => $matkul->kode_mk],
-                            ['nilai' => round($naValue, 2), 'tahun_ajaran' => $tahunStart, 'id_dosen_mata_kuliah' => '0']
+                            ['nilai' => round($naValue, 2), 'nilai_huruf' => $nilaiHuruf, 'tahun_ajaran' => $tahunStart, 'id_dosen_mata_kuliah' => '0']
                         );
                     }
                 }

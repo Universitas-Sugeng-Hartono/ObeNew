@@ -253,6 +253,7 @@
                                                                value="{{ $val }}"
                                                                data-weight="{{ $as->bobot }}"
                                                                data-active="{{ $as->is_active ? '1' : '0' }}"
+                                                               data-var-name="{{ preg_replace('/[^A-Z0-9_]/i', '_', strtoupper($as->nama_assesment)) }}"
                                                                placeholder="-"
                                                                {{ ($isLocked || !$as->is_active) ? 'readonly' : '' }}
                                                                style="font-weight: 500; border-radius: 4px; border: 1px solid #cbd5e1;">
@@ -270,22 +271,18 @@
                                                 </td>
                                                 @php
                                                     $finalNa = isset($existingFinalGrades[$mhs->nim]) ? $existingFinalGrades[$mhs->nim] : ($nilaiCount > 0 ? ($nilaiSum / $nilaiCount) : null);
-                                                    $nh = '-';
-                                                    if ($finalNa !== null) {
-                                                        if ($finalNa >= 85) $nh = 'A';
-                                                        elseif ($finalNa >= 80) $nh = 'A-';
-                                                        elseif ($finalNa >= 75) $nh = 'B+';
-                                                        elseif ($finalNa >= 65) $nh = 'B';
-                                                        elseif ($finalNa >= 60) $nh = 'C';
-                                                        elseif ($finalNa >= 45) $nh = 'D';
-                                                        else $nh = 'E';
-                                                    }
+                                                    $savedNh = $existingNhGrades[$mhs->nim] ?? '';
                                                 @endphp
                                                 <td class="text-center bg-light-extra font-weight-bold text-dark fs-5 na-value">
                                                     {{ $finalNa !== null ? number_format($finalNa, 2) : '-' }}
                                                 </td>
-                                                <td class="text-center bg-light-extra font-weight-bold text-dark fs-5 nh-value">
-                                                    {{ $nh }}
+                                                <td class="text-center p-1">
+                                                    <select name="nh[{{ $mhs->nim }}]" class="form-control form-control-sm text-center nh-select" {{ $isLocked ? 'disabled' : '' }} style="font-weight: 700; border-radius: 4px; min-width: 70px;">
+                                                        <option value="">-</option>
+                                                        @foreach(['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'D', 'E'] as $grade)
+                                                            <option value="{{ $grade }}" {{ $savedNh == $grade ? 'selected' : '' }}>{{ $grade }}</option>
+                                                        @endforeach
+                                                    </select>
                                                 </td>
                                             </tr>
                                         @endforeach
@@ -324,7 +321,7 @@
         <div class="modal-content" style="border-radius: 12px;">
             <div class="modal-header bg-secondary text-white" style="border-radius: 12px 12px 0 0;">
                 <h5 class="modal-title"><i class="fas fa-toggle-on mr-2"></i> FORM NILAI BERLAKU</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+                <button type="button" class="close text-white" data-dismiss="modal" data-bs-dismiss="modal"><span>&times;</span></button>
             </div>
             <div class="modal-body">
                 <div class="card mb-3">
@@ -408,7 +405,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-rounded" data-dismiss="modal">Tutup</button>
+                <button type="button" class="btn btn-secondary btn-rounded" data-dismiss="modal" data-bs-dismiss="modal">Tutup</button>
             </div>
         </div>
     </div>
@@ -422,7 +419,7 @@
         <div class="modal-content" style="border-radius: 12px;">
             <div class="modal-header bg-primary text-white" style="border-radius: 12px 12px 0 0;">
                 <h5 class="modal-title"><i class="fas fa-calculator mr-2"></i> Form Rumus Nilai Akhir</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+                <button type="button" class="close text-white" data-dismiss="modal" data-bs-dismiss="modal"><span>&times;</span></button>
             </div>
             <div class="modal-body">
                 <div class="alert alert-info border-0" style="border-radius: 8px;">
@@ -470,7 +467,7 @@
                 <button type="button" class="btn btn-danger btn-rounded mr-auto" id="btnDeleteRumus" {{ !$rumusKustom ? 'disabled' : '' }}>
                     <i class="fas fa-trash mr-1"></i> Hapus Rumus
                 </button>
-                <button type="button" class="btn btn-secondary btn-rounded" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-secondary btn-rounded" data-dismiss="modal" data-bs-dismiss="modal">Batal</button>
                 <button type="button" class="btn btn-primary btn-rounded" id="btnSaveRumus">
                     <i class="fas fa-save mr-1"></i> Simpan Rumus
                 </button>
@@ -483,11 +480,11 @@
 {{-- MODAL 3: Detail Capaian CPMK per Mahasiswa                   --}}
 {{-- ============================================================ --}}
 <div class="modal fade" id="modalCpmkDetail" tabindex="-1" role="dialog">
-    <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
         <div class="modal-content" style="border-radius: 12px;">
             <div class="modal-header bg-info text-white" style="border-radius: 12px 12px 0 0;">
-                <h5 class="modal-title"><i class="fas fa-chart-bar mr-2"></i> Capaian CPMK Mahasiswa</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+                <h5 class="modal-title"><i class="fas fa-chart-pie mr-2"></i> Capaian CPMK Mahasiswa</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" data-bs-dismiss="modal"><span>&times;</span></button>
             </div>
             <div class="modal-body">
                 <p id="cpmkMahasiswaNama" class="font-weight-bold text-dark mb-3"></p>
@@ -496,7 +493,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-rounded" data-dismiss="modal">Tutup</button>
+                <button type="button" class="btn btn-secondary btn-rounded" data-dismiss="modal" data-bs-dismiss="modal">Tutup</button>
             </div>
         </div>
     </div>
@@ -509,13 +506,17 @@
     </div>
 </div>
 
-{{-- SheetJS for Excel import/export --}}
+{{-- SheetJS for Excel import/export & Chart.js --}}
 <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
-const MATKUL_ID  = '{{ $selectedMatkul }}';
-const PROGRAM_ID = '{{ $selectedProgram }}';
-const CSRF_TOKEN = '{{ csrf_token() }}';
+const MATKUL_ID       = '{{ $selectedMatkul }}';
+const PROGRAM_ID      = '{{ $selectedProgram }}';
+const CSRF_TOKEN      = '{{ csrf_token() }}';
+const RUMUS_KUSTOM    = @json($rumusKustom ?? '');
+const CPMK_MAPPING    = @json($cpmkMappingData ?? []);
+const SKALA_NILAI     = @json($skalaNilaiList ?? []);
 
 // ===================== Toast Helper =====================
 function showToast(msg, color='#28a745') {
@@ -525,37 +526,153 @@ function showToast(msg, color='#28a745') {
     setTimeout(() => $t.fadeOut(), 3000);
 }
 
-// ===================== Realtime NA Calculator & NH Converter =====================
-$(document).on('input', '.grade-input', function() {
-    const row = $(this).closest('tr');
-    let nilaiSum = 0, nilaiCount = 0;
-    row.find('.grade-input').each(function() {
-        if ($(this).data('active') == '1') {
-            const val = parseFloat($(this).val());
-            if (!isNaN(val) && $(this).val() !== '') {
-                nilaiSum += val;
-                nilaiCount++;
+// ===================== Realtime NA & NH & CPMK Calculator =====================
+function computeNaRealtime(row) {
+    if (RUMUS_KUSTOM && RUMUS_KUSTOM.trim() !== '') {
+        let expr = RUMUS_KUSTOM.toUpperCase();
+        let hasAnyInput = false;
+        
+        row.find('.grade-input').each(function() {
+            if ($(this).attr('data-active') == '1') {
+                const varName = $(this).data('var-name');
+                const rawVal  = $(this).val();
+                const val     = parseFloat(rawVal);
+                const numVal  = (!isNaN(val) && rawVal !== '') ? val : 0;
+                if (!isNaN(val) && rawVal !== '') {
+                    hasAnyInput = true;
+                }
+                if (varName) {
+                    expr = expr.replaceAll(varName.toUpperCase(), numVal.toString());
+                }
+            }
+        });
+        
+        if (!hasAnyInput) return null;
+        
+        expr = expr.replace(/[^0-9+\-*\/()\. ]/g, '');
+        if (!expr.trim()) return null;
+        
+        try {
+            const res = Function('"use strict"; return (' + expr + ')')();
+            return (typeof res === 'number' && !isNaN(res)) ? res : null;
+        } catch(e) {
+            console.error("Formula eval error:", e);
+            return null;
+        }
+    } else {
+        let sum = 0, count = 0;
+        row.find('.grade-input').each(function() {
+            if ($(this).attr('data-active') == '1') {
+                const rawVal = $(this).val();
+                const val    = parseFloat(rawVal);
+                if (!isNaN(val) && rawVal !== '') {
+                    sum += val;
+                    count++;
+                }
+            }
+        });
+        return count > 0 ? (sum / count) : null;
+    }
+}
+
+function calculateNhFromNa(naVal) {
+    if (naVal === null || naVal === undefined || isNaN(naVal)) {
+        return '';
+    }
+    
+    if (SKALA_NILAI && SKALA_NILAI.length > 0) {
+        for (let i = 0; i < SKALA_NILAI.length; i++) {
+            const skala = SKALA_NILAI[i];
+            const bb = parseFloat(skala.batas_bawah);
+            const ba = parseFloat(skala.batas_atas);
+            if (naVal >= bb && naVal <= ba) {
+                return skala.nilai_huruf;
             }
         }
-    });
-    const naCell = row.find('.na-value');
-    const naVal = nilaiCount > 0 ? (nilaiSum / nilaiCount) : null;
-    naCell.text(naVal !== null ? naVal.toFixed(2) : '-');
-
-    // Update NH
-    const nhCell = row.find('.nh-value');
-    if (naVal !== null) {
-        let nh = 'E';
-        if (naVal >= 85) nh = 'A';
-        else if (naVal >= 80) nh = 'A-';
-        else if (naVal >= 75) nh = 'B+';
-        else if (naVal >= 65) nh = 'B';
-        else if (naVal >= 60) nh = 'C';
-        else if (naVal >= 45) nh = 'D';
-        nhCell.text(nh);
-    } else {
-        nhCell.text('-');
     }
+    
+    if (naVal >= 85) return 'A';
+    if (naVal >= 80) return 'A-';
+    if (naVal >= 75) return 'B+';
+    if (naVal >= 70) return 'B';
+    if (naVal >= 65) return 'B-';
+    if (naVal >= 60) return 'C+';
+    if (naVal >= 55) return 'C';
+    if (naVal >= 40) return 'D';
+    return 'E';
+}
+
+function calculateStudentCpmkRealtime(row) {
+    if (!CPMK_MAPPING || CPMK_MAPPING.length === 0) {
+        return null;
+    }
+
+    const cpmkResults = [];
+
+    CPMK_MAPPING.forEach(cpmk => {
+        let totalSubCpmkScore = 0;
+        let countSubCpmkWithScore = 0;
+
+        if (cpmk.subs && cpmk.subs.length > 0) {
+            cpmk.subs.forEach(sub => {
+                let totalWeightedGrade = 0;
+                let totalWeight = 0;
+
+                if (sub.bobots && sub.bobots.length > 0) {
+                    sub.bobots.forEach(b => {
+                        const inp = row.find(`input[name*="[${b.id_assesment}]"]`);
+                        if (inp.length > 0 && inp.attr('data-active') == '1') {
+                            const rawVal = inp.val();
+                            const val = parseFloat(rawVal);
+                            if (!isNaN(val) && rawVal !== '') {
+                                totalWeightedGrade += (val * b.bobot);
+                                totalWeight += b.bobot;
+                            }
+                        }
+                    });
+                }
+
+                if (totalWeight > 0) {
+                    const subScore = totalWeightedGrade / totalWeight;
+                    totalSubCpmkScore += subScore;
+                    countSubCpmkWithScore++;
+                }
+            });
+        }
+
+        const finalCpmkScore = countSubCpmkWithScore > 0 ? (totalSubCpmkScore / countSubCpmkWithScore) : null;
+        
+        cpmkResults.push({
+            kode_cpmk: cpmk.kode_cpmk,
+            deskripsi: cpmk.deskripsi,
+            nilai_cpmk: finalCpmkScore !== null ? Math.round(finalCpmkScore * 100) / 100 : null
+        });
+    });
+
+    return cpmkResults;
+}
+
+function recalculateRow(row) {
+    const naVal  = computeNaRealtime(row);
+    const naCell = row.find('.na-value');
+    if (naVal !== null) {
+        naCell.text(naVal.toFixed(2));
+    } else {
+        naCell.text('-');
+    }
+
+    const nhSelect = row.find('.nh-select');
+    const autoNh   = calculateNhFromNa(naVal);
+    if (autoNh) {
+        nhSelect.val(autoNh);
+    } else if (naVal === null) {
+        nhSelect.val('');
+    }
+}
+
+$(document).on('input change', '.grade-input', function() {
+    const row = $(this).closest('tr');
+    recalculateRow(row);
 });
 
 // ===================== Filter Form Logic =====================
@@ -746,7 +863,7 @@ $(document).on('click', '.btn-toggle-active', function() {
                 $(this).attr('data-active', nowActive ? '1' : '0');
             });
 
-             // Recalculate all NA and NH cells
+             // Recalculate all NA cells
              $('#gradeTable tbody tr').each(function() {
                  const row = $(this);
                  let sum = 0, cnt = 0;
@@ -758,20 +875,6 @@ $(document).on('click', '.btn-toggle-active', function() {
                  });
                  const naVal = cnt > 0 ? (sum / cnt) : null;
                  row.find('.na-value').text(naVal !== null ? naVal.toFixed(2) : '-');
-
-                 const nhCell = row.find('.nh-value');
-                 if (naVal !== null) {
-                     let nh = 'E';
-                     if (naVal >= 85) nh = 'A';
-                     else if (naVal >= 80) nh = 'A-';
-                     else if (naVal >= 75) nh = 'B+';
-                     else if (naVal >= 65) nh = 'B';
-                     else if (naVal >= 60) nh = 'C';
-                     else if (naVal >= 45) nh = 'D';
-                     nhCell.text(nh);
-                 } else {
-                     nhCell.text('-');
-                 }
              });
 
             showToast(res.message, nowActive ? '#28a745' : '#6c757d');
@@ -823,42 +926,168 @@ $('#btnDeleteRumus').on('click', function() {
 });
 
 // ===================== POINT 4: MODAL DETAIL CPMK =====================
+let cpmkChartInstance = null;
+
+function renderCpmkModal(nim, nama, cpmkScores) {
+    $('#cpmkMahasiswaNama').html(`<strong>Mahasiswa:</strong> ${nama} (${nim})`);
+    
+    let tableHtml = `
+        <div class="card shadow-sm border-0 mb-3" style="border-radius: 8px; overflow: hidden;">
+            <div class="card-header text-white font-weight-bold" style="background-color: #0f4c81;">
+                <i class="fas fa-list-alt mr-1"></i> DATA CPMK MAHASISWA
+            </div>
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped mb-0 align-middle">
+                    <thead class="text-white" style="background-color: #1e3a8a;">
+                        <tr>
+                            <th class="text-center" style="width: 50px;">No</th>
+                            <th>CPMK</th>
+                            <th class="text-center" style="width: 140px;">Nilai</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+                    
+    let chartLabels = [];
+    let chartValues = [];
+
+    if (!cpmkScores || cpmkScores.length === 0) {
+        tableHtml += `<tr><td colspan="3" class="text-center text-muted py-3">Belum ada data CPMK atau pemetaan bobot assessment untuk mata kuliah ini.</td></tr>`;
+    } else {
+        cpmkScores.forEach((c, idx) => {
+            const valStr = c.nilai_cpmk !== null && c.nilai_cpmk !== undefined ? parseFloat(c.nilai_cpmk).toFixed(2) : '-';
+            const valNum = c.nilai_cpmk !== null && c.nilai_cpmk !== undefined ? parseFloat(c.nilai_cpmk) : 0;
+
+            tableHtml += `
+                <tr>
+                    <td class="text-center font-weight-bold">${idx + 1}</td>
+                    <td>
+                        <strong class="text-dark d-block">${c.kode_cpmk}</strong>
+                        <small class="text-muted">${c.deskripsi || ''}</small>
+                    </td>
+                    <td class="text-center font-weight-bold text-primary" style="font-size: 15px;">${valStr}</td>
+                </tr>`;
+                
+            chartLabels.push(c.kode_cpmk || `CPMK-${idx+1}`);
+            chartValues.push(valNum);
+        });
+    }
+
+    tableHtml += `
+                    </tbody>
+                </table>
+            </div>
+        </div>`;
+
+    if (cpmkScores && cpmkScores.length > 0) {
+        tableHtml += `
+            <div class="card shadow-sm border-0" style="border-radius: 8px;">
+                <div class="card-header font-weight-bold text-dark bg-light">
+                    <i class="fas fa-chart-area text-info mr-1"></i> CPMK Mahasiswa
+                </div>
+                <div class="card-body p-3">
+                    <div style="position: relative; height: 320px; width: 100%;">
+                        <canvas id="modalRadarChart"></canvas>
+                    </div>
+                </div>
+            </div>`;
+    }
+
+    $('#cpmkDetailContent').html(tableHtml);
+    $('#modalCpmkDetail').modal('show');
+
+    if (cpmkScores && cpmkScores.length > 0) {
+        setTimeout(() => {
+            const canvas = document.getElementById('modalRadarChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            if (cpmkChartInstance) {
+                cpmkChartInstance.destroy();
+            }
+
+            cpmkChartInstance = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: chartLabels,
+                    datasets: [{
+                        label: 'Nilai CPMK',
+                        data: chartValues,
+                        backgroundColor: 'rgba(15, 76, 129, 0.25)',
+                        borderColor: '#0f4c81',
+                        pointBackgroundColor: '#0f4c81',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: '#0f4c81',
+                        borderWidth: 2,
+                        pointRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            min: 0,
+                            max: 100,
+                            ticks: {
+                                stepSize: 20
+                            },
+                            pointLabels: {
+                                font: {
+                                    size: 12,
+                                    weight: 'bold'
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.label + ': ' + context.raw.toFixed(2);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }, 200);
+    }
+}
+
 $(document).on('click', '.btn-cpmk', function() {
+    const row    = $(this).closest('tr');
     const nim    = $(this).data('nim');
     const matkul = $(this).data('matkul');
     const nama   = $(this).data('nama');
 
-    $('#cpmkMahasiswaNama').text('Mahasiswa: ' + nama + ' (' + nim + ')');
-    $('#cpmkDetailContent').html('<i class="fas fa-spinner fa-spin fa-2x"></i> Memuat data...');
-    $('#modalCpmkDetail').modal('show');
+    const localScores = calculateStudentCpmkRealtime(row);
 
-    $.ajax({
-        url: '/get-cpmk-scores/' + nim + '/' + matkul,
-        type: 'GET',
-        success: function(res) {
-            if (!res.cpmk_scores || res.cpmk_scores.length === 0) {
-                $('#cpmkDetailContent').html('<div class="alert alert-warning">Belum ada data capaian CPMK untuk mahasiswa ini.</div>');
-                return;
+    if (localScores && localScores.length > 0) {
+        renderCpmkModal(nim, nama, localScores);
+    } else {
+        $('#cpmkMahasiswaNama').html(`<strong>Mahasiswa:</strong> ${nama} (${nim})`);
+        $('#cpmkDetailContent').html('<div class="text-center py-4"><i class="fas fa-spinner fa-spin fa-2x text-info"></i><p class="mt-2 text-muted">Memuat data CPMK...</p></div>');
+        $('#modalCpmkDetail').modal('show');
+
+        $.ajax({
+            url: '/get-cpmk-scores/' + nim + '/' + matkul,
+            type: 'GET',
+            success: function(res) {
+                renderCpmkModal(nim, nama, res.cpmk_scores || []);
+            },
+            error: () => {
+                $('#cpmkDetailContent').html('<div class="alert alert-danger">Gagal memuat data CPMK.</div>');
             }
-            let html = '<table class="table table-sm table-bordered"><thead class="bg-info text-white"><tr><th>Kode CPMK</th><th>Deskripsi</th><th class="text-center">Nilai</th><th class="text-center">Evaluasi</th></tr></thead><tbody>';
-            res.cpmk_scores.forEach(function(c) {
-                const nilai  = c.nilai_cpmk !== null ? parseFloat(c.nilai_cpmk).toFixed(2) : '-';
-                let badge = '';
-                if (c.nilai_cpmk === null) {
-                    badge = '<span class="badge badge-secondary">Belum Ada</span>';
-                } else if (c.nilai_cpmk < 50) {
-                    badge = '<span class="badge badge-danger">P - Perbaikan</span>';
-                } else if (c.nilai_cpmk < 70) {
-                    badge = '<span class="badge badge-warning text-dark">I - Peningkatan</span>';
-                } else {
-                    badge = '<span class="badge badge-success">M - Dipertahankan</span>';
-                }
-                html += `<tr><td><strong>${c.kode_cpmk}</strong></td><td>${c.deskripsi}</td><td class="text-center"><strong>${nilai}</strong></td><td class="text-center">${badge}</td></tr>`;
-            });
-            html += '</tbody></table>';
-            $('#cpmkDetailContent').html(html);
-        },
-        error: () => { $('#cpmkDetailContent').html('<div class="alert alert-danger">Gagal memuat data CPMK.</div>'); }
+        });
+    }
+});
+
+// Auto-run calculation on document ready for initial values
+$(document).ready(function() {
+    $('#gradeTable tbody tr').each(function() {
+        recalculateRow($(this));
     });
 });
 </script>

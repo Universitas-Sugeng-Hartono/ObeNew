@@ -14,6 +14,7 @@ class Nilai extends Model
         'nim',
         'kode_mk',
         'nilai',
+        'nilai_huruf',
         'tahun_ajaran',
         'id_dosen_mata_kuliah',
     ];
