@@ -29,21 +29,18 @@
                             @endif
                             <div class="row">
                                 <div class="col-md-6">
-                                    <select name="program_id" class="form-control btn-sm">
-                                        <option value="">- Pilih Prodi -</option>
-                                        <option value="24" {{ request('program_id') == '24' ? 'selected' : '' }}>
-                                            BISNIS DIGITAL</option>
-                                        <option value="25" {{ request('program_id') == '25' ? 'selected' : '' }}>
-                                            GIZI</option>
-                                        <option value="26" {{ request('program_id') == '26' ? 'selected' : '' }}>
-                                            INFORMATIKA</option>
-                                        <option value="31" {{ request('program_id') == '31' ? 'selected' : '' }}>
-                                            MANAJEMEN BISNIS INTERNASIONAL</option>
-                                        <option value="32" {{ request('program_id') == '32' ? 'selected' : '' }}>
-                                            HUKUM BISNIS</option>
-                                        <option value="33" {{ request('program_id') == '33' ? 'selected' : '' }}>
-                                            TEKNOLOGI PANGAN</option>
-                                    </select>
+                                     <select name="program_id" class="form-control btn-sm" {{ isset($programs) && count($programs) == 1 ? 'disabled' : '' }}>
+                                         @if(!isset($programs) || count($programs) > 1)
+                                             <option value="">- Pilih Prodi -</option>
+                                         @endif
+                                         @if(isset($programs))
+                                             @foreach($programs as $prog)
+                                                 <option value="{{ $prog->ID_PRODI }}" {{ (request('program_id') == $prog->ID_PRODI || (count($programs) == 1 && $programs->first()->ID_PRODI == $prog->ID_PRODI)) ? 'selected' : '' }}>
+                                                     {{ $prog->NAMA_PRODI }}
+                                                 </option>
+                                             @endforeach
+                                         @endif
+                                     </select>
                                 </div>
                                 <div class="col-md-2">
                                     <button class="btn btn-rounded btn-primary btn-sm" type="submit">Search</button>

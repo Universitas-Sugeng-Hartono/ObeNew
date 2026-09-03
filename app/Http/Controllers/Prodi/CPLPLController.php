@@ -17,26 +17,30 @@ class CPLPLController extends Controller
 {
     public function index(Request $request)
     {
-        $query = \App\Models\PL::has('cpl_pls');
-
         $userRole = session('siakad_user_role');
-        $token = session('siakad_token');
+        $token    = session('siakad_token');
         $dosenNip = session('siakad_user_nidn');
-        $prodiId = session('siakad_user_prodi_id');
+        $prodiId  = session('siakad_user_prodi_id');
 
+        $selectedProdi = $request->get('program_id');
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
-            $query->where('program_id', $prodiId);
-        } elseif ($userRole == 5) {
+            $selectedProdi = $prodiId;
+            $programs = Prodi::where('ID_PRODI', $prodiId)->get();
+        } else {
+            $programs = Prodi::all();
+        }
+
+        if ($userRole == 5 && !$selectedProdi) {
             $taughtMatkuls = [];
             if ($token) {
                 try {
                     $tahunAjaranSetting = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-                    $semesterSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+                    $semesterSetting    = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
                     $response = Http::withToken($token)
                         ->acceptJson()
                         ->get('http://127.0.0.1:8081/api/lecturer-courses', [
                             'tahun_ajaran' => $tahunAjaranSetting,
-                            'semester' => $semesterSetting
+                            'semester'     => $semesterSetting
                         ]);
 
                     if ($response->successful()) {
@@ -57,28 +61,48 @@ class CPLPLController extends Controller
                 }
             }
 
-            $prodiIds = [];
             if (!empty($taughtMatkuls)) {
                 $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
+                if (!empty($prodiIds)) {
+                    $selectedProdi = reset($prodiIds);
+                }
             }
-            $query->whereIn('program_id', $prodiIds);
-        } elseif ($request->filled('program_id')) {
-            $query->where('program_id', $request->program_id);
         }
 
-        $data = $query->paginate(20);
-        $data->appends($request->all());
-
-        // For auditing and mapping lookup, get all mapping records from cpl_pl table
-        $auditQuery = CPLPL::with('pls', 'cpls');
-        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
-            $auditQuery->where('program_id', $prodiId);
-        } elseif ($request->filled('program_id')) {
-            $auditQuery->where('program_id', $request->program_id);
+        // Get PL list
+        $plQuery = PL::query();
+        if ($selectedProdi) {
+            $plQuery->where('program_id', $selectedProdi);
         }
-        $auditData = $auditQuery->get();
+        $pls = $plQuery->orderBy('kode_pl')->get();
 
-        return view('prodi.cplpl.index', compact('data', 'auditData'));
+        // Get CPL list
+        $cplQuery = CPL::query();
+        if ($selectedProdi) {
+            $cplQuery->where('program_id', $selectedProdi);
+        }
+        $cpls = $cplQuery->orderBy('kode_cpl')->get();
+
+        // Get Matrix mappings
+        $mappingsQuery = CPLPL::with('pls', 'cpls');
+        if ($selectedProdi) {
+            $mappingsQuery->where('program_id', $selectedProdi);
+        }
+        $auditData = $mappingsQuery->get();
+
+        $matrix = [];
+        $plTotals = [];
+        foreach ($auditData as $m) {
+            $matrix[$m->id_cpl][$m->id_pl] = (float)$m->bobot;
+            if (!isset($plTotals[$m->id_pl])) {
+                $plTotals[$m->id_pl] = 0;
+            }
+            $plTotals[$m->id_pl] += (float)$m->bobot;
+        }
+
+        $data = $pls;
+
+        return view('prodi.cplpl.index', compact('data', 'auditData', 'pls', 'cpls', 'matrix', 'plTotals', 'selectedProdi', 'programs'));
     }
 
     public function create()
@@ -87,7 +111,14 @@ class CPLPLController extends Controller
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
         }
 
-        $programs = Prodi::all();
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+            $programs = Prodi::where('ID_PRODI', $prodiId)->get();
+        } else {
+            $programs = Prodi::all();
+        }
         return view('prodi.cplpl.create', compact('programs'));
     }
 
@@ -109,6 +140,12 @@ class CPLPLController extends Controller
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
         }
 
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $request->program_id != $prodiId) {
+            abort(403, 'Anda hanya dapat menambahkan data untuk prodi Anda sendiri.');
+        }
+
         CPLPL::create($request->all());
         return redirect()->route('cplpl.index');
     }
@@ -119,10 +156,24 @@ class CPLPLController extends Controller
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
         }
 
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
         $cplpl = CPLPL::findOrFail($id);
-        $programs = Prodi::all();
-        $pl = PL::all();
-        $cpl = CPL::all();
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $cplpl->program_id != $prodiId) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengedit data prodi ini.');
+        }
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+            $programs = Prodi::where('ID_PRODI', $prodiId)->get();
+            $pl = PL::where('program_id', $prodiId)->get();
+            $cpl = CPL::where('program_id', $prodiId)->get();
+        } else {
+            $programs = Prodi::all();
+            $pl = PL::all();
+            $cpl = CPL::all();
+        }
         return view('prodi.cplpl.edit', compact('cplpl', 'programs', 'pl', 'cpl'));
     }
 
@@ -132,7 +183,15 @@ class CPLPLController extends Controller
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
         }
 
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
         $cplpl = CPLPL::findOrFail($id);
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && ($cplpl->program_id != $prodiId || $request->program_id != $prodiId)) {
+            abort(403, 'Anda tidak memiliki hak akses untuk memperbarui data prodi ini.');
+        }
+
         $cplpl->update($request->all());
         return redirect()->route('cplpl.index');
     }
@@ -143,7 +202,15 @@ class CPLPLController extends Controller
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
         }
 
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
         $cplpl = CPLPL::findOrFail($id);
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $cplpl->program_id != $prodiId) {
+            abort(403, 'Anda tidak memiliki hak akses untuk menghapus data prodi ini.');
+        }
+
         $cplpl->delete();
         return redirect()->route('cplpl.index');
     }

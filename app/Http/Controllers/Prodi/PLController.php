@@ -77,8 +77,15 @@ class PLController extends Controller
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
         }
 
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
         $kurikulum = Kurikulum::all();
-        $program = Prodi::all();
+        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+            $program = Prodi::where('ID_PRODI', $prodiId)->get();
+        } else {
+            $program = Prodi::all();
+        }
         return view('prodi.pl.create', compact('kurikulum', 'program'));
     }
 
@@ -86,6 +93,12 @@ class PLController extends Controller
     {
         if (session('siakad_user_role') == 5) {
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
+        }
+
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $request->program_id != $prodiId) {
+            abort(403, 'Anda hanya dapat menambahkan data untuk prodi Anda sendiri.');
         }
 
         $request->validate([
@@ -107,9 +120,21 @@ class PLController extends Controller
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
         }
 
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
         $pl = PL::findOrFail($id);
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $pl->program_id != $prodiId) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengedit data prodi ini.');
+        }
+
         $kurikulum = Kurikulum::all();
-        $program = Prodi::all();
+        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+            $program = Prodi::where('ID_PRODI', $prodiId)->get();
+        } else {
+            $program = Prodi::all();
+        }
         return view('prodi.pl.edit', compact('pl', 'kurikulum', 'program'));
     }
 
@@ -117,6 +142,15 @@ class PLController extends Controller
     {
         if (session('siakad_user_role') == 5) {
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
+        }
+
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
+        $pl = PL::findOrFail($id);
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && ($pl->program_id != $prodiId || $request->program_id != $prodiId)) {
+            abort(403, 'Anda tidak memiliki hak akses untuk memperbarui data prodi ini.');
         }
 
         $request->validate([
@@ -128,7 +162,6 @@ class PLController extends Controller
             'id_kurikulum' => 'required'
         ]);
 
-        $pl = PL::findOrFail($id);
         $pl->update($request->all());
         return redirect()->route('pl.index')->with('success', 'Data PL berhasil diupdate');
     }
@@ -139,7 +172,15 @@ class PLController extends Controller
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
         }
 
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
         $pl = PL::findOrFail($id);
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $pl->program_id != $prodiId) {
+            abort(403, 'Anda tidak memiliki hak akses untuk menghapus data prodi ini.');
+        }
+
         $pl->delete();
         return redirect()->route('pl.index')->with('success', 'Data PL berhasil dihapus');
     }

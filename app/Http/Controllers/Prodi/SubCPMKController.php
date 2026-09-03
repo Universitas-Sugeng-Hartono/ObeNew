@@ -91,10 +91,12 @@ class SubCPMKController extends Controller
         $token = session('siakad_token');
         $userRole = session('siakad_user_role');
         $dosenNip = session('siakad_user_nidn');
+        $prodiId = session('siakad_user_prodi_id');
 
-        $programs = Prodi::all();
-
-        if ($userRole == 5) {
+        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+            $programs = Prodi::where('ID_PRODI', $prodiId)->get();
+        } else if ($userRole == 5) {
+            $programs = Prodi::all();
             $taughtMatkuls = [];
             if ($token) {
                 try {
@@ -129,10 +131,11 @@ class SubCPMKController extends Controller
                 $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
                 $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
             }
-            // Jika masih kosong, fallback ke semua prodi
             if ($programs->isEmpty()) {
                 $programs = Prodi::all();
             }
+        } else {
+            $programs = Prodi::all();
         }
 
         return view('prodi.subcpmk.create', compact('programs'));
@@ -140,6 +143,13 @@ class SubCPMKController extends Controller
 
     public function store(Request $request)
     {
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $request->program_id != $prodiId) {
+            abort(403, 'Anda hanya dapat menambahkan data untuk prodi Anda sendiri.');
+        }
+
         $request->validate([
             'kode_sub_cpmk' => 'required',
             'deskripsi' => 'required',
@@ -147,7 +157,6 @@ class SubCPMKController extends Controller
             'program_id' => 'required',
         ]);
 
-        $userRole = session('siakad_user_role');
         if ($userRole == 5) {
             $cpmk = CPMK::with('matkuls')->findOrFail($request->id_cpmk);
             $matkul = $cpmk->matkuls;
@@ -170,6 +179,11 @@ class SubCPMKController extends Controller
         $token = session('siakad_token');
         $userRole = session('siakad_user_role');
         $dosenNip = session('siakad_user_nidn');
+        $prodiId = session('siakad_user_prodi_id');
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $subcpmk->program_id != $prodiId) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengedit data prodi ini.');
+        }
 
         if ($userRole == 5) {
             $cpmk = CPMK::with('matkuls')->findOrFail($subcpmk->id_cpmk);
@@ -182,9 +196,9 @@ class SubCPMKController extends Controller
             }
         }
 
-        $programs = Prodi::all();
-
-        if ($userRole == 5) {
+        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+            $programs = Prodi::where('ID_PRODI', $prodiId)->get();
+        } else if ($userRole == 5) {
             $taughtMatkuls = [];
             if ($token) {
                 try {
@@ -219,10 +233,11 @@ class SubCPMKController extends Controller
                 $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
                 $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
             }
-            // Jika masih kosong, fallback ke semua prodi
             if ($programs->isEmpty()) {
                 $programs = Prodi::all();
             }
+        } else {
+            $programs = Prodi::all();
         }
 
         return view('prodi.subcpmk.edit', compact('subcpmk', 'programs'));
@@ -230,6 +245,15 @@ class SubCPMKController extends Controller
 
     public function update(Request $request, $id)
     {
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
+        $subcpmk = SubCPMK::findOrFail($id);
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && ($subcpmk->program_id != $prodiId || ($request->filled('program_id') && $request->program_id != $prodiId))) {
+            abort(403, 'Anda tidak memiliki hak akses untuk memperbarui data prodi ini.');
+        }
+
         $request->validate([
             'kode_sub_cpmk' => 'required',
             'deskripsi' => 'required',
@@ -237,11 +261,8 @@ class SubCPMKController extends Controller
             'program_id' => 'required',
         ]);
 
-        $subcpmk = SubCPMK::findOrFail($id);
-
-        $userRole = session('siakad_user_role');
         if ($userRole == 5) {
-            $cpmk = CPMK::with('matkuls')->findOrFail($subcpmk->id_cpmk);
+            $cpmk = CPMK::with('matkuls')->findOrFail($request->id_cpmk);
             $matkul = $cpmk->matkuls;
             if ($matkul) {
                 $taughtMatkuls = $this->getTaughtMatkulCodes();
@@ -257,9 +278,18 @@ class SubCPMKController extends Controller
 
     public function destroy($id)
     {
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
         $subcpmk = SubCPMK::findOrFail($id);
 
-        $userRole = session('siakad_user_role');
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $subcpmk->program_id != $prodiId) {
+            if (request()->ajax() || request()->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'Anda tidak memiliki hak akses untuk menghapus data prodi ini.'], 403);
+            }
+            abort(403, 'Anda tidak memiliki hak akses untuk menghapus data prodi ini.');
+        }
+
         if ($userRole == 5) {
             $cpmk = CPMK::with('matkuls')->findOrFail($subcpmk->id_cpmk);
             $matkul = $cpmk->matkuls;
@@ -272,6 +302,9 @@ class SubCPMKController extends Controller
         }
 
         $subcpmk->delete();
+        if (request()->ajax() || request()->wantsJson()) {
+            return response()->json(['success' => true, 'message' => 'Sub CPMK berhasil dihapus!']);
+        }
         return redirect()->route('subcpmk.index')->with('success', 'Sub CPMK berhasil dihapus.');
     }
 

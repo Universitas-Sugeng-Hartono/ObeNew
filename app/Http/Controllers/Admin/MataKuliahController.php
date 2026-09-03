@@ -18,10 +18,14 @@ class MataKuliahController extends Controller
         $token = session('siakad_token');
         $userRole = session('siakad_user_role');
         $dosenNip = session('siakad_user_nidn');
+        $prodiId = session('siakad_user_prodi_id');
 
         $query = Matkul::with('prodis', 'kurikulums');
         
-        if ($userRole == 5) {
+        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+            $query->where('id_prodi', $prodiId);
+            $prodi = Prodi::where('ID_PRODI', $prodiId)->get();
+        } elseif ($userRole == 5) {
             $taughtMatkuls = [];
             if ($token) {
                 try {
@@ -55,10 +59,13 @@ class MataKuliahController extends Controller
             }
 
             $query->whereIn('kode_mk', $taughtMatkuls);
-        }
-
-        if ($request->filled('id_prodi')) {
-            $query->where('id_prodi', $request->id_prodi);
+            $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
+            $prodi = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
+        } else {
+            $prodi = Prodi::all();
+            if ($request->filled('id_prodi')) {
+                $query->where('id_prodi', $request->id_prodi);
+            }
         }
 
         if ($request->filled('search')) {
@@ -69,7 +76,6 @@ class MataKuliahController extends Controller
             });
         }
         
-        $prodi = Prodi::all();
         $data = $query->simplePaginate(15);
         $data->appends($request->all());
 
@@ -125,14 +131,20 @@ class MataKuliahController extends Controller
         return redirect('/matkul')->with('error', 'Gagal mengambil data dari SIAKAD.');
     }
 
-
     public function create()
     {
         if (session('siakad_user_role') == 5) {
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
         }
 
-        $prodi = Prodi::all();
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+            $prodi = Prodi::where('ID_PRODI', $prodiId)->get();
+        } else {
+            $prodi = Prodi::all();
+        }
         $kurikulum = Kurikulum::all();
         return view('admin.matkul.create', compact('prodi', 'kurikulum'));
     }
@@ -141,6 +153,12 @@ class MataKuliahController extends Controller
     {
         if (session('siakad_user_role') == 5) {
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
+        }
+
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $request->id_prodi != $prodiId) {
+            abort(403, 'Anda hanya dapat menambahkan data untuk prodi Anda sendiri.');
         }
 
         Matkul::create($request->all());
@@ -153,8 +171,19 @@ class MataKuliahController extends Controller
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
         }
 
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
         $matkul = Matkul::findOrFail($id);
-        $prodi = Prodi::all();
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $matkul->id_prodi != $prodiId) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengedit mata kuliah prodi ini.');
+        }
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+            $prodi = Prodi::where('ID_PRODI', $prodiId)->get();
+        } else {
+            $prodi = Prodi::all();
+        }
         $kurikulum = Kurikulum::all();
         return view('admin.matkul.edit', compact('matkul', 'prodi', 'kurikulum'));
     }
@@ -165,7 +194,15 @@ class MataKuliahController extends Controller
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
         }
 
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
         $matkul = Matkul::findOrFail($id);
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && ($matkul->id_prodi != $prodiId || ($request->filled('id_prodi') && $request->id_prodi != $prodiId))) {
+            abort(403, 'Anda tidak memiliki hak akses untuk memperbarui mata kuliah prodi ini.');
+        }
+
         $matkul->update($request->all());
         return redirect()->route('matkul.index');
     }
@@ -176,7 +213,15 @@ class MataKuliahController extends Controller
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
         }
 
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
         $matkul = Matkul::findOrFail($id);
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $matkul->id_prodi != $prodiId) {
+            abort(403, 'Anda tidak memiliki hak akses untuk menghapus mata kuliah prodi ini.');
+        }
+
         $matkul->delete();
         return redirect()->route('matkul.index');
     }

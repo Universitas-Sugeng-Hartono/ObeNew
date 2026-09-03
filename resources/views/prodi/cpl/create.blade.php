@@ -19,10 +19,12 @@
                     <form method="POST" action="{{ route('cpl.store') }}">
                         @csrf
                         <label>Program Studi</label>
-                        <select id="program_id" name="program_id" class="form-control mb-3">
-                            <option value="">Pilih Program Studi</option>
+                        <select id="program_id" name="program_id" class="form-control mb-3" required>
+                            @if(count($programs) > 1)
+                                <option value="">Pilih Program Studi</option>
+                            @endif
                             @foreach ($programs as $prodi)
-                            <option value="{{ $prodi->ID_PRODI }}">{{ $prodi->NAMA_PRODI }}</option>
+                            <option value="{{ $prodi->ID_PRODI }}" {{ count($programs) == 1 ? 'selected' : '' }}>{{ $prodi->NAMA_PRODI }}</option>
                             @endforeach
                         </select>
                         <label>Pilih PL</label>
@@ -46,25 +48,31 @@
 </div>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
-$('#program_id').on('change', function() {
-    var programID = $(this).val();
+$(document).ready(function() {
+    $('#program_id').on('change', function() {
+        var programID = $(this).val();
 
-    if (programID) {
-        $.ajax({
-            url: '/get-pl-by-program/' + programID,
-            type: "GET",
-            dataType: "json",
-            success: function(data) {
-                $('#id_pl').empty();
-                $('#id_pl').append('<option value="">Pilih PL</option>');
-                $.each(data, function(key, value) {
-                    var textDisplay = value.kode_pl ? value.kode_pl : value.deskripsi_pl;
-                    $('#id_pl').append('<option value="' + value.id + '">' + textDisplay + '</option>');
-                });
-            }
-        });
-    } else {
-        $('#id_pl').empty().append('<option value="">Pilih PL</option>');
+        if (programID) {
+            $.ajax({
+                url: '/get-pl-by-program/' + programID,
+                type: "GET",
+                dataType: "json",
+                success: function(data) {
+                    $('#id_pl').empty();
+                    $('#id_pl').append('<option value="">Pilih PL</option>');
+                    $.each(data, function(key, value) {
+                        var textDisplay = value.kode_pl ? value.kode_pl : value.deskripsi_pl;
+                        $('#id_pl').append('<option value="' + value.id + '">' + textDisplay + '</option>');
+                    });
+                }
+            });
+        } else {
+            $('#id_pl').empty().append('<option value="">Pilih PL</option>');
+        }
+    });
+
+    if ($('#program_id').val()) {
+        $('#program_id').trigger('change');
     }
 });
 </script>

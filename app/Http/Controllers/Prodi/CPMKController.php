@@ -83,7 +83,15 @@ class CPMKController extends Controller
 
     public function create(Request $request)
     {
-        $programs = Prodi::all();
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+            $programs = Prodi::where('ID_PRODI', $prodiId)->get();
+        } else {
+            $programs = Prodi::all();
+        }
+
         $selectedMatkul = null;
         if ($request->filled('id_matkul')) {
             $selectedMatkul = Matkul::find($request->id_matkul);
@@ -171,6 +179,13 @@ class CPMKController extends Controller
 
     public function store(Request $request)
     {
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $request->program_id != $prodiId) {
+            abort(403, 'Anda hanya dapat menambahkan data untuk prodi Anda sendiri.');
+        }
+
         if ($request->has('bulk') && is_array($request->bulk)) {
             $request->validate([
                 'id_cpmk' => 'required',
@@ -197,7 +212,6 @@ class CPMKController extends Controller
             'program_id' => 'required'
         ]);
 
-        $userRole = session('siakad_user_role');
         if ($userRole == 5) {
             $matkul = Matkul::findOrFail($request->id_cpmk);
             $taughtMatkuls = $this->getTaughtMatkulCodes();
@@ -218,6 +232,12 @@ class CPMKController extends Controller
         $cpmk = CPMK::findOrFail($id);
 
         $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $cpmk->program_id != $prodiId) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengedit data prodi ini.');
+        }
+
         if ($userRole == 5) {
             $matkul = Matkul::findOrFail($cpmk->id_cpmk);
             $taughtMatkuls = $this->getTaughtMatkulCodes();
@@ -240,6 +260,12 @@ class CPMKController extends Controller
         $cpmk = CPMK::findOrFail($id);
 
         $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && ($cpmk->program_id != $prodiId || ($request->filled('program_id') && $request->program_id != $prodiId))) {
+            abort(403, 'Anda tidak memiliki hak akses untuk memperbarui data prodi ini.');
+        }
+
         if ($userRole == 5) {
             $matkul = Matkul::findOrFail($cpmk->id_cpmk);
             $taughtMatkuls = $this->getTaughtMatkulCodes();
@@ -257,6 +283,12 @@ class CPMKController extends Controller
         $cpmk = CPMK::findOrFail($id);
 
         $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $cpmk->program_id != $prodiId) {
+            abort(403, 'Anda tidak memiliki hak akses untuk menghapus data prodi ini.');
+        }
+
         if ($userRole == 5) {
             $matkul = Matkul::findOrFail($cpmk->id_cpmk);
             $taughtMatkuls = $this->getTaughtMatkulCodes();

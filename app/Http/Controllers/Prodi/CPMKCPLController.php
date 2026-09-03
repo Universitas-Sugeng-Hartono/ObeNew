@@ -19,9 +19,13 @@ class CPMKCPLController extends Controller
         $prodiId = session('siakad_user_prodi_id');
 
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+            $programs = Prodi::where('ID_PRODI', $prodiId)->get();
             $query->where('program_id', $prodiId);
-        } elseif ($request->filled('program_id')) {
-            $query->where('program_id', $request->program_id);
+        } else {
+            $programs = Prodi::all();
+            if ($request->filled('program_id')) {
+                $query->where('program_id', $request->program_id);
+            }
         }
 
         if ($request->filled('id_matkul')) {
@@ -29,18 +33,26 @@ class CPMKCPLController extends Controller
         }
         $data = $query->paginate(20);
         $data->appends($request->all());
-        return view('prodi.cpmkcpl.index', compact('data'));
+        return view('prodi.cpmkcpl.index', compact('data', 'programs'));
     }
 
     public function create(Request $request)
     {
-        $programs = Prodi::all();
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+            $programs = Prodi::where('ID_PRODI', $prodiId)->get();
+            $cpl = CPL::where('program_id', $prodiId)->get();
+        } else {
+            $programs = Prodi::all();
+            $cpl = CPL::all();
+        }
         $selectedMatkul = null;
         if ($request->filled('id_matkul')) {
             $selectedMatkul = Matkul::find($request->id_matkul);
         }
         $matkul = Matkul::all();
-        $cpl = CPL::all();
         return view('prodi.cpmkcpl.create', compact('matkul', 'cpl', 'programs', 'selectedMatkul'));
     }
 
@@ -86,6 +98,16 @@ class CPMKCPLController extends Controller
 
     public function store(Request $request)
     {
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $request->program_id != $prodiId) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'Anda hanya dapat menambahkan data untuk prodi Anda sendiri.'], 403);
+            }
+            abort(403, 'Anda hanya dapat menambahkan data untuk prodi Anda sendiri.');
+        }
+
         if ($request->has('matrix')) {
             $request->validate([
                 'id_matkul' => 'required',
@@ -198,22 +220,53 @@ class CPMKCPLController extends Controller
 
     public function edit($id)
     {
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
         $cpmkcpl = CPMKCPL::findOrFail($id);
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $cpmkcpl->program_id != $prodiId) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengedit data prodi ini.');
+        }
+
         $cpmks = CPMK::with('matkuls')->get();
-        $cpl = CPL::all();
+        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+            $cpl = CPL::where('program_id', $prodiId)->get();
+        } else {
+            $cpl = CPL::all();
+        }
         return view('prodi.cpmkcpl.edit', compact('cpmks', 'cpmkcpl', 'cpl'));
     }
 
     public function update(Request $request, $id)
     {
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
         $cpmk = CPMKCPL::findOrFail($id);
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && ($cpmk->program_id != $prodiId || ($request->filled('program_id') && $request->program_id != $prodiId))) {
+            abort(403, 'Anda tidak memiliki hak akses untuk memperbarui data prodi ini.');
+        }
+
         $cpmk->update($request->all());
         return redirect()->route('cpmkcpl.index');
     }
 
     public function destroy($id)
     {
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
         $cpmk = CPMKCPL::findOrFail($id);
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $cpmk->program_id != $prodiId) {
+            if (request()->ajax() || request()->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'Anda tidak memiliki hak akses untuk menghapus data prodi ini.'], 403);
+            }
+            abort(403, 'Anda tidak memiliki hak akses untuk menghapus data prodi ini.');
+        }
+
         $cpmk->delete();
         if (request()->ajax() || request()->wantsJson()) {
             return response()->json(['success' => true, 'message' => 'Bobot CPMK-CPL berhasil dihapus!']);
