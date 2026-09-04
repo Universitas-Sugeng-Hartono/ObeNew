@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\{SiakadController, DashboardController, LoginController};
 use App\Http\Controllers\Admin\{ProdiController, KurikulumController, DosenController, DosenMatkulController, MahasiswaController, MataKuliahController, SettingController, SkalaNilaiController};
-use App\Http\Controllers\Prodi\{PLController, CPLController, CPLPLController, CPMKController, CPMKCPLController, MKCPMKController, SubCPMKController};
+use App\Http\Controllers\Prodi\{PLController, CPLController, CPLPLController, CPMKController, CPMKCPLController, MKCPMKController, SubCPMKController, EvaluasiCPLController};
 use App\Http\Controllers\Dosen\{AssesmentController, BobotAssesmentController, NilaiAssesmentController, NilaiController, HasilController, StatistikController};
 
 
@@ -64,6 +64,7 @@ Route::middleware('checkToken')->group(function () {
         Route::get('/get-cpmk-by-prodi-matkul/{program_id}/{id_matkul}', [CPMKController::class, 'getCPMKByProdiAndMatkul']);
 
         Route::resource('cpmkcpl', CPMKCPLController::class);
+        Route::get('/evaluasi-cpl', [EvaluasiCPLController::class, 'index'])->name('evaluasi_cpl.index');
         Route::get('/get-matkuls-by-prodi/{id}', [CPMKCPLController::class, 'getMatkulsByProdi']);
         Route::get('/get-cpl-by-prodi/{id}', [CPMKCPLController::class, 'getCPLByProdi']);
         Route::get('/get-matkul-cpmkcpl-by-prodi/{id}', [CPMKCPLController::class, 'getMatkulByProdi']);

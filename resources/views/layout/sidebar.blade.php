@@ -43,6 +43,9 @@
                 <li class="sidebar-item"><a href="/statisik" class="sidebar-link"><span class="hide-menu">
                             {{ $menuNum++ }}. Analisis & Statistik</span></a>
                 </li>
+                <li class="sidebar-item"><a href="/evaluasi-cpl" class="sidebar-link"><span class="hide-menu">
+                            {{ $menuNum++ }}. Evaluasi CPL</span></a>
+                </li>
                 @if(session('siakad_user_role') != 5)
                 <li class="sidebar-item"><a href="/settings" class="sidebar-link"><span class="hide-menu">
                             {{ $menuNum++ }}. Setting OBE</span></a>
