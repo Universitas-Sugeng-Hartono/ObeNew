@@ -60,15 +60,6 @@ function toggleEditMode() {
 }
 
 $(document).ready(function() {
-    $('#select_matkul').select2({
-        placeholder: '🔍 Ketik kode atau nama mata kuliah...',
-        allowClear: true,
-        width: '300px',
-        language: { noResults: function() { return 'Mata kuliah tidak ditemukan'; } }
-    }).on('change', function() {
-        $('#filterForm').submit();
-    });
-
     $.ajaxSetup({
         headers: {
             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
@@ -359,7 +350,8 @@ $(document).ready(function() {
                 <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom" style="gap: 10px;">
                     <div class="d-flex flex-wrap align-items-center" style="gap: 10px;">
                         @if(isset($programs) && count($programs) > 1)
-                            <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0" style="border-radius: 8px; min-width: 200px;" onchange="this.form.submit()">
+                            <label class="font-weight-bold mr-2 mb-0 text-dark">Program Studi:</label>
+                            <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0" style="border-radius: 8px; min-width: 220px;" onchange="this.form.submit()">
                                 @foreach($programs as $prog)
                                     <option value="{{ $prog->ID_PRODI }}" {{ (isset($selectedProdi) && $selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
                                         {{ $prog->NAMA_PRODI }}
@@ -369,21 +361,6 @@ $(document).ready(function() {
                         @else
                             <input type="hidden" name="program_id" value="{{ $selectedProdi ?? '' }}">
                         @endif
-
-                        <select name="id_matkul" id="select_matkul" class="form-control form-control-sm">
-                            <option value="">-- Semua Mata Kuliah --</option>
-                            @if(isset($matkuls))
-                                @foreach($matkuls as $mk)
-                                    <option value="{{ $mk->id }}" {{ (isset($selectedMatkulId) && $selectedMatkulId == $mk->id) ? 'selected' : '' }}>
-                                        {{ $mk->kode_mk }} - {{ $mk->nama_mk }}
-                                    </option>
-                                @endforeach
-                            @endif
-                        </select>
-
-                        <button type="submit" class="btn btn-primary btn-sm btn-rounded font-weight-bold px-3">
-                            <i class="fas fa-filter mr-1"></i> Filter
-                        </button>
                     </div>
 
                     <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
