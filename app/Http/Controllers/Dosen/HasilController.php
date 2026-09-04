@@ -100,40 +100,28 @@ class HasilController extends Controller
             $allowedNims = array_unique(array_merge($apiNims, $localNims));
         }
 
-        // ---- Build student list from NilaiAssesment ----
-        $nimQuery = NilaiAssesment::distinct('nim')->pluck('nim');
+        // Build mahasiswa query
+        $mahasiswaQuery = Mahasiswa::with('prodis');
+
         if (is_array($allowedNims)) {
-            $nimQuery = NilaiAssesment::whereIn('nim', $allowedNims)->distinct('nim')->pluck('nim');
+            $mahasiswaQuery->whereIn('nim', $allowedNims);
         }
 
-        // Also include students from hasil_cpl_mahasiswa that may not have nilai yet
-        $nimFromHasil = Hasil::distinct('nim')->pluck('nim');
-        $allNims = $nimQuery->merge($nimFromHasil)->unique()->values();
-
-        // Apply program_id filter
         if ($request->filled('program_id')) {
-            $allNims = Mahasiswa::whereIn('nim', $allNims)
-                ->where('prodi', $request->program_id)
-                ->pluck('nim');
+            $mahasiswaQuery->where('prodi', $request->program_id);
         }
 
-        // Apply search filter
         if ($request->filled('search')) {
-            $search  = $request->search;
-            $allNims = Mahasiswa::whereIn('nim', $allNims)
-                ->where(function ($q) use ($search) {
-                    $q->where('nim', 'like', "%{$search}%")
-                      ->orWhere('nama', 'like', "%{$search}%");
-                })->pluck('nim');
+            $search = $request->search;
+            $mahasiswaQuery->where(function ($q) use ($search) {
+                $q->where('nim', 'like', "%{$search}%")
+                  ->orWhere('nama', 'like', "%{$search}%");
+            });
         }
 
-        // Build paginated student list with summary stats
-        $students = Mahasiswa::with('prodis')
-            ->whereIn('nim', $allNims)
-            ->orderBy('nama')
-            ->paginate(20);
+        $students = $mahasiswaQuery->orderBy('nama')->paginate(20);
 
-        // Attach summary: jumlah assessment sudah diisi per mahasiswa
+        // Attach summary: jumlah assessment & hasil
         $students->getCollection()->transform(function ($mhs) {
             $mhs->jumlah_nilai   = NilaiAssesment::where('nim', $mhs->nim)->count();
             $mhs->jumlah_hasil   = Hasil::where('nim', $mhs->nim)->count();
@@ -148,100 +136,117 @@ class HasilController extends Controller
         // 1. Get the student details
         $mahasiswa = Mahasiswa::with('prodis')->where('nim', $nim)->firstOrFail();
         
-        // 2. Fetch CPL achievements for this student
-        // 2. Calculate all CPMK scores for this student from nilai_assesment data
-        $nilaiAssessments = \App\Models\NilaiAssesment::with('assesment.matkuls')
-            ->where('nim', $nim)->get();
+        // Build CPMK score map: [cpmk_id => score] and achievements list
+        $cpmkScoreMap     = [];
+        $cpmkAchievements = [];
+        $processedCpmkIds = [];
 
-        // Group by matkul
-        $gradesByMatkul = [];
-        foreach ($nilaiAssessments as $grade) {
-            $mkId = $grade->assesment->id_matkul ?? null;
-            if ($mkId) $gradesByMatkul[$mkId][] = $grade;
+        // A. Process CPMKs defined for this student's program
+        $prodiCpmks = \App\Models\CPMK::where('program_id', $mahasiswa->prodi)->get();
+
+        foreach ($prodiCpmks as $cpmk) {
+            $matkul = $this->getMatkulForCpmk($cpmk, $nim);
+            $matkulId = $matkul ? $matkul->id : null;
+            $score = $this->calculateStudentCpmkScore($nim, $cpmk->id, $matkulId);
+
+            if ($score !== null) {
+                $cpmkScoreMap[$cpmk->id] = $score;
+                $processedCpmkIds[] = $cpmk->id;
+                $cpmkAchievements[] = [
+                    'kode_mk'   => $matkul->kode_mk ?? '-',
+                    'nama_mk'   => $matkul->nama_mk ?? 'Mata Kuliah Prodi',
+                    'kode_cpmk' => $cpmk->kode_cpmk,
+                    'deskripsi' => $cpmk->deskripsi,
+                    'nilai'     => round($score, 2),
+                ];
+            }
         }
 
-        // Build CPMK score map: [cpmk_id => score]
-        $cpmkScoreMap   = [];
-        $cpmkAchievements = [];
+        // B. Process CPMKs from courses where student has assessment grades
+        $gradedMatkulIds = \App\Models\NilaiAssesment::where('nim', $nim)
+            ->with('assesment')
+            ->get()
+            ->pluck('assesment.id_matkul')
+            ->filter()
+            ->unique();
 
-        foreach ($gradesByMatkul as $matkulId => $grades) {
-            $matkul = \App\Models\Matkul::find($matkulId);
+        foreach ($gradedMatkulIds as $mkId) {
+            $matkul = \App\Models\Matkul::find($mkId);
             if (!$matkul) continue;
 
-            $cpmks = \App\Models\CPMK::where('id_cpmk', $matkulId)->get();
+            $mkCpmkIds = \App\Models\MKCPMK::where('id_mk', $mkId)->pluck('id_cpmk');
+            $directCpmkIds = \App\Models\CPMK::where('id_cpmk', $mkId)->pluck('id');
+            $subCpmkCpmkIds = \App\Models\SubCPMK::where('id_matkul', $mkId)->pluck('id_cpmk');
+            $allCpmkIds = $mkCpmkIds->merge($directCpmkIds)->merge($subCpmkCpmkIds)->filter()->unique();
 
-            foreach ($cpmks as $cpmk) {
-                // CPMK score = average of Sub-CPMK scores (NA = (SubCPMK1 + ... + SubCPMKn) / n)
-                $subCpmks = \App\Models\SubCPMK::where('id_cpmk', $cpmk->id)->get();
-                if ($subCpmks->isEmpty()) continue;
+            foreach ($allCpmkIds as $cpmkId) {
+                if (in_array($cpmkId, $processedCpmkIds)) continue;
 
-                $totalSubScore = 0;
-                $countSub = 0;
+                $cpmk = \App\Models\CPMK::find($cpmkId);
+                if (!$cpmk) continue;
 
-                foreach ($subCpmks as $subCpmk) {
-                    // Sub-CPMK score = weighted average from bobot_assesment mapping
-                    $bobots = \App\Models\BobotAssesment::where('id_sub_cpmk', $subCpmk->id)->get();
-                    if ($bobots->isEmpty()) continue;
-
-                    $totalWeightedGrade = 0;
-                    $totalWeight = 0;
-
-                    foreach ($bobots as $bobot) {
-                        $gradeRecord = \App\Models\NilaiAssesment::where('nim', $nim)
-                            ->where('id_assesment', $bobot->id_assesment)->first();
-                        if ($gradeRecord) {
-                            $totalWeightedGrade += ($gradeRecord->nilai * $bobot->bobot);
-                            $totalWeight += $bobot->bobot;
-                        }
-                    }
-
-                    if ($totalWeight > 0) {
-                        $totalSubScore += ($totalWeightedGrade / $totalWeight);
-                        $countSub++;
-                    }
-                }
-
-                if ($countSub > 0) {
-                    $cpmkScore = $totalSubScore / $countSub;
-                    $cpmkScoreMap[$cpmk->id] = $cpmkScore;
+                $score = $this->calculateStudentCpmkScore($nim, $cpmk->id, $mkId);
+                if ($score !== null) {
+                    $cpmkScoreMap[$cpmk->id] = $score;
+                    $processedCpmkIds[] = $cpmk->id;
                     $cpmkAchievements[] = [
-                        'kode_mk'    => $matkul->kode_mk,
-                        'nama_mk'    => $matkul->nama_mk,
-                        'kode_cpmk'  => $cpmk->kode_cpmk,
-                        'deskripsi'  => $cpmk->deskripsi,
-                        'nilai'      => round($cpmkScore, 2),
+                        'kode_mk'   => $matkul->kode_mk ?? '-',
+                        'nama_mk'   => $matkul->nama_mk ?? '-',
+                        'kode_cpmk' => $cpmk->kode_cpmk,
+                        'deskripsi' => $cpmk->deskripsi,
+                        'nilai'     => round($score, 2),
                     ];
                 }
             }
         }
 
         // 3. Calculate CPL scores from CPMK scores via cpmk_cpl mapping
-        // CPL_score = sum(bobot_cpmk_cpl * nilai_cpmk) / sum(bobot_cpmk_cpl)
         $cplAchievements = collect();
         $cpls = \App\Models\CPL::where('program_id', $mahasiswa->prodi)->get();
 
         foreach ($cpls as $cpl) {
             $cpmkCplMappings = \App\Models\CPMKCPL::where('id_cpl', $cpl->id)->get();
-            if ($cpmkCplMappings->isEmpty()) continue;
-
             $totalWeightedCpmk = 0;
             $totalCpmkWeight   = 0;
+            $cplScore          = null;
 
-            foreach ($cpmkCplMappings as $mapping) {
-                if (isset($cpmkScoreMap[$mapping->id_cpmk])) {
-                    $totalWeightedCpmk += ($cpmkScoreMap[$mapping->id_cpmk] * $mapping->bobot);
-                    $totalCpmkWeight   += $mapping->bobot;
+            if ($cpmkCplMappings->isNotEmpty()) {
+                foreach ($cpmkCplMappings as $mapping) {
+                    $score = $cpmkScoreMap[$mapping->id_cpmk] ?? null;
+                    if ($score === null) {
+                        $score = $this->calculateStudentCpmkScore($nim, $mapping->id_cpmk);
+                        if ($score !== null) {
+                            $cpmkScoreMap[$mapping->id_cpmk] = $score;
+                        }
+                    }
+
+                    if ($score !== null) {
+                        $w = ($mapping->bobot > 0) ? (float)$mapping->bobot : 1.0;
+                        $totalWeightedCpmk += ($score * $w);
+                        $totalCpmkWeight   += $w;
+                    }
+                }
+
+                if ($totalCpmkWeight > 0) {
+                    $cplScore = $totalWeightedCpmk / $totalCpmkWeight;
                 }
             }
 
-            if ($totalCpmkWeight > 0) {
-                $cplScore = $totalWeightedCpmk / $totalCpmkWeight;
+            // Fallback: check stored Hasil record if dynamic calculation returns null
+            if ($cplScore === null) {
+                $savedHasil = \App\Models\Hasil::where('nim', $nim)->where('id_cpl', $cpl->id)->first();
+                if ($savedHasil && $savedHasil->nilai_cpl !== null) {
+                    $cplScore = (float)$savedHasil->nilai_cpl;
+                }
+            }
+
+            if ($cplScore !== null) {
                 $cplAchievements->push((object)[
-                    'id_cpl'      => $cpl->id,
-                    'kode_cpl'    => $cpl->kode_cpl ?? $cpl->id_pl,
-                    'deskripsi'   => $cpl->deskripsi_cpl,
-                    'nilai_cpl'   => round($cplScore, 2),
-                    'cpls'        => $cpl,
+                    'id_cpl'    => $cpl->id,
+                    'kode_cpl'  => $cpl->kode_cpl ?? $cpl->id_pl,
+                    'deskripsi' => $cpl->deskripsi_cpl,
+                    'nilai_cpl' => round($cplScore, 2),
+                    'cpls'      => $cpl,
                 ]);
             }
         }
@@ -258,21 +263,172 @@ class HasilController extends Controller
             foreach ($mappings as $mapping) {
                 $cplRow = $cplAchievements->firstWhere('id_cpl', $mapping->id_cpl);
                 if ($cplRow) {
-                    $totalWeightedCpl += ($cplRow->nilai_cpl * $mapping->bobot);
-                    $totalCplWeight   += $mapping->bobot;
+                    $w = ($mapping->bobot > 0) ? (float)$mapping->bobot : 1.0;
+                    $totalWeightedCpl += ($cplRow->nilai_cpl * $w);
+                    $totalCplWeight   += $w;
                 }
             }
 
             if ($totalCplWeight > 0) {
                 $plAchievements[] = [
-                    'kode_pl'    => $pl->kode_pl,
-                    'deskripsi'  => $pl->deskripsi_pl,
-                    'nilai'      => round($totalWeightedCpl / $totalCplWeight, 2),
+                    'kode_pl'   => $pl->kode_pl,
+                    'deskripsi' => $pl->deskripsi_pl,
+                    'nilai'     => round($totalWeightedCpl / $totalCplWeight, 2),
                 ];
             }
         }
 
         return view('dosen.hasil.show', compact('mahasiswa', 'cplAchievements', 'cpmkAchievements', 'plAchievements'));
+    }
+
+    /**
+     * Helper: Hitung Nilai CPMK seorang mahasiswa
+     */
+    private function calculateStudentCpmkScore($nim, $idCpmk, $idMatkul = null)
+    {
+        $cpmk = \App\Models\CPMK::find($idCpmk);
+        if (!$cpmk) return null;
+
+        $subCpmks = \App\Models\SubCPMK::where('id_cpmk', $idCpmk)->get();
+
+        if ($subCpmks->isNotEmpty()) {
+            $totalSubScore = 0;
+            $countSubWithScore = 0;
+
+            foreach ($subCpmks as $subCpmk) {
+                $subScore = $this->calculateStudentSubCpmkScore($nim, $subCpmk->id);
+                if ($subScore !== null) {
+                    $totalSubScore += $subScore;
+                    $countSubWithScore++;
+                }
+            }
+
+            if ($countSubWithScore > 0) {
+                return $totalSubScore / $countSubWithScore;
+            }
+        }
+
+        if (!$idMatkul) {
+            $idMatkul = $cpmk->id_cpmk;
+            if (!$idMatkul) {
+                $mkCpmk = \App\Models\MKCPMK::where('id_cpmk', $idCpmk)->first();
+                if ($mkCpmk) {
+                    $idMatkul = $mkCpmk->id_mk;
+                }
+            }
+        }
+
+        if ($idMatkul) {
+            $assesments = \App\Models\Assesment::where('id_matkul', $idMatkul)
+                ->where('is_active', true)
+                ->pluck('id');
+            if ($assesments->isNotEmpty()) {
+                $grades = \App\Models\NilaiAssesment::where('nim', $nim)
+                    ->whereIn('id_assesment', $assesments)
+                    ->whereNotNull('nilai')
+                    ->pluck('nilai');
+                if ($grades->isNotEmpty()) {
+                    return $grades->avg();
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Helper: Hitung Nilai Sub-CPMK seorang mahasiswa
+     */
+    private function calculateStudentSubCpmkScore($nim, $idSubCpmk)
+    {
+        $bobots = \App\Models\BobotAssesment::where('id_sub_cpmk', $idSubCpmk)->get();
+        if ($bobots->isEmpty()) {
+            return null;
+        }
+
+        $totalWeightedGrade = 0;
+        $totalWeight = 0;
+
+        foreach ($bobots as $bobot) {
+            $gradeRecord = \App\Models\NilaiAssesment::where('nim', $nim)
+                ->where('id_assesment', $bobot->id_assesment)
+                ->whereNotNull('nilai')
+                ->first();
+
+            if ($gradeRecord) {
+                $w = ($bobot->bobot > 0) ? (float)$bobot->bobot : 1.0;
+                $totalWeightedGrade += ($gradeRecord->nilai * $w);
+                $totalWeight += $w;
+            }
+        }
+
+        return $totalWeight > 0 ? ($totalWeightedGrade / $totalWeight) : null;
+    }
+
+    /**
+     * Helper: Cari Mata Kuliah presisi untuk CPMK tertentu berdasarkan riwayat nilai / pemetaan
+     */
+    private function getMatkulForCpmk($cpmk, $nim = null)
+    {
+        // 1. Cek SubCPMK -> Assesment yang memiliki nilai dari mahasiswa ini
+        $subCpmks = \App\Models\SubCPMK::where('id_cpmk', $cpmk->id)->get();
+        
+        foreach ($subCpmks as $sub) {
+            if ($nim) {
+                $bobots = \App\Models\BobotAssesment::where('id_sub_cpmk', $sub->id)->get();
+                foreach ($bobots as $b) {
+                    $hasGrade = \App\Models\NilaiAssesment::where('nim', $nim)
+                        ->where('id_assesment', $b->id_assesment)
+                        ->whereNotNull('nilai')
+                        ->exists();
+                    if ($hasGrade) {
+                        $assesment = \App\Models\Assesment::find($b->id_assesment);
+                        if ($assesment && $assesment->id_matkul) {
+                            $matkul = \App\Models\Matkul::find($assesment->id_matkul);
+                            if ($matkul) return $matkul;
+                        }
+                    }
+                }
+            }
+
+            if ($sub->id_matkul) {
+                $matkul = \App\Models\Matkul::find($sub->id_matkul);
+                if ($matkul) return $matkul;
+            }
+        }
+
+        // 2. Cek kolom id_cpmk langsung di tabel cpmk
+        if ($cpmk->id_cpmk) {
+            $matkul = \App\Models\Matkul::find($cpmk->id_cpmk);
+            if ($matkul) return $matkul;
+        }
+
+        // 3. Cek matriks MKCPMK (mk_cpmk)
+        $mkCpmks = \App\Models\MKCPMK::where('id_cpmk', $cpmk->id)->get();
+        if ($mkCpmks->isNotEmpty()) {
+            if ($nim) {
+                foreach ($mkCpmks as $mc) {
+                    $assesmentIds = \App\Models\Assesment::where('id_matkul', $mc->id_mk)->pluck('id');
+                    if ($assesmentIds->isNotEmpty()) {
+                        $hasGrade = \App\Models\NilaiAssesment::where('nim', $nim)
+                            ->whereIn('id_assesment', $assesmentIds)
+                            ->whereNotNull('nilai')
+                            ->exists();
+                        if ($hasGrade) {
+                            $matkul = \App\Models\Matkul::find($mc->id_mk);
+                            if ($matkul) return $matkul;
+                        }
+                    }
+                }
+            }
+            $firstMk = $mkCpmks->first();
+            if ($firstMk && $firstMk->id_mk) {
+                $matkul = \App\Models\Matkul::find($firstMk->id_mk);
+                if ($matkul) return $matkul;
+            }
+        }
+
+        return null;
     }
 
     public function create()

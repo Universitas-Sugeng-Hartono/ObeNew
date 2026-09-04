@@ -13,27 +13,71 @@ class CPMKCPLController extends Controller
 {
     public function index(Request $request)
     {
-        $query = CPMKCPL::query();
-
-        $userRole = session('siakad_user_role');
+        $userRole = (int)session('siakad_user_role');
         $prodiId = session('siakad_user_prodi_id');
 
-        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+        if (in_array($userRole, [4, 7]) && $prodiId) {
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
-            $query->where('program_id', $prodiId);
+            $selectedProdi = $prodiId;
         } else {
             $programs = Prodi::all();
-            if ($request->filled('program_id')) {
-                $query->where('program_id', $request->program_id);
-            }
+            $selectedProdi = $request->get('program_id', $programs->first()->ID_PRODI ?? null);
         }
 
-        if ($request->filled('id_matkul')) {
-            $query->where('id_matkul', $request->id_matkul);
+        if ($request->filled('program_id')) {
+            $selectedProdi = $request->program_id;
         }
-        $data = $query->paginate(20);
-        $data->appends($request->all());
-        return view('prodi.cpmkcpl.index', compact('data', 'programs'));
+
+        $matkuls = Matkul::where('id_prodi', $selectedProdi)->get();
+        $selectedMatkulId = $request->get('id_matkul');
+
+        $cpls = CPL::where('program_id', $selectedProdi)->get();
+
+        $cpmks = collect();
+        if ($selectedMatkulId) {
+            $cpmkIdsFromMatrix = \App\Models\MKCPMK::where('id_mk', $selectedMatkulId)->pluck('id_cpmk');
+            $directCpmkIds = CPMK::where('id_cpmk', $selectedMatkulId)->pluck('id');
+            $allCpmkIds = $cpmkIdsFromMatrix->merge($directCpmkIds)->unique()->toArray();
+
+            $cpmks = CPMK::whereIn('id', $allCpmkIds)->get();
+        } else {
+            $cpmks = CPMK::where('program_id', $selectedProdi)->get();
+        }
+
+        $cpmkIds = $cpmks->pluck('id')->toArray();
+        $rawMappings = CPMKCPL::where('program_id', $selectedProdi)
+            ->whereIn('id_cpmk', $cpmkIds)
+            ->get();
+
+        $matrix = [];
+        $cplTotals = [];
+
+        foreach ($rawMappings as $m) {
+            $matrix[$m->id_cpmk][$m->id_cpl] = (float)$m->bobot;
+            if (!isset($cplTotals[$m->id_cpl])) {
+                $cplTotals[$m->id_cpl] = 0;
+            }
+            $cplTotals[$m->id_cpl] += (float)$m->bobot;
+        }
+
+        $allProdiCpmks = CPMK::where('program_id', $selectedProdi)->get();
+
+        $allRawMappings = CPMKCPL::where('program_id', $selectedProdi)->get();
+        $prodiMatrix = [];
+        foreach ($allRawMappings as $m) {
+            $prodiMatrix[$m->id_cpmk][$m->id_cpl] = (float)$m->bobot;
+        }
+
+        $query = CPMKCPL::where('program_id', $selectedProdi);
+        if ($selectedMatkulId) {
+            $query->whereIn('id_cpmk', $cpmkIds);
+        }
+        $data = $query->paginate(20)->appends($request->all());
+
+        return view('prodi.cpmkcpl.index', compact(
+            'data', 'programs', 'selectedProdi', 'matkuls', 'selectedMatkulId', 
+            'cpls', 'cpmks', 'matrix', 'cplTotals', 'allProdiCpmks', 'prodiMatrix'
+        ));
     }
 
     public function create(Request $request)
@@ -70,38 +114,56 @@ class CPMKCPLController extends Controller
 
     public function getMatkulByProdi($program_id)
     {
-        $matkul = CPMK::with('matkuls')
-            ->where('program_id', $program_id)
-            ->select('id_cpmk')
-            ->distinct()
-            ->get();
+        $matkul = Matkul::where('id_prodi', $program_id)->get();
         return response()->json($matkul);
     }
 
     public function getCpmkByProgramAndMatkul($program_id, $id_cpmk)
     {
-        $cpmks = CPMK::where('program_id', $program_id)
-            ->where('id_cpmk', $id_cpmk)
+        $mkCpmks = \App\Models\MKCPMK::with('cpmks')
+            ->where('id_mk', $id_cpmk)
             ->get();
 
-        return response()->json($cpmks);
+        $cpmks = collect();
+        foreach ($mkCpmks as $m) {
+            if ($m->cpmks) {
+                $cpmks->push($m->cpmks);
+            }
+        }
+
+        if ($cpmks->isEmpty()) {
+            $cpmks = CPMK::where('program_id', $program_id)->get();
+        }
+
+        return response()->json($cpmks->values());
     }
 
     public function getByMatkul($matkul_id)
     {
-        $data = CPMKCPL::with(['cpmks.matkuls', 'cpls'])
-            ->whereHas('cpmks', function ($query) use ($matkul_id) {
-                $query->where('id_cpmk', $matkul_id);
-            })->get();
+        $cpmkIds = \App\Models\MKCPMK::where('id_mk', $matkul_id)->pluck('id_cpmk');
+        $directCpmkIds = CPMK::where('id_cpmk', $matkul_id)->pluck('id');
+        $allCpmkIds = $cpmkIds->merge($directCpmkIds)->unique()->toArray();
+
+        $data = CPMKCPL::with(['cpmks', 'cpls'])
+            ->whereIn('id_cpmk', $allCpmkIds)
+            ->get();
+
         return response()->json($data);
     }
 
     public function store(Request $request)
     {
-        $userRole = session('siakad_user_role');
+        $userRole = (int)session('siakad_user_role');
         $prodiId = session('siakad_user_prodi_id');
 
-        if (in_array((int)$userRole, [4, 7]) && $prodiId && $request->program_id != $prodiId) {
+        if ($userRole === 5) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'Bobot CPL CPMK hanya dapat diinput oleh Kaprodi.'], 403);
+            }
+            abort(403, 'Bobot CPL CPMK hanya dapat diinput oleh Kaprodi.');
+        }
+
+        if (in_array($userRole, [4, 7]) && $prodiId && $request->program_id != $prodiId) {
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json(['success' => false, 'message' => 'Anda hanya dapat menambahkan data untuk prodi Anda sendiri.'], 403);
             }
@@ -120,11 +182,18 @@ class CPMKCPLController extends Controller
 
             \DB::beginTransaction();
             try {
-                // Delete existing cpmkcpl and Statistik for CPMKs of this course
-                $cpmkIds = CPMK::where('id_cpmk', $idMatkul)->pluck('id');
-                
-                CPMKCPL::whereIn('id_cpmk', $cpmkIds)->delete();
-                Statistik::whereIn('id_cpmk', $cpmkIds)->delete();
+                $cpmkIds = \App\Models\MKCPMK::where('id_mk', $idMatkul)->pluck('id_cpmk');
+                $directCpmkIds = CPMK::where('id_cpmk', $idMatkul)->pluck('id');
+                $allCpmkIds = $cpmkIds->merge($directCpmkIds)->unique()->toArray();
+
+                if (!empty($allCpmkIds)) {
+                    CPMKCPL::whereIn('id_cpmk', $allCpmkIds)->delete();
+                    Statistik::whereIn('id_cpmk', $allCpmkIds)->delete();
+                } else if (!empty($request->matrix)) {
+                    $keys = array_keys($request->matrix);
+                    CPMKCPL::whereIn('id_cpmk', $keys)->delete();
+                    Statistik::whereIn('id_cpmk', $keys)->delete();
+                }
 
                 // Save new mappings from matrix
                 foreach ($request->matrix as $cpmkId => $cpls) {
@@ -220,17 +289,21 @@ class CPMKCPLController extends Controller
 
     public function edit($id)
     {
-        $userRole = session('siakad_user_role');
+        $userRole = (int)session('siakad_user_role');
         $prodiId = session('siakad_user_prodi_id');
+
+        if ($userRole === 5) {
+            abort(403, 'Bobot CPL CPMK hanya dapat diubah oleh Kaprodi.');
+        }
 
         $cpmkcpl = CPMKCPL::findOrFail($id);
 
-        if (in_array((int)$userRole, [4, 7]) && $prodiId && $cpmkcpl->program_id != $prodiId) {
+        if (in_array($userRole, [4, 7]) && $prodiId && $cpmkcpl->program_id != $prodiId) {
             abort(403, 'Anda tidak memiliki hak akses untuk mengedit data prodi ini.');
         }
 
         $cpmks = CPMK::with('matkuls')->get();
-        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+        if (in_array($userRole, [4, 7]) && $prodiId) {
             $cpl = CPL::where('program_id', $prodiId)->get();
         } else {
             $cpl = CPL::all();
@@ -240,12 +313,16 @@ class CPMKCPLController extends Controller
 
     public function update(Request $request, $id)
     {
-        $userRole = session('siakad_user_role');
+        $userRole = (int)session('siakad_user_role');
         $prodiId = session('siakad_user_prodi_id');
+
+        if ($userRole === 5) {
+            abort(403, 'Bobot CPL CPMK hanya dapat diubah oleh Kaprodi.');
+        }
 
         $cpmk = CPMKCPL::findOrFail($id);
 
-        if (in_array((int)$userRole, [4, 7]) && $prodiId && ($cpmk->program_id != $prodiId || ($request->filled('program_id') && $request->program_id != $prodiId))) {
+        if (in_array($userRole, [4, 7]) && $prodiId && ($cpmk->program_id != $prodiId || ($request->filled('program_id') && $request->program_id != $prodiId))) {
             abort(403, 'Anda tidak memiliki hak akses untuk memperbarui data prodi ini.');
         }
 
@@ -255,12 +332,19 @@ class CPMKCPLController extends Controller
 
     public function destroy($id)
     {
-        $userRole = session('siakad_user_role');
+        $userRole = (int)session('siakad_user_role');
         $prodiId = session('siakad_user_prodi_id');
+
+        if ($userRole === 5) {
+            if (request()->ajax() || request()->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'Bobot CPL CPMK hanya dapat dihapus oleh Kaprodi.'], 403);
+            }
+            abort(403, 'Bobot CPL CPMK hanya dapat dihapus oleh Kaprodi.');
+        }
 
         $cpmk = CPMKCPL::findOrFail($id);
 
-        if (in_array((int)$userRole, [4, 7]) && $prodiId && $cpmk->program_id != $prodiId) {
+        if (in_array($userRole, [4, 7]) && $prodiId && $cpmk->program_id != $prodiId) {
             if (request()->ajax() || request()->wantsJson()) {
                 return response()->json(['success' => false, 'message' => 'Anda tidak memiliki hak akses untuk menghapus data prodi ini.'], 403);
             }

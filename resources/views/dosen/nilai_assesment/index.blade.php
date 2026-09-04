@@ -646,6 +646,23 @@ function calculateStudentCpmkRealtime(row) {
                 }
             });
         }
+        if (countSubCpmkWithScore === 0) {
+            let totalRowVal = 0, countRowVal = 0;
+            row.find('input.nilai-input').each(function() {
+                if ($(this).attr('data-active') == '1') {
+                    const rawVal = $(this).val();
+                    const val = parseFloat(rawVal);
+                    if (!isNaN(val) && rawVal !== '') {
+                        totalRowVal += val;
+                        countRowVal++;
+                    }
+                }
+            });
+            if (countRowVal > 0) {
+                totalSubCpmkScore = (totalRowVal / countRowVal);
+                countSubCpmkWithScore = 1;
+            }
+        }
         const finalCpmkScore = countSubCpmkWithScore > 0 ? (totalSubCpmkScore / countSubCpmkWithScore) : null;
         cpmkResults.push({
             kode_cpmk: cpmk.kode_cpmk,

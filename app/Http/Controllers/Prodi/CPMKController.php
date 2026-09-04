@@ -20,62 +20,28 @@ class CPMKController extends Controller
 
         $query = CPMK::with('matkuls');
         
-        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+        if ($prodiId) {
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
-        } else {
-            $programs = Prodi::all();
-        }
-
-        if ($userRole == 5) {
-            $taughtMatkuls = [];
-            if ($token) {
-                try {
-                    $tahunAjaranSetting = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-                    $semesterSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
-                    $response = Http::withToken($token)
-                        ->acceptJson()
-                        ->get('http://127.0.0.1:8081/api/lecturer-courses', [
-                            'tahun_ajaran' => $tahunAjaranSetting,
-                            'semester' => $semesterSetting
-                        ]);
-
-                    if ($response->successful()) {
-                        $siakadCourses = $response->json('data') ?? [];
-                        \App\Models\Matkul::syncTaughtCourses($siakadCourses);
-                        $taughtMatkuls = array_column($siakadCourses, 'code');
-                    }
-                } catch (\Exception $e) {
-                    \Log::error('Gagal mengambil mata kuliah dosen dari SIAKAD: ' . $e->getMessage());
-                }
-            }
-
-            if (empty($taughtMatkuls) && $dosenNip) {
-                $normalizedNip = ltrim($dosenNip, '0');
-                $dosen = Dosen::whereRaw("TRIM(LEADING '0' FROM nip) = ?", [$normalizedNip])->first();
-                if ($dosen) {
-                    $taughtMatkuls = DosenMatkul::where('nip', $dosen->nip)->pluck('kode_mk')->toArray();
-                }
-            }
-
+            $query->where('program_id', $prodiId);
+        } elseif ($userRole == 5) {
+            $taughtMatkuls = $this->getTaughtMatkulCodes();
             $prodiIds = [];
             if (!empty($taughtMatkuls)) {
                 $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
             }
             $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
-
-            $query->whereHas('matkuls', function ($q) use ($taughtMatkuls) {
-                $q->whereIn('kode_mk', $taughtMatkuls);
-            });
+            if ($request->filled('program_id')) {
+                $query->where('program_id', $request->program_id);
+            } elseif (!empty($prodiIds)) {
+                $query->whereIn('program_id', $prodiIds);
+            }
+        } else {
+            $programs = Prodi::all();
+            if ($request->filled('program_id')) {
+                $query->where('program_id', $request->program_id);
+            }
         }
 
-        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
-            $query->where('program_id', $prodiId);
-        } elseif ($request->filled('program_id')) {
-            $query->where('program_id', $request->program_id);
-        }
-        if ($request->filled('id_matkul')) {
-            $query->where('id_cpmk', $request->id_matkul);
-        }
         $data = $query->paginate(20);
         $data->appends($request->all());
         return view('prodi.cpmk.index', compact('data', 'programs'));
@@ -86,17 +52,23 @@ class CPMKController extends Controller
         $userRole = session('siakad_user_role');
         $prodiId = session('siakad_user_prodi_id');
 
-        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+        if ($prodiId) {
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
+        } elseif ($userRole == 5) {
+            $taughtMatkuls = $this->getTaughtMatkulCodes();
+            $prodiIds = [];
+            if (!empty($taughtMatkuls)) {
+                $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
+            }
+            $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
+            if ($programs->isEmpty()) {
+                $programs = Prodi::all();
+            }
         } else {
             $programs = Prodi::all();
         }
 
-        $selectedMatkul = null;
-        if ($request->filled('id_matkul')) {
-            $selectedMatkul = Matkul::find($request->id_matkul);
-        }
-        return view('prodi.cpmk.create', compact('programs', 'selectedMatkul'));
+        return view('prodi.cpmk.create', compact('programs'));
     }
 
     public function getMatkulByProdi($id)
@@ -108,41 +80,10 @@ class CPMKController extends Controller
         $dosenNip = session('siakad_user_nidn');
         
         if ($userRole == 5) {
-            $taughtMK = [];
-            if ($token) {
-                try {
-                    $tahunAjaranSetting = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-                    $semesterSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
-                    $response = \Illuminate\Support\Facades\Http::withToken($token)
-                        ->acceptJson()
-                        ->get('http://127.0.0.1:8081/api/lecturer-courses', [
-                            'tahun_ajaran' => $tahunAjaranSetting,
-                            'semester' => $semesterSetting
-                        ]);
-
-                    if ($response->successful()) {
-                        $siakadCourses = $response->json('data') ?? [];
-                        \App\Models\Matkul::syncTaughtCourses($siakadCourses);
-                        $taughtMK = array_column($siakadCourses, 'code');
-                    }
-                } catch (\Exception $e) {
-                    \Log::error('Gagal mengambil mata kuliah dosen dari SIAKAD: ' . $e->getMessage());
-                }
-            }
-
-            if (empty($taughtMK) && $dosenNip) {
-                $normalizedNip = ltrim($dosenNip, '0');
-                $dosen = \App\Models\Dosen::whereRaw("TRIM(LEADING '0' FROM nip) = ?", [$normalizedNip])->first();
-                if ($dosen) {
-                    $taughtMK = \App\Models\DosenMatkul::where('nip', $dosen->nip)->pluck('kode_mk')->toArray();
-                }
-            }
-
+            $taughtMK = $this->getTaughtMatkulCodes();
             if (!empty($taughtMK)) {
                 $query->whereIn('kode_mk', $taughtMK);
             }
-            // Jika taughtMK kosong (API offline & tidak ada DosenMatkul),
-            // tampilkan semua mata kuliah untuk prodi ini agar form tetap bisa digunakan
         }
         
         $matkul = $query->get();
@@ -151,21 +92,61 @@ class CPMKController extends Controller
 
     public function getCPMKByMatkul($id)
     {
-        $cpmks = CPMK::where('id_cpmk', $id)->get();
-        return response()->json($cpmks);
+        $matkul = Matkul::find($id);
+        $result = [];
+
+        if ($matkul) {
+            $mkCpmks = \App\Models\MKCPMK::with('cpmks')
+                ->where('id_mk', $id)
+                ->get();
+
+            foreach ($mkCpmks as $item) {
+                if ($item->cpmks) {
+                    $result[] = [
+                        'id' => $item->cpmks->id,
+                        'kode_cpmk' => $item->cpmks->kode_cpmk,
+                        'deskripsi' => $item->cpmks->deskripsi,
+                        'bobot' => (float)$item->bobot,
+                    ];
+                }
+            }
+
+            $directCpmks = CPMK::where('id_cpmk', $id)->get();
+            foreach ($directCpmks as $item) {
+                $alreadyAdded = collect($result)->contains('kode_cpmk', $item->kode_cpmk);
+                if (!$alreadyAdded) {
+                    $result[] = [
+                        'id' => $item->id,
+                        'kode_cpmk' => $item->kode_cpmk,
+                        'deskripsi' => $item->deskripsi,
+                        'bobot' => null,
+                    ];
+                }
+            }
+
+            if (empty($result)) {
+                $prodiCpmks = CPMK::where('program_id', $matkul->id_prodi)->get();
+                foreach ($prodiCpmks as $item) {
+                    $result[] = [
+                        'id' => $item->id,
+                        'kode_cpmk' => $item->kode_cpmk,
+                        'deskripsi' => $item->deskripsi,
+                        'bobot' => null,
+                    ];
+                }
+            }
+        }
+
+        return response()->json($result);
     }
 
     public function downloadTemplate()
     {
+        $columns = ['Kode CPMK', 'Deskripsi'];
         $headers = [
-            'Content-type'        => 'text/csv',
-            'Content-Disposition' => 'attachment; filename=template_cpmk.csv',
-            'Pragma'              => 'no-cache',
-            'Cache-Control'       => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires'             => '0'
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="template_cpmk.csv"',
         ];
-
-        $columns = ['Kode CPMK', 'Deskripsi CPMK'];
 
         $callback = function() use($columns) {
             $file = fopen('php://output', 'w');
@@ -182,20 +163,26 @@ class CPMKController extends Controller
         $userRole = session('siakad_user_role');
         $prodiId = session('siakad_user_prodi_id');
 
-        if (in_array((int)$userRole, [4, 7]) && $prodiId && $request->program_id != $prodiId) {
+        if (!$prodiId && $userRole == 5) {
+            $taughtMatkuls = $this->getTaughtMatkulCodes();
+            if (!empty($taughtMatkuls)) {
+                $prodiId = Matkul::whereIn('kode_mk', $taughtMatkuls)->value('id_prodi');
+            }
+        }
+
+        if ($prodiId && $request->program_id != $prodiId) {
             abort(403, 'Anda hanya dapat menambahkan data untuk prodi Anda sendiri.');
         }
 
         if ($request->has('bulk') && is_array($request->bulk)) {
             $request->validate([
-                'id_cpmk' => 'required',
                 'program_id' => 'required',
                 'bulk' => 'required|array',
             ]);
 
             foreach ($request->bulk as $row) {
                 CPMK::create([
-                    'id_cpmk' => $request->id_cpmk,
+                    'id_cpmk' => $request->id_cpmk ?? null,
                     'program_id' => $request->program_id,
                     'kode_cpmk' => $row['kode_cpmk'],
                     'deskripsi' => $row['deskripsi'],
@@ -206,17 +193,19 @@ class CPMKController extends Controller
         }
 
         $request->validate([
-            'id_cpmk' => 'required',
+            'id_cpmk' => 'nullable',
             'kode_cpmk' => 'required|string|max:50',
             'deskripsi' => 'required|string',
             'program_id' => 'required'
         ]);
 
-        if ($userRole == 5) {
-            $matkul = Matkul::findOrFail($request->id_cpmk);
-            $taughtMatkuls = $this->getTaughtMatkulCodes();
-            if (!in_array($matkul->kode_mk, $taughtMatkuls)) {
-                abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
+        if ($userRole == 5 && $request->filled('id_cpmk')) {
+            $matkul = Matkul::find($request->id_cpmk);
+            if ($matkul) {
+                $taughtMatkuls = $this->getTaughtMatkulCodes();
+                if (!in_array($matkul->kode_mk, $taughtMatkuls)) {
+                    abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
+                }
             }
         }
 
@@ -234,44 +223,57 @@ class CPMKController extends Controller
         $userRole = session('siakad_user_role');
         $prodiId = session('siakad_user_prodi_id');
 
-        if (in_array((int)$userRole, [4, 7]) && $prodiId && $cpmk->program_id != $prodiId) {
-            abort(403, 'Anda tidak memiliki hak akses untuk mengedit data prodi ini.');
-        }
-
-        if ($userRole == 5) {
-            $matkul = Matkul::findOrFail($cpmk->id_cpmk);
+        if (!$prodiId && $userRole == 5) {
             $taughtMatkuls = $this->getTaughtMatkulCodes();
-            if (!in_array($matkul->kode_mk, $taughtMatkuls)) {
-                abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
+            if (!empty($taughtMatkuls)) {
+                $prodiId = Matkul::whereIn('kode_mk', $taughtMatkuls)->value('id_prodi');
             }
         }
 
+        if ($prodiId && $cpmk->program_id != $prodiId) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengedit data prodi ini.');
+        }
+
+        if ($userRole == 5 && $cpmk->id_cpmk) {
+            $matkul = Matkul::find($cpmk->id_cpmk);
+            if ($matkul) {
+                $taughtMatkuls = $this->getTaughtMatkulCodes();
+                if (!in_array($matkul->kode_mk, $taughtMatkuls)) {
+                    abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
+                }
+            }
+        }
+
+        if ($prodiId) {
+            $programs = Prodi::where('ID_PRODI', $prodiId)->get();
+        } else {
+            $programs = Prodi::all();
+        }
         $matkul = Matkul::all();
-        return view('prodi.cpmk.edit', compact('matkul', 'cpmk'));
+        return view('prodi.cpmk.edit', compact('matkul', 'cpmk', 'programs'));
     }
 
     public function update(Request $request, $id)
     {
         $request->validate([
-            'id_cpmk' => 'required',
+            'id_cpmk' => 'nullable',
             'kode_cpmk' => 'required|string|max:50',
             'deskripsi' => 'required|string',
         ]);
-        $cpmk = CPMK::findOrFail($id);
 
+        $cpmk = CPMK::findOrFail($id);
         $userRole = session('siakad_user_role');
         $prodiId = session('siakad_user_prodi_id');
 
-        if (in_array((int)$userRole, [4, 7]) && $prodiId && ($cpmk->program_id != $prodiId || ($request->filled('program_id') && $request->program_id != $prodiId))) {
-            abort(403, 'Anda tidak memiliki hak akses untuk memperbarui data prodi ini.');
+        if (!$prodiId && $userRole == 5) {
+            $taughtMatkuls = $this->getTaughtMatkulCodes();
+            if (!empty($taughtMatkuls)) {
+                $prodiId = Matkul::whereIn('kode_mk', $taughtMatkuls)->value('id_prodi');
+            }
         }
 
-        if ($userRole == 5) {
-            $matkul = Matkul::findOrFail($cpmk->id_cpmk);
-            $taughtMatkuls = $this->getTaughtMatkulCodes();
-            if (!in_array($matkul->kode_mk, $taughtMatkuls)) {
-                abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
-            }
+        if ($prodiId && $cpmk->program_id != $prodiId) {
+            abort(403, 'Anda tidak memiliki hak akses untuk memperbarui data prodi ini.');
         }
 
         $cpmk->update($request->all());
@@ -285,15 +287,24 @@ class CPMKController extends Controller
         $userRole = session('siakad_user_role');
         $prodiId = session('siakad_user_prodi_id');
 
-        if (in_array((int)$userRole, [4, 7]) && $prodiId && $cpmk->program_id != $prodiId) {
+        if (!$prodiId && $userRole == 5) {
+            $taughtMatkuls = $this->getTaughtMatkulCodes();
+            if (!empty($taughtMatkuls)) {
+                $prodiId = Matkul::whereIn('kode_mk', $taughtMatkuls)->value('id_prodi');
+            }
+        }
+
+        if ($prodiId && $cpmk->program_id != $prodiId) {
             abort(403, 'Anda tidak memiliki hak akses untuk menghapus data prodi ini.');
         }
 
-        if ($userRole == 5) {
-            $matkul = Matkul::findOrFail($cpmk->id_cpmk);
-            $taughtMatkuls = $this->getTaughtMatkulCodes();
-            if (!in_array($matkul->kode_mk, $taughtMatkuls)) {
-                abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
+        if ($userRole == 5 && $cpmk->id_cpmk) {
+            $matkul = Matkul::find($cpmk->id_cpmk);
+            if ($matkul) {
+                $taughtMatkuls = $this->getTaughtMatkulCodes();
+                if (!in_array($matkul->kode_mk, $taughtMatkuls)) {
+                    abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
+                }
             }
         }
 
@@ -306,10 +317,22 @@ class CPMKController extends Controller
 
     public function getCPMKByProdiAndMatkul($program_id, $id_matkul)
     {
-        $cpmk = CPMK::where('program_id', $program_id)
-            ->where('id_cpmk', $id_matkul)
+        $mkCpmks = \App\Models\MKCPMK::with('cpmks')
+            ->where('id_mk', $id_matkul)
             ->get();
-        return response()->json($cpmk);
+
+        $cpmk = collect();
+        foreach ($mkCpmks as $m) {
+            if ($m->cpmks) {
+                $cpmk->push($m->cpmks);
+            }
+        }
+
+        if ($cpmk->isEmpty()) {
+            $cpmk = CPMK::where('program_id', $program_id)->get();
+        }
+
+        return response()->json($cpmk->values());
     }
 
     private function getTaughtMatkulCodes()
@@ -331,19 +354,19 @@ class CPMKController extends Controller
 
                 if ($response->successful()) {
                     $siakadCourses = $response->json('data') ?? [];
-                    \App\Models\Matkul::syncTaughtCourses($siakadCourses);
+                    Matkul::syncTaughtCourses($siakadCourses);
                     $taughtMatkuls = array_column($siakadCourses, 'code');
                 }
             } catch (\Exception $e) {
-                \Log::error('Gagal mengambil mata kuliah dosen: ' . $e->getMessage());
+                \Log::error('Gagal mengambil mata kuliah dosen dari SIAKAD: ' . $e->getMessage());
             }
         }
 
         if (empty($taughtMatkuls) && $dosenNip) {
             $normalizedNip = ltrim($dosenNip, '0');
-            $dosen = \App\Models\Dosen::whereRaw("TRIM(LEADING '0' FROM nip) = ?", [$normalizedNip])->first();
+            $dosen = Dosen::whereRaw("TRIM(LEADING '0' FROM nip) = ?", [$normalizedNip])->first();
             if ($dosen) {
-                $taughtMatkuls = \App\Models\DosenMatkul::where('nip', $dosen->nip)->pluck('kode_mk')->toArray();
+                $taughtMatkuls = DosenMatkul::where('nip', $dosen->nip)->pluck('kode_mk')->toArray();
             }
         }
         

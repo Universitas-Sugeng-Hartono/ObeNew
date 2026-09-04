@@ -3,79 +3,257 @@
 <div class="page-breadcrumb">
     <div class="row">
         <div class="col-12">
-            <div class="d-flex align-items-center">
-                <h4 class="page-title">Daftar MK CPMK</h4>
+            <div class="d-flex align-items-center justify-content-between">
+                <h4 class="page-title text-dark font-weight-bold">Matriks Pemetaan Mata Kuliah ke CPMK</h4>
             </div>
         </div>
     </div>
 </div>
 
 <div class="container-fluid">
-    <div class="row">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-body">
-                    <h4 class="card-title">Data MK CPMK</h4>
-                    <div class="d-flex justify-content-between mb-3">
-                        <a href="{{ route('mkcpmk.create') }}" class="btn btn-rounded btn-primary">Tambah</a>
-                        <form method="GET" action="{{ route('mkcpmk.index') }}">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <select name="program_id" class="form-control btn-sm">
-                                        <option value="">- Pilih Prodi -</option>
-                                        <option value="24" {{ request('program_id') == '24' ? 'selected' : '' }}>
-                                            BISNIS DIGITAL</option>
-                                        <option value="25" {{ request('program_id') == '25' ? 'selected' : '' }}>
-                                            GIZI</option>
-                                        <option value="26" {{ request('program_id') == '26' ? 'selected' : '' }}>
-                                            INFORMATIKA</option>
-                                        <option value="31" {{ request('program_id') == '31' ? 'selected' : '' }}>
-                                            MANAJEMEN BISNIS INTERNASIONAL</option>
-                                        <option value="32" {{ request('program_id') == '32' ? 'selected' : '' }}>
-                                            HUKUM BISNIS</option>
-                                        <option value="33" {{ request('program_id') == '33' ? 'selected' : '' }}>
-                                            TEKNOLOGI PANGAN</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-2">
-                                    <button class="btn btn-rounded btn-primary btn-sm" type="submit">Search</button>
-                                </div>
-                            </div>
-                        </form>
+    <div class="card shadow-sm border-0" style="border-radius: 12px;">
+        <div class="card-body">
+            {{-- Header Toolbar & Filter --}}
+            <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom" style="gap: 10px;">
+                <div class="d-flex align-items-center" style="gap: 8px;">
+                    <button type="button" class="btn btn-primary btn-rounded px-3 py-2 font-weight-bold shadow-sm" style="font-size: 13px;" data-toggle="modal" data-target="#modalTambahCPMK">
+                        <i class="fas fa-plus mr-1"></i> Tambah Master CPMK
+                    </button>
+                    <button type="button" class="btn btn-success btn-rounded px-3 py-2 font-weight-bold shadow-sm" style="font-size: 13px;" onclick="toggleEditMode()">
+                        <i class="fas fa-edit mr-1"></i> Mode Edit Matriks Bobot
+                    </button>
+                </div>
+                <form method="GET" action="{{ route('mkcpmk.index') }}" class="form-inline">
+                    <div class="input-group">
+                        @if(isset($programs) && count($programs) == 1)
+                            <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+                        @endif
+                        <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 220px;" {{ isset($programs) && count($programs) == 1 ? 'disabled' : '' }}>
+                            @if(!isset($programs) || count($programs) > 1)
+                                <option value="">- Pilih Prodi -</option>
+                            @endif
+                            @if(isset($programs))
+                                @foreach($programs as $prog)
+                                    <option value="{{ $prog->ID_PRODI }}" {{ (request('program_id') == $prog->ID_PRODI || $selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
+                                        {{ $prog->NAMA_PRODI }}
+                                    </option>
+                                @endforeach
+                            @endif
+                        </select>
+                        <div class="input-group-append">
+                            <button class="btn btn-primary btn-sm btn-rounded font-weight-bold px-3" type="submit">
+                                <i class="fas fa-search mr-1"></i> Filter
+                            </button>
+                        </div>
                     </div>
-                    <div class="table-responsive">
-                        <table class="table table-bordered">
-                            <tr>
-                                <th>ID</th>
-                                <th>ID CPMK</th>
-                                <th>ID MK</th>
-                                <th>Bobot</th>
-                                <th>Aksi</th>
-                            </tr>
-                            @foreach ($data as $item)
-                            <tr>
-                                <td>{{ $item->id }}</td>
-                                <td>{{ $item->cpmks->deskripsi ?? 'CPMK tidak ditemukan' }}</td>
-                                <td>{{ $item->matkuls->kode_mk ?? 'MK tidak ditemukan' }} - {{$item->matkuls->nama_mk}}
-                                </td>
-                                <td>{{ $item->bobot }}</td>
-                                <td>
-                                    <a href="{{ route('mkcpmk.edit', $item->id) }}"
-                                        class="btn btn-rounded btn-warning btn-sm">Edit</a>
-                                    <form action="{{ route('mkcpmk.destroy', $item->id) }}" method="POST"
-                                        style="display:inline;">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="btn btn-rounded btn-danger btn-sm"
-                                            onclick="return confirm('Hapus data ini?')">Hapus</button>
-                                    </form>
-                                </td>
-                            </tr>
-                            @endforeach
+                </form>
+            </div>
+
+            @if(session('success'))
+                <div class="alert alert-success alert-dismissible fade show font-weight-bold" role="alert">
+                    <i class="fas fa-check-circle mr-1"></i> {{ session('success') }}
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            @endif
+            @if(session('error'))
+                <div class="alert alert-danger alert-dismissible fade show font-weight-bold" role="alert">
+                    <i class="fas fa-exclamation-circle mr-1"></i> {{ session('error') }}
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            @endif
+
+            @if($matkuls->isEmpty())
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-table fa-3x mb-3 text-secondary"></i>
+                    <p class="font-weight-bold mb-0">Belum ada data Mata Kuliah / CPMK yang dikonfigurasi pada program studi ini.</p>
+                </div>
+            @else
+                {{-- TABEL MATRIKS PEMETAAN MATKUL VS CPMK (GAYA EXCEL) --}}
+                <form method="POST" action="{{ route('mkcpmk.store_matrix') }}" id="formMatrix">
+                    @csrf
+                    <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+
+                    <div class="table-responsive" style="border: 1px solid #dee2e6; border-radius: 8px; overflow-x: auto; max-height: 70vh;">
+                        <table class="table table-bordered text-center align-middle mb-0" style="font-size: 13px;">
+                            <thead style="position: sticky; top: 0; z-index: 10;">
+                                {{-- Baris 1 Header Matriks --}}
+                                <tr class="bg-warning text-dark font-weight-bold" style="background-color: #ffc107 !important; color: #212529 !important;">
+                                    <th rowspan="2" style="width: 45px; vertical-align: middle;" class="bg-warning">No</th>
+                                    <th rowspan="2" style="width: 110px; vertical-align: middle;" class="bg-warning">Kode MK</th>
+                                    <th rowspan="2" style="min-width: 260px; vertical-align: middle;" class="text-left bg-warning">Nama Mata Kuliah</th>
+                                    <th rowspan="2" style="width: 55px; vertical-align: middle;" class="bg-warning">SKS</th>
+                                    <th colspan="{{ max(1, $cpmks->count()) }}" class="text-center py-2 bg-warning" style="font-size: 14px; border-left: 2px solid #333;">
+                                        <i class="fas fa-list-ol mr-1"></i> CPMK (Capaian Pembelajaran Mata Kuliah)
+                                    </th>
+                                </tr>
+                                {{-- Baris 2 Header Kolom Masing-Masing CPMK --}}
+                                <tr class="bg-light text-dark font-weight-bold border-bottom">
+                                    @forelse($cpmks as $cpmk)
+                                        <th class="text-center py-2 bg-light text-dark" style="min-width: 90px;" title="{{ $cpmk->deskripsi }}">
+                                            <span class="d-block font-weight-bold">{{ $cpmk->kode_cpmk }}</span>
+                                        </th>
+                                    @empty
+                                        <th class="text-center py-2 text-muted">Belum Ada CPMK</th>
+                                    @endforelse
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($matkuls as $index => $mk)
+                                    <tr>
+                                        <td class="text-center align-middle font-weight-bold text-dark bg-light">{{ $index + 1 }}</td>
+                                        <td class="text-center align-middle font-weight-bold text-dark">
+                                            {{ $mk->kode_mk }}
+                                        </td>
+                                        <td class="text-left align-middle font-weight-medium text-dark">
+                                            {{ $mk->nama_mk }}
+                                        </td>
+                                        <td class="text-center align-middle font-weight-bold text-dark">
+                                            {{ $mk->sks }}
+                                        </td>
+
+                                        {{-- Kolom Nilai Bobot per CPMK --}}
+                                        @forelse($cpmks as $cpmk)
+                                            @php
+                                                $bobot = $matrix[$mk->id][$cpmk->id] ?? null;
+                                                $formattedBobot = $bobot !== null ? number_format($bobot, 2, ',', '') : '';
+                                                if (rtrim(rtrim($formattedBobot, '0'), ',') !== '') {
+                                                    $formattedBobot = rtrim(rtrim($formattedBobot, '0'), ',');
+                                                }
+                                            @endphp
+                                            <td class="text-center align-middle font-weight-bold {{ $bobot !== null ? 'text-primary' : '' }}" style="{{ $bobot !== null ? 'background-color: #e6f2ff; font-size: 13.5px;' : '' }}">
+                                                <span class="view-mode">{{ $formattedBobot !== '' ? $formattedBobot : '-' }}</span>
+                                                <input type="text" 
+                                                       name="matrix[{{ $mk->id }}][{{ $cpmk->id }}]" 
+                                                       value="{{ $formattedBobot }}" 
+                                                       data-cpmk-id="{{ $cpmk->id }}"
+                                                       class="form-control form-control-sm text-center edit-mode-input font-weight-bold border-primary d-none" 
+                                                       style="min-width: 65px; height: 28px; padding: 2px 4px; margin: auto;"
+                                                       placeholder="0.0">
+                                            </td>
+                                        @empty
+                                            <td class="text-center text-muted align-middle">-</td>
+                                        @endforelse
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                            <tfoot style="position: sticky; bottom: 0; z-index: 10; background-color: #f8f9fa !important; border-top: 2px solid #333; box-shadow: 0 -2px 6px rgba(0,0,0,0.08);">
+                                <tr>
+                                    <td colspan="4" class="text-right py-2 pr-3 text-dark font-weight-bold" style="background-color: #f8f9fa !important;">TOTAL BOBOT:</td>
+                                    @foreach($cpmks as $cpmk)
+                                        @php
+                                            $tot = $cpmkTotals[$cpmk->id] ?? 0;
+                                            $formattedTot = $tot > 0 ? number_format($tot, 2, ',', '') : '0';
+                                            if ($tot > 0 && rtrim(rtrim($formattedTot, '0'), ',') !== '') {
+                                                $formattedTot = rtrim(rtrim($formattedTot, '0'), ',');
+                                            }
+                                        @endphp
+                                        <td class="text-center py-2 text-primary font-weight-bold total-cpmk-cell" data-cpmk-id="{{ $cpmk->id }}" style="background-color: #f8f9fa !important; min-width: 90px;">
+                                            <span class="total-cpmk-val">{{ $formattedTot }}</span>
+                                        </td>
+                                    @endforeach
+                                </tr>
+                            </tfoot>
                         </table>
                     </div>
-                </div>
-            </div>
+
+                    <div class="mt-3 text-right edit-action-bar d-none">
+                        <button type="button" class="btn btn-secondary btn-rounded px-4 font-weight-bold mr-2" onclick="toggleEditMode()">Batal</button>
+                        <button type="submit" class="btn btn-success btn-rounded px-4 font-weight-bold shadow-sm">
+                            <i class="fas fa-save mr-1"></i> Simpan Matriks Bobot
+                        </button>
+                    </div>
+                </form>
+            @endif
         </div>
     </div>
 </div>
+
+{{-- MODAL TAMBAH MASTER CPMK --}}
+<div class="modal fade" id="modalTambahCPMK" tabindex="-1" role="dialog" aria-labelledby="modalTambahCPMKLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+            <div class="modal-header bg-primary text-white" style="border-top-left-radius: 12px; border-top-right-radius: 12px;">
+                <h5 class="modal-title font-weight-bold text-white" id="modalTambahCPMKLabel"><i class="fas fa-plus-circle mr-1"></i> Tambah Master CPMK</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form method="POST" action="{{ route('cpmk.store') }}">
+                @csrf
+                <div class="modal-body">
+                    <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+
+                    <div class="form-group mb-3">
+                        <label class="font-weight-bold text-dark">Pilih Mata Kuliah Acuan <span class="text-muted font-weight-normal">(Opsional)</span></label>
+                        <select name="id_cpmk" class="form-control">
+                            <option value="">-- Opsional / Master CPMK Prodi --</option>
+                            @foreach($matkuls as $mk)
+                                <option value="{{ $mk->id }}">{{ $mk->kode_mk }} - {{ $mk->nama_mk }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label class="font-weight-bold text-dark">Kode CPMK <span class="text-danger">*</span></label>
+                        <input type="text" name="kode_cpmk" class="form-control" placeholder="Contoh: CPMK-01" required>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label class="font-weight-bold text-dark">Deskripsi CPMK <span class="text-danger">*</span></label>
+                        <textarea name="deskripsi" class="form-control" rows="3" placeholder="Masukkan deskripsi CPMK..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light" style="border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
+                    <button type="button" class="btn btn-secondary btn-rounded px-3" data-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary btn-rounded px-4 font-weight-bold">Simpan CPMK</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleEditMode() {
+    $('.view-mode').toggleClass('d-none');
+    $('.edit-mode-input').toggleClass('d-none');
+    $('.edit-action-bar').toggleClass('d-none');
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    function calculateTotals() {
+        const cpmkTotals = {};
+
+        document.querySelectorAll('.edit-mode-input').forEach(function(input) {
+            const cpmkId = input.getAttribute('data-cpmk-id');
+            let rawVal = input.value.replace(',', '.').trim();
+            let val = parseFloat(rawVal);
+            if (!isNaN(val) && val > 0) {
+                if (!cpmkTotals[cpmkId]) {
+                    cpmkTotals[cpmkId] = 0;
+                }
+                cpmkTotals[cpmkId] += val;
+            }
+        });
+
+        document.querySelectorAll('.total-cpmk-cell').forEach(function(cell) {
+            const cpmkId = cell.getAttribute('data-cpmk-id');
+            const total = cpmkTotals[cpmkId] || 0;
+            let formatted = total > 0 ? total.toFixed(2).replace('.', ',') : '0';
+            if (total > 0) {
+                formatted = formatted.replace(/,00$/, '').replace(/(,\d)0$/, '$1');
+            }
+            cell.querySelector('.total-cpmk-val').textContent = formatted;
+        });
+    }
+
+    document.querySelectorAll('.edit-mode-input').forEach(function(input) {
+        input.addEventListener('input', calculateTotals);
+        input.addEventListener('change', calculateTotals);
+    });
+});
+</script>
 @endsection

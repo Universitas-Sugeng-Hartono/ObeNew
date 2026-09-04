@@ -84,7 +84,7 @@
                                                 data-kode="{{ $item->kode_mk }}" 
                                                 data-nama="{{ $item->nama_mk }}" 
                                                 data-prodi-id="{{ $item->id_prodi }}"
-                                                data-prodi-name="{{ $item->prodis->NAMA_PRODI ?? '' }}">Bobot CPL</button>
+                                                data-prodi-name="{{ $item->prodis->NAMA_PRODI ?? '' }}"><i class="fas fa-eye mr-1"></i> Preview Bobot CPL</button>
                                         </div>
                                     </td>
                                 </tr>
@@ -108,82 +108,56 @@
 <!-- ========================================== -->
 <div class="modal fade" id="modalCPMK" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-lg" role="document">
-        <div class="modal-content">
-            <div class="modal-header bg-danger text-white">
-                <h5 class="modal-title font-weight-bold">Pengaturan CPMK - <span class="lbl-matkul"></span></h5>
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+            <div class="modal-header bg-danger text-white" style="border-top-left-radius: 12px; border-top-right-radius: 12px;">
+                <h5 class="modal-title font-weight-bold text-white"><i class="fas fa-eye mr-1"></i> Preview CPMK & Bobot Matriks - <span class="lbl-matkul"></span></h5>
                 <button type="button" class="close text-white" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
-            <div class="modal-body">
-                <!-- Info Header Matkul (Sesuai PDF Hal 10) -->
-                <div class="card bg-light border-0 mb-3">
+            <div class="modal-body p-4">
+                <!-- Info Header Matkul -->
+                <div class="card bg-light border-0 mb-3 shadow-sm" style="border-radius: 8px;">
                     <div class="card-body p-3">
                         <div class="row">
                             <div class="col-md-6">
                                 <table class="table table-sm table-borderless mb-0 small">
-                                    <tr><td width="35%" class="font-weight-bold p-1 text-muted">KODE MK</td><td width="5%" class="p-1">:</td><td class="p-1"><strong class="lbl-info-kodemk"></strong></td></tr>
-                                    <tr><td class="font-weight-bold p-1 text-muted">NAMA MK</td><td class="p-1">:</td><td class="p-1"><strong class="lbl-info-namamk"></strong></td></tr>
+                                    <tr><td width="35%" class="font-weight-bold p-1 text-muted">KODE MK</td><td width="5%" class="p-1">:</td><td class="p-1"><strong class="lbl-info-kodemk text-dark"></strong></td></tr>
+                                    <tr><td class="font-weight-bold p-1 text-muted">NAMA MK</td><td class="p-1">:</td><td class="p-1"><strong class="lbl-info-namamk text-dark"></strong></td></tr>
                                 </table>
                             </div>
                             <div class="col-md-6 border-left">
                                 <table class="table table-sm table-borderless mb-0 small">
-                                    <tr><td width="35%" class="font-weight-bold p-1 text-muted">PRODI</td><td width="5%" class="p-1">:</td><td class="p-1"><strong class="lbl-info-prodi"></strong></td></tr>
+                                    <tr><td width="35%" class="font-weight-bold p-1 text-muted">PRODI</td><td width="5%" class="p-1">:</td><td class="p-1"><strong class="lbl-info-prodi text-dark"></strong></td></tr>
                                 </table>
                             </div>
                         </div>
                     </div>
                 </div>
-                
-                <div class="d-flex justify-content-between align-items-center mb-3 no-print bg-light p-3 rounded" style="border-radius: 8px;">
-                    <div>
-                        <a href="/templates/template_cpmk.xlsx?v={{ time() }}" download class="btn btn-sm btn-outline-danger btn-rounded"><i class="fas fa-download"></i> Unduh Template CPMK</a>
-                    </div>
-                    <div class="d-flex align-items-center">
-                        <label class="small font-weight-bold mb-0 mr-2 text-danger"><i class="fas fa-file-excel"></i> Import Excel/CSV:</label>
-                        <input type="file" id="file_import_cpmk" accept=".csv, .xlsx, .xls" class="form-control-file form-control-sm w-auto mr-2" style="font-size: 11px;">
-                        <button type="button" class="btn btn-sm btn-danger btn-rounded btn-import-cpmk"><i class="fas fa-upload"></i> Import</button>
-                    </div>
-                </div>
-                <div class="alert-placeholder"></div>
 
-                <div class="row">
-                    <!-- Form Input CPMK -->
-                    <div class="col-md-5 border-right">
-                        <h6 class="font-weight-bold mb-3 text-danger"><i class="fas fa-plus"></i> Tambah CPMK Baru</h6>
-                        <form id="formCPMK">
-                            <input type="hidden" name="id_cpmk" id="cpmk_id_matkul">
-                            <input type="hidden" name="program_id" id="cpmk_program_id">
-                            <div class="form-group mb-2">
-                                <label class="small font-weight-bold">Kode CPMK</label>
-                                <input type="text" name="kode_cpmk" class="form-control form-control-sm" placeholder="Contoh: CPMK-1" required>
-                            </div>
-                            <div class="form-group mb-3">
-                                <label class="small font-weight-bold">Deskripsi Capaian</label>
-                                <textarea name="deskripsi" class="form-control form-control-sm" rows="3" placeholder="Deskripsi kompetensi..." required></textarea>
-                            </div>
-                            <button type="submit" class="btn btn-sm btn-danger btn-block"><i class="fas fa-save"></i> Simpan CPMK</button>
-                        </form>
-                    </div>
-                    <!-- Tabel CPMK Saat Ini -->
-                    <div class="col-md-7">
-                        <h6 class="font-weight-bold mb-3 text-dark"><i class="fas fa-list"></i> Daftar CPMK Aktif</h6>
-                        <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
-                            <table class="table table-sm table-bordered" id="tblCPMK">
-                                <thead class="bg-light">
-                                    <tr>
-                                        <th>Kode</th>
-                                        <th>Deskripsi</th>
-                                        <th width="15%" class="text-center">Aksi</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <!-- Dinamis via AJAX -->
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="font-weight-bold text-dark mb-0"><i class="fas fa-list-ol mr-1 text-danger"></i> Daftar CPMK & Bobot Terpasang</h6>
+                    <a href="/mkcpmk" class="btn btn-sm btn-outline-danger btn-rounded font-weight-bold"><i class="fas fa-external-link-alt mr-1"></i> Buka Menu CPMK Matrix</a>
                 </div>
+
+                <div class="table-responsive" style="max-height: 350px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 8px;">
+                    <table class="table table-bordered text-center align-middle mb-0" id="tblCPMK" style="font-size: 13px;">
+                        <thead class="bg-danger text-white font-weight-bold">
+                            <tr>
+                                <th width="8%" class="text-center">No.</th>
+                                <th width="22%" class="text-left">Kode CPMK</th>
+                                <th class="text-left">Deskripsi Capaian</th>
+                                <th width="20%" class="text-center">Bobot Matriks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Loaded dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer bg-light" style="border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
+                <button type="button" class="btn btn-secondary btn-rounded px-4 font-weight-bold" data-dismiss="modal" data-bs-dismiss="modal">Tutup</button>
             </div>
         </div>
     </div>
@@ -344,7 +318,7 @@
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header bg-info text-white">
-                <h5 class="modal-title font-weight-bold">Bobot CPL (CPMK - CPL) - <span class="lbl-matkul"></span></h5>
+                <h5 class="modal-title font-weight-bold"><i class="fas fa-eye mr-1"></i> Preview Bobot CPL (CPMK - CPL) - <span class="lbl-matkul"></span></h5>
                 <button type="button" class="close text-white" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
@@ -368,15 +342,8 @@
                         </div>
                     </div>
                 </div>
-                <div class="d-flex justify-content-between align-items-center mb-3 no-print bg-light p-3 rounded" style="border-radius: 8px;">
-                    <div>
-                        <button type="button" class="btn btn-sm btn-outline-info btn-rounded download-template-bobot-cpl"><i class="fas fa-download"></i> Unduh Template Bobot CPL</button>
-                    </div>
-                    <div class="d-flex align-items-center">
-                        <label class="small font-weight-bold mb-0 mr-2 text-info"><i class="fas fa-file-excel"></i> Import Excel/CSV:</label>
-                        <input type="file" id="file_import_bobot_cpl" accept=".csv, .xlsx, .xls" class="form-control-file form-control-sm w-auto mr-2" style="font-size: 11px;">
-                        <button type="button" class="btn btn-sm btn-info text-white btn-rounded btn-import-bobot-cpl"><i class="fas fa-upload"></i> Import</button>
-                    </div>
+                <div class="alert alert-info py-2 font-weight-bold small shadow-sm mb-3" style="border-radius: 8px;">
+                    <i class="fas fa-info-circle mr-1"></i> Mode Preview: Pengisian dan perubahan Bobot CPL CPMK dikelola oleh Kaprodi Program Studi.
                 </div>
                 <div class="alert-placeholder"></div>
                 <form id="formBobotCPL">
@@ -394,7 +361,11 @@
                     </div>
                     <div class="form-group text-right mt-3 mb-0">
                         <button type="button" class="btn btn-sm btn-secondary mr-2" data-dismiss="modal" data-bs-dismiss="modal">Tutup</button>
-                        <button type="submit" class="btn btn-sm btn-info text-white"><i class="fas fa-save"></i> Simpan Matriks Bobot CPL</button>
+                        @if(session('siakad_user_role') != 5)
+                            <a id="btnGoToCpmkCpl" href="/cpmkcpl" class="btn btn-sm btn-info text-white font-weight-bold" style="border-radius: 6px;">
+                                <i class="fas fa-external-link-alt mr-1"></i> Kelola Matriks di Menu Kaprodi
+                            </a>
+                        @endif
                     </div>
                 </form>
             </div>
@@ -451,35 +422,32 @@ $(document).ready(function() {
         const matkulId = $(this).data('id');
         const matkulKode = $(this).data('kode');
         const matkulNama = $(this).data('nama');
-        const prodiId = $(this).data('prodi-id');
         const prodiName = $(this).data('prodi-name');
 
         $('#modalCPMK .lbl-matkul').text(`${matkulKode} - ${matkulNama}`);
         populateMetadataHeaders('modalCPMK', matkulKode, matkulNama, prodiName);
-        
-        $('#cpmk_id_matkul').val(matkulId);
-        $('#cpmk_program_id').val(prodiId);
-        $('#modalCPMK .alert-placeholder').empty();
-        $('#formCPMK')[0].reset();
 
         loadCPMKTable(matkulId);
         $('#modalCPMK').modal('show');
     });
 
     function loadCPMKTable(matkulId) {
-        $('#tblCPMK tbody').html('<tr><td colspan="3" class="text-center">Memuat...</td></tr>');
+        $('#tblCPMK tbody').html('<tr><td colspan="4" class="text-center py-4 text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Memuat data CPMK & bobot...</td></tr>');
         $.get(`/get-cpmk-by-matkul/${matkulId}`, function(response) {
             let rows = '';
-            if(response.length === 0) {
-                rows = '<tr><td colspan="3" class="text-center text-muted">Belum ada data CPMK.</td></tr>';
+            if(!response || response.length === 0) {
+                rows = '<tr><td colspan="4" class="text-center text-muted py-4"><i class="fas fa-info-circle mr-1 text-secondary"></i> Belum ada CPMK / bobot matriks yang terpasang pada mata kuliah ini.<br><small class="text-muted">Pengaturan bobot dapat dilakukan via menu CPMK Matrix.</small></td></tr>';
             } else {
                 response.forEach((item, index) => {
+                    let formattedBobot = item.bobot !== null && item.bobot > 0 
+                        ? `<span class="badge bg-primary text-white px-3 py-1 font-weight-bold" style="font-size: 13px;">${item.bobot.toString().replace('.', ',')}</span>` 
+                        : '<span class="badge bg-secondary text-white px-2 py-1">0</span>';
+
                     rows += `<tr>
-                        <td><strong>${item.kode_cpmk}</strong></td>
-                        <td>${item.deskripsi}</td>
-                        <td class="text-center">
-                            <button type="button" class="btn btn-xs btn-danger btn-del-cpmk" data-id="${item.id}"><i class="fas fa-trash-alt"></i></button>
-                        </td>
+                        <td class="text-center font-weight-bold bg-light align-middle">${index + 1}</td>
+                        <td class="text-left align-middle"><strong class="text-danger">${item.kode_cpmk}</strong></td>
+                        <td class="text-left align-middle">${item.deskripsi}</td>
+                        <td class="text-center align-middle">${formattedBobot}</td>
                     </tr>`;
                 });
             }
@@ -720,6 +688,23 @@ $(document).ready(function() {
             });
             $('#tblBobotAssesmentMatrix tbody').html(bodyHtml);
 
+            // 3. Build Footer Row for Column Totals
+            let footerHtml = `
+                <tr class="bg-light font-weight-bold">
+                    <td class="text-left align-middle">Total Bobot Per Sub-CPMK</td>
+            `;
+            subCpmks.forEach((sub, idx) => {
+                const subKode = sub.kode_sub_cpmk || (`Sub-${idx + 1}`);
+                footerHtml += `
+                    <td class="align-middle col-total text-center" data-sub-idx="${idx}" data-sub-kode="${subKode}">0.00%</td>
+                `;
+            });
+            footerHtml += `<td class="align-middle grand-total text-center">0.00%</td></tr>`;
+            if ($('#tblBobotAssesmentMatrix tfoot').length === 0) {
+                $('#tblBobotAssesmentMatrix').append('<tfoot class="bg-light font-weight-bold"></tfoot>');
+            }
+            $('#tblBobotAssesmentMatrix tfoot').html(footerHtml);
+
             // Initial calculate totals
             calculateAllTotals();
         }).catch(err => {
@@ -735,6 +720,7 @@ $(document).ready(function() {
         $('#tblBobotAssesmentMatrix tbody tr').each(function() {
             calculateRowTotal($(this));
         });
+        calculateColumnTotals();
     }
 
     function calculateRowTotal($row) {
@@ -751,7 +737,7 @@ $(document).ready(function() {
         const $totalCell = $row.find('.row-total');
         $totalCell.text(total.toFixed(2) + '%');
         
-        if (hasValue && Math.abs(total - 100) >= 0.001 && Math.abs(total - 1) >= 0.001) {
+        if (hasValue && (total > 100.001 || (total > 1.0001 && total <= 99.0))) {
             $totalCell.removeClass('text-success').addClass('text-danger');
         } else if (hasValue) {
             $totalCell.removeClass('text-danger').addClass('text-success');
@@ -761,19 +747,60 @@ $(document).ready(function() {
         }
     }
 
+    function calculateColumnTotals() {
+        const numCols = $('#tblBobotAssesmentMatrix tbody tr:first .input-matrix-bobot').length;
+        if (!numCols) return;
+
+        for (let colIdx = 0; colIdx < numCols; colIdx++) {
+            let colTotal = 0;
+            let hasValue = false;
+            let isDecimalMode = false;
+
+            $('#tblBobotAssesmentMatrix tbody tr').each(function() {
+                const $input = $(this).find('.input-matrix-bobot').eq(colIdx);
+                if ($input.length && $input.val() !== '') {
+                    const val = parseFloat($input.val()) || 0;
+                    if (val > 0 && val <= 1) isDecimalMode = true;
+                    colTotal += val;
+                    hasValue = true;
+                }
+            });
+
+            const $colCell = $('#tblBobotAssesmentMatrix tfoot td.col-total').eq(colIdx);
+            if ($colCell.length) {
+                $colCell.text(colTotal.toFixed(2) + (isDecimalMode ? '' : '%'));
+                
+                const isOverLimit = isDecimalMode ? (colTotal > 1.0001) : (colTotal > 100.001);
+                
+                if (hasValue && isOverLimit) {
+                    $colCell.removeClass('text-success text-muted').addClass('text-danger font-weight-bold');
+                    $colCell.attr('title', 'Total bobot Sub-CPMK ini melebihi 100% / 1.0!').tooltip({ boundary: 'window' });
+                } else if (hasValue) {
+                    $colCell.removeClass('text-danger text-muted').addClass('text-success font-weight-bold');
+                    $colCell.removeAttr('title');
+                } else {
+                    $colCell.removeClass('text-danger text-success').addClass('text-muted');
+                    $colCell.text('0.00%');
+                }
+            }
+        }
+    }
+
     // Listener for input weight changes
     $(document).on('input', '.input-matrix-bobot', function() {
         calculateRowTotal($(this).closest('tr'));
+        calculateColumnTotals();
     });
 
     // Form submit handler for saving Bobot Assessment Matrix
     $('#formBobotAssesment').on('submit', function(e) {
         e.preventDefault();
         
-        // Perform row total validations
+        // Perform row and column total validations
         let isValid = true;
         let validationMsg = '';
         
+        // A. Validate Row Totals
         $('#tblBobotAssesmentMatrix tbody tr').each(function() {
             let rowTotal = 0;
             let hasValue = false;
@@ -787,11 +814,39 @@ $(document).ready(function() {
                 }
             });
             
-            if (hasValue && Math.abs(rowTotal - 100) >= 0.001 && Math.abs(rowTotal - 1) >= 0.001) {
+            if (hasValue && (rowTotal > 100.001 || (rowTotal > 1.0001 && rowTotal <= 99.0))) {
                 isValid = false;
-                validationMsg += `Total bobot untuk assessment <strong>${rowName}</strong> harus bernilai pas 100% atau 1.0 (saat ini: ${rowTotal.toFixed(2)}).<br>`;
+                validationMsg += `Total bobot untuk assessment <strong>${rowName}</strong> melebihi 100% atau 1.0 (saat ini: ${rowTotal.toFixed(2)}).<br>`;
             }
         });
+
+        // B. Validate Column Totals (Sub-CPMK)
+        const numCols = $('#tblBobotAssesmentMatrix tbody tr:first .input-matrix-bobot').length;
+        for (let colIdx = 0; colIdx < numCols; colIdx++) {
+            let colTotal = 0;
+            let hasValue = false;
+            let isDecimalMode = false;
+
+            $('#tblBobotAssesmentMatrix tbody tr').each(function() {
+                const $input = $(this).find('.input-matrix-bobot').eq(colIdx);
+                if ($input.length && $input.val() !== '') {
+                    const val = parseFloat($input.val()) || 0;
+                    if (val > 0 && val <= 1) isDecimalMode = true;
+                    colTotal += val;
+                    hasValue = true;
+                }
+            });
+
+            const $colCell = $('#tblBobotAssesmentMatrix tfoot td.col-total').eq(colIdx);
+            const subKode = $colCell.data('sub-kode') || (`Sub-CPMK #${colIdx + 1}`);
+            const limitStr = isDecimalMode ? '1.0' : '100%';
+
+            const isOverLimit = isDecimalMode ? (colTotal > 1.0001) : (colTotal > 100.001);
+            if (hasValue && isOverLimit) {
+                isValid = false;
+                validationMsg += `Total bobot untuk Sub-CPMK <strong>${subKode}</strong> melebihi ${limitStr} (saat ini: ${colTotal.toFixed(2)}). Total bobot per Sub-CPMK tidak boleh melebihi 100%!<br>`;
+            }
+        }
         
         if (!isValid) {
             showAlert('modalBobotAssesment', 'danger', validationMsg);
@@ -835,10 +890,10 @@ $(document).ready(function() {
 
         $('#bobot_cpl_program_id').val(prodiId);
         $('#bobot_cpl_id_matkul').val(matkulId);
+        if ($('#btnGoToCpmkCpl').length) {
+            $('#btnGoToCpmkCpl').attr('href', `/cpmkcpl?id_matkul=${matkulId}&program_id=${prodiId}`);
+        }
         $('#modalBobotCPL .alert-placeholder').empty();
-        $('#formBobotCPL')[0].reset();
-        $('#bobot_cpl_id_matkul').val(matkulId);
-        $('#bobot_cpl_program_id').val(prodiId);
 
         loadBobotCPLMatrix(matkulId, prodiId);
         $('#modalBobotCPL').modal('show');
@@ -892,7 +947,7 @@ $(document).ready(function() {
             // Initialize bootstrap tooltips in modal
             $('#tblBobotCPLMatrix [data-toggle="tooltip"]').tooltip({ trigger: 'hover' });
  
-            // 2. Construct Body Rows
+            // 2. Construct Body Rows (Preview Mode)
             let tbodyHtml = '';
             cpmks.forEach(cpmk => {
                 let rowHtml = `
@@ -904,20 +959,12 @@ $(document).ready(function() {
  
                 cpls.forEach(cpl => {
                     const key = `${cpmk.id}_${cpl.id}`;
-                    const weightVal = weightsMap[key] !== undefined ? parseFloat(weightsMap[key]) : '';
+                    const weightVal = weightsMap[key] !== undefined ? parseFloat(weightsMap[key]) : 0;
+                    const displayVal = weightVal > 0 ? (weightVal <= 1 ? weightVal.toFixed(2) : weightVal) : '-';
+                    const textStyle = weightVal > 0 ? 'background-color: #e6f2ff; color: #0056b3; font-weight: bold;' : 'color: #aaa;';
                     rowHtml += `
-                        <td class="align-middle p-1">
-                            <input type="number" 
-                                   name="matrix[${cpmk.id}][${cpl.id}]" 
-                                   value="${weightVal}" 
-                                   step="any" 
-                                   min="0" 
-                                   max="100" 
-                                   class="form-control form-control-sm text-center input-matrix-bobot-cpl m-0 border-0 bg-transparent" 
-                                   placeholder="0"
-                                   data-cpl-id="${cpl.id}"
-                                   style="font-size: 13px;"
-                            >
+                        <td class="align-middle text-center p-2" style="${textStyle} font-size: 13px;" data-cpl-id="${cpl.id}" data-val="${weightVal}">
+                            ${displayVal}
                         </td>
                     `;
                 });
@@ -945,7 +992,7 @@ $(document).ready(function() {
             // Re-apply tooltip to newly added rows
             $('#tblBobotCPLMatrix tbody [data-toggle="tooltip"]').tooltip({ trigger: 'hover' });
  
-            // Calculate sums on inputs
+            // Calculate sums
             calculateCplTotals();
         }).catch(err => {
             console.error(err);
@@ -954,14 +1001,12 @@ $(document).ready(function() {
     }
  
     function calculateCplTotals() {
-        // Loop over each CPL header column to calculate sum vertically
         $('.cpl-header-col').each(function() {
             const cplId = $(this).data('cpl-id');
             let colSum = 0;
             
-            // Find all inputs for this specific CPL ID
-            $(`.input-matrix-bobot-cpl[data-cpl-id="${cplId}"]`).each(function() {
-                const val = parseFloat($(this).val()) || 0;
+            $(`#tblBobotCPLMatrix td[data-cpl-id="${cplId}"]`).each(function() {
+                const val = parseFloat($(this).attr('data-val')) || 0;
                 colSum += val;
             });
 

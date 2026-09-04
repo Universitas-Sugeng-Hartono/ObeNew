@@ -70,6 +70,7 @@ Route::middleware('checkToken')->group(function () {
         Route::get('/get-cpmk-by-program-and-matkul/{program_id}/{id_cpmk}', [CPMKCPLController::class, 'getCpmkByProgramAndMatkul']);
         Route::get('/get-cpmkcpl-by-matkul/{id}', [CPMKCPLController::class, 'getByMatkul']);
 
+        Route::post('/mkcpmk/matrix', [MKCPMKController::class, 'storeMatrix'])->name('mkcpmk.store_matrix');
         Route::resource('mkcpmk', MKCPMKController::class);
         Route::get('/get-matkulss-by-prodi/{id}', [MKCPMKController::class, 'getMatkulssByProdi']);
         Route::get('/get-cpmk-by-prodi/{id}', [MKCPMKController::class, 'getCPMKByProdi']);
@@ -77,8 +78,20 @@ Route::middleware('checkToken')->group(function () {
         Route::resource('subcpmk', SubCPMKController::class);
         Route::get('/get-subcpmk-by-cpmk/{id_cpmk}', [SubCPMKController::class, 'getByCPMK']);
         Route::get('/get-subcpmk-by-matkul/{id_matkul}', function($id_matkul) {
-            $cpmkIds = \App\Models\CPMK::where('id_cpmk', $id_matkul)->pluck('id');
-            $subs = \App\Models\SubCPMK::with('cpmks')->whereIn('id_cpmk', $cpmkIds)->get();
+            $subs = \App\Models\SubCPMK::with('cpmks')
+                ->where('id_matkul', $id_matkul)
+                ->get();
+
+            if ($subs->isEmpty()) {
+                $cpmkIds = \App\Models\MKCPMK::where('id_mk', $id_matkul)->pluck('id_cpmk');
+                $directCpmkIds = \App\Models\CPMK::where('id_cpmk', $id_matkul)->pluck('id');
+                $allCpmkIds = $cpmkIds->merge($directCpmkIds)->unique();
+
+                $subs = \App\Models\SubCPMK::with('cpmks')
+                    ->whereIn('id_cpmk', $allCpmkIds)
+                    ->get();
+            }
+
             return response()->json($subs);
         });
 

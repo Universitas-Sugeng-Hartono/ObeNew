@@ -14,12 +14,18 @@ class SubCPMK extends Model
         'kode_sub_cpmk',
         'deskripsi',
         'id_cpmk',
+        'id_matkul',
         'program_id',
     ];
 
     public function cpmks()
     {
         return $this->belongsTo(CPMK::class, 'id_cpmk');
+    }
+
+    public function matkuls()
+    {
+        return $this->belongsTo(Matkul::class, 'id_matkul');
     }
 
     public function prodis()

@@ -12,6 +12,7 @@ use App\Models\NilaiAssesment;
 use App\Models\SubCPMK;
 use App\Models\BobotAssesment;
 use App\Models\CPMK;
+use App\Models\MKCPMK;
 use App\Models\CPMKCPL;
 use App\Models\CPL;
 use App\Models\Hasil;
@@ -852,19 +853,15 @@ class NilaiAssesmentController extends Controller
     /**
      * HITUNG NILAI CPMK SEORANG MAHASISWA
      */
-    private function calculateStudentCpmkScore($nim, $idCpmk)
+    private function calculateStudentCpmkScore($nim, $idCpmk, $idMatkul = null)
     {
-        // Cari semua Sub-CPMK untuk CPMK ini
+        $cpmk = CPMK::find($idCpmk);
         $subCpmks = SubCPMK::where('id_cpmk', $idCpmk)->get();
-        if ($subCpmks->isEmpty()) {
-            return null;
-        }
 
         $totalSubCpmkScore = 0;
         $countSubCpmkWithScore = 0;
 
         foreach ($subCpmks as $subCpmk) {
-            // Hitung nilai Sub-CPMK mahasiswa berdasarkan Assessment
             $subCpmkScore = $this->calculateStudentSubCpmkScore($nim, $subCpmk->id);
             if ($subCpmkScore !== null) {
                 $totalSubCpmkScore += $subCpmkScore;
@@ -872,7 +869,31 @@ class NilaiAssesmentController extends Controller
             }
         }
 
-        return $countSubCpmkWithScore > 0 ? ($totalSubCpmkScore / $countSubCpmkWithScore) : null;
+        if ($countSubCpmkWithScore > 0) {
+            return $totalSubCpmkScore / $countSubCpmkWithScore;
+        }
+
+        if (!$idMatkul && $cpmk) {
+            $idMatkul = $cpmk->id_cpmk;
+            if (!$idMatkul) {
+                $mkCpmk = MKCPMK::where('id_cpmk', $idCpmk)->first();
+                if ($mkCpmk) {
+                    $idMatkul = $mkCpmk->id_mk;
+                }
+            }
+        }
+
+        if ($idMatkul) {
+            $assesments = Assesment::where('id_matkul', $idMatkul)->where('is_active', true)->pluck('id');
+            if ($assesments->isNotEmpty()) {
+                $grades = NilaiAssesment::where('nim', $nim)->whereIn('id_assesment', $assesments)->whereNotNull('nilai')->pluck('nilai');
+                if ($grades->isNotEmpty()) {
+                    return $grades->avg();
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -993,34 +1014,29 @@ class NilaiAssesmentController extends Controller
      */
     public function getCpmkScores($nim, $idMatkul)
     {
-        $cpmks   = CPMK::where('id_cpmk', $idMatkul)->get();
-        $results = [];
+        $mkCpmkIds = MKCPMK::where('id_mk', $idMatkul)->pluck('id_cpmk');
+        $directCpmkIds = CPMK::where('id_cpmk', $idMatkul)->pluck('id');
+        $subCpmkCpmkIds = SubCPMK::where('id_matkul', $idMatkul)->pluck('id_cpmk');
 
+        $allCpmkIds = $mkCpmkIds->merge($directCpmkIds)->merge($subCpmkCpmkIds)->filter()->unique()->toArray();
+
+        $cpmks = CPMK::whereIn('id', $allCpmkIds)->get();
+
+        if ($cpmks->isEmpty()) {
+            $matkul = Matkul::find($idMatkul);
+            if ($matkul) {
+                $cpmks = CPMK::where('program_id', $matkul->id_prodi)->get();
+            }
+        }
+
+        $results = [];
         foreach ($cpmks as $cpmk) {
-            $score = $this->calculateStudentCpmkScore($nim, $cpmk->id);
+            $score = $this->calculateStudentCpmkScore($nim, $cpmk->id, $idMatkul);
             $results[] = [
                 'kode_cpmk'   => $cpmk->kode_cpmk,
                 'deskripsi'   => $cpmk->deskripsi,
                 'nilai_cpmk'  => $score !== null ? round($score, 2) : null,
             ];
-        }
-
-        // Jika tidak ada CPMK langsung di matkul, coba lewat sub_cpmk
-        if (empty($results)) {
-            $subCpmks = SubCPMK::whereHas('cpmks', function($q) use ($idMatkul) {
-                $q->where('id_cpmk', $idMatkul);
-            })->with('cpmks')->get();
-
-            $cpmkGroups = $subCpmks->groupBy(fn($s) => $s->id_cpmk);
-            foreach ($cpmkGroups as $cpmkId => $subs) {
-                $firstSub = $subs->first();
-                $score = $this->calculateStudentCpmkScore($nim, $cpmkId);
-                $results[] = [
-                    'kode_cpmk'  => $firstSub->cpmks->kode_cpmk ?? '-',
-                    'deskripsi'  => $firstSub->cpmks->deskripsi ?? '-',
-                    'nilai_cpmk' => $score !== null ? round($score, 2) : null,
-                ];
-            }
         }
 
         return response()->json(['nim' => $nim, 'cpmk_scores' => $results]);
