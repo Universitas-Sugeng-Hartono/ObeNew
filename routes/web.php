@@ -83,16 +83,6 @@ Route::middleware('checkToken')->group(function () {
                 ->where('id_matkul', $id_matkul)
                 ->get();
 
-            if ($subs->isEmpty()) {
-                $cpmkIds = \App\Models\MKCPMK::where('id_mk', $id_matkul)->pluck('id_cpmk');
-                $directCpmkIds = \App\Models\CPMK::where('id_cpmk', $id_matkul)->pluck('id');
-                $allCpmkIds = $cpmkIds->merge($directCpmkIds)->unique();
-
-                $subs = \App\Models\SubCPMK::with('cpmks')
-                    ->whereIn('id_cpmk', $allCpmkIds)
-                    ->get();
-            }
-
             return response()->json($subs);
         });
 

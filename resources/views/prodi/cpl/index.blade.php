@@ -76,7 +76,7 @@
                         {{-- Header Pengelompokan PL --}}
                         <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3 px-3">
                             <div class="d-flex align-items-center">
-                                <span class="badge badge-primary text-white font-weight-bold mr-2 px-3 py-2" style="font-size: 13px; border-radius: 6px;">
+                                <span class="badge badge-primary text-dark font-weight-bold mr-2 px-3 py-2" style="font-size: 13px; border-radius: 6px;">
                                     <i class="fas fa-graduation-cap mr-1"></i> {{ $plObj->kode_pl ?? 'Profil Lulusan' }}
                                 </span>
                                 <h5 class="mb-0 text-dark font-weight-bold" style="font-size: 15px;">

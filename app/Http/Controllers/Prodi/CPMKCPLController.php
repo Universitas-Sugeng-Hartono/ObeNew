@@ -140,9 +140,14 @@ class CPMKCPLController extends Controller
 
     public function getByMatkul($matkul_id)
     {
+        $matkul = \App\Models\Matkul::find($matkul_id);
         $cpmkIds = \App\Models\MKCPMK::where('id_mk', $matkul_id)->pluck('id_cpmk');
-        $directCpmkIds = CPMK::where('id_cpmk', $matkul_id)->pluck('id');
+        $directCpmkIds = \App\Models\CPMK::where('id_cpmk', $matkul_id)->pluck('id');
         $allCpmkIds = $cpmkIds->merge($directCpmkIds)->unique()->toArray();
+
+        if (empty($allCpmkIds) && $matkul) {
+            $allCpmkIds = \App\Models\CPMK::where('program_id', $matkul->id_prodi)->pluck('id')->toArray();
+        }
 
         $data = CPMKCPL::with(['cpmks', 'cpls'])
             ->whereIn('id_cpmk', $allCpmkIds)
@@ -172,7 +177,7 @@ class CPMKCPLController extends Controller
 
         if ($request->has('matrix')) {
             $request->validate([
-                'id_matkul' => 'required',
+                'id_matkul' => 'nullable',
                 'program_id' => 'required',
                 'matrix' => 'required|array',
             ]);
@@ -182,9 +187,12 @@ class CPMKCPLController extends Controller
 
             \DB::beginTransaction();
             try {
-                $cpmkIds = \App\Models\MKCPMK::where('id_mk', $idMatkul)->pluck('id_cpmk');
-                $directCpmkIds = CPMK::where('id_cpmk', $idMatkul)->pluck('id');
-                $allCpmkIds = $cpmkIds->merge($directCpmkIds)->unique()->toArray();
+                $allCpmkIds = [];
+                if ($idMatkul) {
+                    $cpmkIds = \App\Models\MKCPMK::where('id_mk', $idMatkul)->pluck('id_cpmk');
+                    $directCpmkIds = CPMK::where('id_cpmk', $idMatkul)->pluck('id');
+                    $allCpmkIds = $cpmkIds->merge($directCpmkIds)->unique()->toArray();
+                }
 
                 if (!empty($allCpmkIds)) {
                     CPMKCPL::whereIn('id_cpmk', $allCpmkIds)->delete();
@@ -198,32 +206,37 @@ class CPMKCPLController extends Controller
                 // Save new mappings from matrix
                 foreach ($request->matrix as $cpmkId => $cpls) {
                     foreach ($cpls as $cplId => $bobotValue) {
-                        if ($bobotValue !== null && $bobotValue !== '' && (float)$bobotValue > 0) {
-                            $cpmkcpl = CPMKCPL::create([
-                                'id_cpmk' => $cpmkId,
-                                'id_cpl' => $cplId,
-                                'bobot' => (float)$bobotValue,
-                                'program_id' => $programId,
-                            ]);
+                        if ($bobotValue !== null && $bobotValue !== '') {
+                            // Convert Indonesian decimal format (comma) to standard dot format
+                            $parsedBobot = (float)str_replace(',', '.', $bobotValue);
+                            
+                            if ($parsedBobot > 0) {
+                                $cpmkcpl = CPMKCPL::create([
+                                    'id_cpmk' => $cpmkId,
+                                    'id_cpl' => $cplId,
+                                    'bobot' => $parsedBobot,
+                                    'program_id' => $programId,
+                                ]);
 
-                            Statistik::create([
-                                'id_cpmk' => $cpmkId,
-                                'id_cpl' => $cplId,
-                                'rata_rata_cpmk' => (float)$bobotValue,
-                                'rata_rata_cpl' => 0,
-                                'program_id' => $programId,
-                            ]);
+                                Statistik::create([
+                                    'id_cpmk' => $cpmkId,
+                                    'id_cpl' => $cplId,
+                                    'rata_rata_cpmk' => $parsedBobot,
+                                    'rata_rata_cpl' => 0,
+                                    'program_id' => $programId,
+                                ]);
+                            }
                         }
                     }
                 }
 
                 \DB::commit();
 
-                return response()->json(['success' => true, 'message' => 'Matriks Bobot CPL berhasil disimpan!']);
+                return redirect()->back()->with('success', 'Matriks Bobot CPL berhasil disimpan!');
             } catch (\Exception $e) {
                 \DB::rollBack();
                 \Log::error('Gagal menyimpan matriks CPL: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
-                return response()->json(['success' => false, 'message' => 'Gagal menyimpan matriks: ' . $e->getMessage()], 500);
+                return redirect()->back()->with('error', 'Gagal menyimpan matriks: ' . $e->getMessage());
             }
         }
 
