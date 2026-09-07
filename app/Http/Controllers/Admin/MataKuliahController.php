@@ -115,6 +115,7 @@ class MataKuliahController extends Controller
                         [
                             'nama_mk'      => $mks['name'],
                             'sks'          => $mks['sks_teori'] + $mks['sks_praktek'],
+                            'semester'     => $mks['semester'] ?? null,
                             'id_prodi'     => $mks['id_prodi'] ?? null,
                         ]
                     );

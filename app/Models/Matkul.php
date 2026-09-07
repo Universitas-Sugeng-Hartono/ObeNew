@@ -14,6 +14,7 @@ class Matkul extends Model
         'kode_mk',
         'nama_mk',
         'sks',
+        'semester',
         'id_prodi',
         'id_kurikulum',
     ];
@@ -42,6 +43,7 @@ class Matkul extends Model
                 [
                     'nama_mk' => $sc['name'],
                     'sks' => $sc['sks'] ?? 0,
+                    'semester' => $sc['semester'] ?? null,
                     'id_prodi' => $sc['id_prodi'] ?? null,
                 ]
             );

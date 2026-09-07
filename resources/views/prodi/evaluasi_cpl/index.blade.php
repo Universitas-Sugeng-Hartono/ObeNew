@@ -101,44 +101,81 @@
 </div>
 
 <div class="container-fluid mt-3">
-    {{-- GLOBAL FILTER BAR --}}
-    <div class="card shadow-sm border-0 mb-4 no-print" style="border-radius: 12px;">
+    {{-- GLOBAL FILTER BAR (Ref: Dashboard Analisis Capaian Pembelajaran TEUB) --}}
+    <div class="card shadow-sm border-0 mb-4 no-print" style="border-radius: 12px; background: #ffffff;">
         <div class="card-body py-3">
             <form method="GET" action="{{ route('evaluasi_cpl.index') }}" id="globalFilterForm">
-                <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: 12px;">
-                    <div class="d-flex align-items-center flex-wrap" style="gap: 12px;">
-                        <div class="d-flex align-items-center" style="gap: 8px;">
-                            <label class="font-weight-bold mb-0 text-dark small">Program Studi:</label>
-                            @if(isset($programs) && count($programs) > 1)
-                                <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0" style="border-radius: 8px; min-width: 220px;" onchange="this.form.submit()">
-                                    @foreach($programs as $prog)
-                                        <option value="{{ $prog->ID_PRODI }}" {{ ($selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
-                                            {{ $prog->NAMA_PRODI }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            @else
-                                <span class="badge badge-primary px-3 py-2 font-weight-bold" style="font-size: 13px;">
-                                    {{ $programs->where('ID_PRODI', $selectedProdi)->first()->NAMA_PRODI ?? 'Prodi' }}
-                                </span>
-                                <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
-                            @endif
-                        </div>
-
-                        <div class="d-flex align-items-center" style="gap: 8px;">
-                            <label class="font-weight-bold mb-0 text-dark small">Skala Nilai:</label>
-                            <select name="skala_mode" class="form-control form-control-sm font-weight-bold bg-light border-0" style="border-radius: 8px;" onchange="this.form.submit()">
-                                <option value="4" {{ ($skalaMode == '4') ? 'selected' : '' }}>Skala 0.00 - 4.00 (IPK)</option>
-                                <option value="100" {{ ($skalaMode == '100') ? 'selected' : '' }}>Skala 0 - 100 (Persentase)</option>
-                            </select>
-                        </div>
+                <input type="hidden" name="active_tab" value="{{ $activeTab }}" class="input-active-tab">
+                <div class="row align-items-center">
+                    {{-- Row 1: Primary Dropdown Filters --}}
+                    <div class="col-lg-3 col-md-6 mb-2 mb-lg-0">
+                        <label class="font-weight-bold mb-1 text-dark small"><i class="fas fa-university text-primary mr-1"></i> Program Studi:</label>
+                        <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 shadow-sm" style="border-radius: 8px;" {{ count($programs) <= 1 ? 'disabled' : 'onchange=this.form.submit()' }}>
+                            @foreach($programs as $prog)
+                                <option value="{{ $prog->ID_PRODI }}" {{ ($selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
+                                    {{ $prog->NAMA_PRODI }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @if(count($programs) <= 1)
+                            <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+                        @endif
                     </div>
 
-                    <div class="text-right">
-                        <button type="button" class="btn btn-outline-primary btn-sm font-weight-bold btn-rounded" onclick="window.print()">
-                            <i class="fas fa-print mr-1"></i> Cetak Laporan Evaluasi
+                    <div class="col-lg-3 col-md-6 mb-2 mb-lg-0">
+                        <label class="font-weight-bold mb-1 text-dark small"><i class="fas fa-calendar text-info mr-1"></i> Tahun Akademik MK:</label>
+                        <select name="tahun_akademik" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 shadow-sm" style="border-radius: 8px;" onchange="this.form.submit()">
+                            <option value="all" {{ $selectedTahunAkademik == 'all' ? 'selected' : '' }}>Semua Tahun</option>
+                            @foreach($tahunAkademikList as $thn)
+                                <option value="{{ $thn }}" {{ $selectedTahunAkademik == $thn ? 'selected' : '' }}>{{ $thn }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="col-lg-2 col-md-6 mb-2 mb-lg-0">
+                        <label class="font-weight-bold mb-1 text-dark small"><i class="fas fa-layer-group text-warning mr-1"></i> Semester:</label>
+                        <select name="semester_type" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 shadow-sm" style="border-radius: 8px;" onchange="this.form.submit()">
+                            <option value="all" {{ $selectedSemester == 'all' ? 'selected' : '' }}>Ganjil & Genap</option>
+                            <option value="Ganjil" {{ $selectedSemester == 'Ganjil' ? 'selected' : '' }}>Ganjil</option>
+                            <option value="Genap" {{ $selectedSemester == 'Genap' ? 'selected' : '' }}>Genap</option>
+                        </select>
+                    </div>
+
+                    <div class="col-lg-3 col-md-6 mb-2 mb-lg-0">
+                        <label class="font-weight-bold mb-1 text-dark small"><i class="fas fa-user-graduate text-success mr-1"></i> Angkatan:</label>
+                        <select name="angkatan" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 shadow-sm" style="border-radius: 8px;" onchange="this.form.submit()">
+                            <option value="all" {{ $selectedAngkatan == 'all' ? 'selected' : '' }}>Semua Angkatan</option>
+                            @foreach($years as $yr)
+                                <option value="{{ $yr }}" {{ $selectedAngkatan == $yr ? 'selected' : '' }}>Angkatan {{ $yr }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="col-lg-1 col-md-12 text-lg-right text-center mt-2 mt-lg-0">
+                        <label class="d-none d-lg-block mb-1 small">&nbsp;</label>
+                        <button type="button" class="btn btn-outline-primary btn-sm font-weight-bold btn-rounded w-100" onclick="window.print()" title="Cetak PDF / Laporan">
+                            <i class="fas fa-print"></i>
                         </button>
                     </div>
+                </div>
+
+                {{-- Row 2: Current Selections Summary Box --}}
+                <div class="d-flex align-items-center flex-wrap mt-3 pt-2 border-top" style="gap: 8px; font-size: 12px;">
+                    <span class="font-weight-bold text-secondary mr-1"><i class="fas fa-filter text-primary mr-1"></i> Current Selections:</span>
+                    <span class="badge badge-primary px-2 py-1"><i class="fas fa-university mr-1"></i> {{ $programs->where('ID_PRODI', $selectedProdi)->first()->NAMA_PRODI ?? 'Prodi' }}</span>
+                    @if($selectedTahunAkademik !== 'all')
+                        <span class="badge badge-info px-2 py-1"><i class="fas fa-calendar mr-1"></i> TA: {{ $selectedTahunAkademik }}</span>
+                    @endif
+                    @if($selectedSemester !== 'all')
+                        <span class="badge badge-warning text-dark px-2 py-1"><i class="fas fa-layer-group mr-1"></i> {{ $selectedSemester }}</span>
+                    @endif
+                    @if($selectedAngkatan !== 'all')
+                        <span class="badge badge-success px-2 py-1"><i class="fas fa-user-graduate mr-1"></i> Angkatan {{ $selectedAngkatan }}</span>
+                    @endif
+
+                    <a href="{{ route('evaluasi_cpl.index', ['program_id' => $selectedProdi]) }}" class="btn btn-xs btn-link text-danger font-weight-bold ml-auto p-0" style="font-size: 11px;">
+                        <i class="fas fa-times-circle mr-1"></i> Clear Selection
+                    </a>
                 </div>
             </form>
         </div>
@@ -147,37 +184,37 @@
     {{-- NAV TABS (PAGES 26 TO 32) --}}
     <ul class="nav nav-tabs evaluasi-tab mb-3 no-print" id="evaluasiTab" role="tablist">
         <li class="nav-item">
-            <a class="nav-link active" id="tab-tahunan" data-toggle="tab" href="#tahunan" role="tab">
+            <a class="nav-link {{ $activeTab == 'tahunan' ? 'active' : '' }}" id="tab-tahunan" data-toggle="tab" href="#tahunan" role="tab">
                 <i class="fas fa-calendar-alt mr-1"></i> Evaluasi CP Tahunan
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" id="tab-siklus" data-toggle="tab" href="#siklus" role="tab">
+            <a class="nav-link {{ $activeTab == 'siklus' ? 'active' : '' }}" id="tab-siklus" data-toggle="tab" href="#siklus" role="tab">
                 <i class="fas fa-sync-alt mr-1"></i> Evaluasi CP tiap Siklus
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" id="tab-analisis-mk" data-toggle="tab" href="#analisis-mk" role="tab">
+            <a class="nav-link {{ $activeTab == 'analisis-mk' ? 'active' : '' }}" id="tab-analisis-mk" data-toggle="tab" href="#analisis-mk" role="tab">
                 <i class="fas fa-book mr-1"></i> Analisis MK
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" id="tab-analisis-cpl" data-toggle="tab" href="#analisis-cpl" role="tab">
+            <a class="nav-link {{ $activeTab == 'analisis-cpl' ? 'active' : '' }}" id="tab-analisis-cpl" data-toggle="tab" href="#analisis-cpl" role="tab">
                 <i class="fas fa-award mr-1"></i> Analisis CP Prodi
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" id="tab-analisis-mhs" data-toggle="tab" href="#analisis-mhs" role="tab">
+            <a class="nav-link {{ $activeTab == 'analisis-mhs' ? 'active' : '' }}" id="tab-analisis-mhs" data-toggle="tab" href="#analisis-mhs" role="tab">
                 <i class="fas fa-user-graduate mr-1"></i> Analisis Mahasiswa
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" id="tab-analisis-dosen" data-toggle="tab" href="#analisis-dosen" role="tab">
+            <a class="nav-link {{ $activeTab == 'analisis-dosen' ? 'active' : '' }}" id="tab-analisis-dosen" data-toggle="tab" href="#analisis-dosen" role="tab">
                 <i class="fas fa-chalkboard-teacher mr-1"></i> Analisis Dosen
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" id="tab-dokumen-cpl" data-toggle="tab" href="#dokumen-cpl" role="tab">
+            <a class="nav-link {{ $activeTab == 'dokumen-cpl' ? 'active' : '' }}" id="tab-dokumen-cpl" data-toggle="tab" href="#dokumen-cpl" role="tab">
                 <i class="fas fa-file-invoice mr-1"></i> Dokumen CP Mahasiswa
             </a>
         </li>
@@ -186,7 +223,7 @@
     <div class="tab-content" id="evaluasiTabContent">
 
         {{-- PAGE 26: TAB 1 - EVALUASI CP TAHUNAN --}}
-        <div class="tab-pane fade show active" id="tahunan" role="tabpanel">
+        <div class="tab-pane fade {{ $activeTab == 'tahunan' ? 'show active' : '' }}" id="tahunan" role="tabpanel">
             <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
                 <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
                     <span class="text-primary font-weight-bold" style="font-size: 16px;">
@@ -259,7 +296,7 @@
         </div>
 
         {{-- PAGE 27: TAB 2 - EVALUASI CP TIAP SIKLUS --}}
-        <div class="tab-pane fade" id="siklus" role="tabpanel">
+        <div class="tab-pane fade {{ $activeTab == 'siklus' ? 'show active' : '' }}" id="siklus" role="tabpanel">
             <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
                 <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
                     <span class="text-primary font-weight-bold" style="font-size: 16px;">
@@ -275,11 +312,15 @@
                     <div class="table-responsive">
                         <table class="table table-bordered text-center align-middle mb-0" style="font-size: 13.5px;">
                             <thead class="bg-secondary text-white font-weight-bold">
+                                @php
+                                    $s1Label = !empty($siklus1Years) ? (min($siklus1Years) == max($siklus1Years) ? min($siklus1Years) : min($siklus1Years).'-'.max($siklus1Years)) : '-';
+                                    $s2Label = !empty($siklus2Years) ? (min($siklus2Years) == max($siklus2Years) ? min($siklus2Years) : min($siklus2Years).'-'.max($siklus2Years)) : '-';
+                                @endphp
                                 <tr>
                                     <th rowspan="2" style="width: 50px; vertical-align: middle;">No</th>
                                     <th rowspan="2" style="width: 140px; vertical-align: middle;">KODE_CP</th>
-                                    <th colspan="2" class="bg-primary text-white">SIKLUS 1 ({{ min($siklus1Years) == max($siklus1Years) ? min($siklus1Years) : min($siklus1Years).'-'.max($siklus1Years) }})</th>
-                                    <th colspan="2" class="bg-info text-white">SIKLUS 2 ({{ min($siklus2Years) == max($siklus2Years) ? min($siklus2Years) : min($siklus2Years).'-'.max($siklus2Years) }})</th>
+                                    <th colspan="2" class="bg-primary text-white">SIKLUS 1 ({{ $s1Label }})</th>
+                                    <th colspan="2" class="bg-info text-white">SIKLUS 2 ({{ $s2Label }})</th>
                                     <th rowspan="2" style="width: 140px; vertical-align: middle;" class="bg-dark text-white">Tindakan Final</th>
                                 </tr>
                                 <tr class="bg-light text-dark font-weight-bold">
@@ -335,7 +376,7 @@
         </div>
 
         {{-- PAGE 28: TAB 3 - ANALISIS BERDASARKAN MATA KULIAH --}}
-        <div class="tab-pane fade" id="analisis-mk" role="tabpanel">
+        <div class="tab-pane fade {{ $activeTab == 'analisis-mk' ? 'show active' : '' }}" id="analisis-mk" role="tabpanel">
             <div class="row">
                 <div class="col-md-7 mb-4">
                     <div class="card shadow-sm border-0 h-100" style="border-radius: 12px;">
@@ -399,17 +440,22 @@
         </div>
 
         {{-- PAGE 29: TAB 4 - ANALISIS BERDASARKAN CP PRODI (RADAR PETA OUTPUT BY MK) --}}
-        <div class="tab-pane fade" id="analisis-cpl" role="tabpanel">
+        <div class="tab-pane fade {{ $activeTab == 'analisis-cpl' ? 'show active' : '' }}" id="analisis-cpl" role="tabpanel">
             <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
                 <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
                     <span class="text-primary font-weight-bold" style="font-size: 16px;">
                         <i class="fas fa-award mr-2"></i> Analisis Berdasarkan CP Prodi - Peta Output by MK
                     </span>
                     <form method="GET" action="{{ route('evaluasi_cpl.index') }}" class="d-flex align-items-center" style="gap: 8px;">
+                        <input type="hidden" name="active_tab" value="analisis-cpl" class="input-active-tab">
                         <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
                         <input type="hidden" name="skala_mode" value="{{ $skalaMode }}">
-                        <label class="mb-0 font-weight-bold small">Pilih CPL:</label>
-                        <select name="id_cpl" class="form-control form-control-sm font-weight-bold" style="min-width: 220px;" onchange="this.form.submit()">
+                        <input type="hidden" name="tahun_akademik" value="{{ $selectedTahunAkademik }}">
+                        <input type="hidden" name="semester_type" value="{{ $selectedSemester }}">
+                        <input type="hidden" name="angkatan" value="{{ $selectedAngkatan }}">
+                        <input type="hidden" name="nim" value="{{ $selectedNim }}">
+                        <label class="mb-0 font-weight-bold small"><i class="fas fa-award text-warning mr-1"></i> Pilih CPL:</label>
+                        <select name="id_cpl" class="form-control form-control-sm font-weight-bold" style="min-width: 240px;" onchange="this.form.submit()">
                             @foreach($cpls as $index => $cpl)
                                 <option value="{{ $cpl->id }}" {{ ($selectedCplId == $cpl->id) ? 'selected' : '' }}>
                                     {{ $cpl->kode_cpl ?: 'CP-' . ($index + 1) }} - {{ Str::limit($cpl->deskripsi_cpl, 40) }}
@@ -422,7 +468,9 @@
                     <div class="row align-items-center">
                         <div class="col-lg-8 col-md-12">
                             <div class="chart-container-radar">
-                                <h5 class="text-center font-weight-normal text-secondary mb-3" style="font-size: 24px; font-family: sans-serif;">Peta Output by MK</h5>
+                                <h5 class="text-center font-weight-normal text-secondary mb-3" style="font-size: 22px; font-family: sans-serif;">
+                                    Peta Output Mata Kuliah ({{ $selectedCpl->kode_cpl ?? 'CPL' }})
+                                </h5>
                                 <canvas id="radarCplMkChart"></canvas>
                             </div>
                         </div>
@@ -456,16 +504,21 @@
         </div>
 
         {{-- PAGE 30: TAB 5 - ANALISIS BERDASARKAN MAHASISWA --}}
-        <div class="tab-pane fade" id="analisis-mhs" role="tabpanel">
+        <div class="tab-pane fade {{ $activeTab == 'analisis-mhs' ? 'show active' : '' }}" id="analisis-mhs" role="tabpanel">
             <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
                 <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
                     <span class="text-primary font-weight-bold" style="font-size: 16px;">
                         <i class="fas fa-user-graduate mr-2"></i> Analisis Berdasarkan Mahasiswa
                     </span>
                     <form method="GET" action="{{ route('evaluasi_cpl.index') }}" class="d-flex align-items-center" style="gap: 8px;">
+                        <input type="hidden" name="active_tab" value="analisis-mhs" class="input-active-tab">
                         <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
                         <input type="hidden" name="skala_mode" value="{{ $skalaMode }}">
-                        <label class="mb-0 font-weight-bold small">Pilih Mahasiswa:</label>
+                        <input type="hidden" name="tahun_akademik" value="{{ $selectedTahunAkademik }}">
+                        <input type="hidden" name="semester_type" value="{{ $selectedSemester }}">
+                        <input type="hidden" name="angkatan" value="{{ $selectedAngkatan }}">
+                        <input type="hidden" name="id_cpl" value="{{ $selectedCplId }}">
+                        <label class="mb-0 font-weight-bold small"><i class="fas fa-user-graduate text-success mr-1"></i> Pilih Mahasiswa:</label>
                         <select name="nim" class="form-control form-control-sm font-weight-bold" style="min-width: 260px;" onchange="this.form.submit()">
                             @foreach($students as $mhs)
                                 <option value="{{ $mhs->nim }}" {{ ($selectedNim == $mhs->nim) ? 'selected' : '' }}>
@@ -480,7 +533,9 @@
                         <div class="row align-items-center">
                             <div class="col-lg-8 col-md-12">
                                 <div class="chart-container-radar">
-                                    <h5 class="text-center font-weight-normal text-secondary mb-3" style="font-size: 24px; font-family: sans-serif;">Peta Output by MK</h5>
+                                    <h5 class="text-center font-weight-normal text-secondary mb-3" style="font-size: 22px; font-family: sans-serif;">
+                                        Peta Capaian CPL - {{ $selectedStudent->nama }}
+                                    </h5>
                                     <canvas id="radarMhsCplChart"></canvas>
                                 </div>
                             </div>
@@ -517,13 +572,14 @@
         </div>
 
         {{-- PAGE 31: TAB 6 - ANALISIS BERDASARKAN DOSEN --}}
-        <div class="tab-pane fade" id="analisis-dosen" role="tabpanel">
+        <div class="tab-pane fade {{ $activeTab == 'analisis-dosen' ? 'show active' : '' }}" id="analisis-dosen" role="tabpanel">
             <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
                 <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
                     <span class="text-primary font-weight-bold" style="font-size: 16px;">
                         <i class="fas fa-chalkboard-teacher mr-2"></i> Analisis Berdasarkan Dosen
                     </span>
                     <form method="GET" action="{{ route('evaluasi_cpl.index') }}" class="d-flex align-items-center" style="gap: 8px;">
+                        <input type="hidden" name="active_tab" value="analisis-dosen" class="input-active-tab">
                         <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
                         <input type="hidden" name="skala_mode" value="{{ $skalaMode }}">
                         <label class="mb-0 font-weight-bold small">Pilih Dosen:</label>
@@ -582,8 +638,25 @@
         </div>
 
         {{-- PAGE 32: TAB 7 - DOKUMEN CP MAHASISWA (TRANSKRIP CPL MAHASISWA PRINTABLE) --}}
-        <div class="tab-pane fade" id="dokumen-cpl" role="tabpanel">
-            <div class="d-flex justify-content-end mb-3 no-print">
+        <div class="tab-pane fade {{ $activeTab == 'dokumen-cpl' ? 'show active' : '' }}" id="dokumen-cpl" role="tabpanel">
+            <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+                <form method="GET" action="{{ route('evaluasi_cpl.index') }}" class="d-flex align-items-center" style="gap: 8px;">
+                    <input type="hidden" name="active_tab" value="dokumen-cpl" class="input-active-tab">
+                    <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+                    <input type="hidden" name="skala_mode" value="{{ $skalaMode }}">
+                    <input type="hidden" name="tahun_akademik" value="{{ $selectedTahunAkademik }}">
+                    <input type="hidden" name="semester_type" value="{{ $selectedSemester }}">
+                    <input type="hidden" name="angkatan" value="{{ $selectedAngkatan }}">
+                    <input type="hidden" name="id_cpl" value="{{ $selectedCplId }}">
+                    <label class="mb-0 font-weight-bold small"><i class="fas fa-user-graduate text-success mr-1"></i> Pilih Mahasiswa:</label>
+                    <select name="nim" class="form-control form-control-sm font-weight-bold" style="min-width: 260px;" onchange="this.form.submit()">
+                        @foreach($students as $mhs)
+                            <option value="{{ $mhs->nim }}" {{ ($selectedNim == $mhs->nim) ? 'selected' : '' }}>
+                                {{ $mhs->nim }} - {{ $mhs->nama }}
+                            </option>
+                        @endforeach
+                    </select>
+                </form>
                 <button type="button" class="btn btn-primary font-weight-bold shadow-sm" onclick="window.print()">
                     <i class="fas fa-print mr-2"></i> Cetak Dokumen CP Mahasiswa
                 </button>
@@ -783,6 +856,20 @@ $(document).ready(function() {
             options: getRadarOptions(4.5, 0.5)
         });
     }
+
+    // 6. UPDATE ACTIVE TAB HIDDEN INPUTS & URL ON TAB CLICK
+    $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
+        const targetHref = $(e.target).attr("href");
+        if (targetHref) {
+            const tabName = targetHref.replace('#', '');
+            $('.input-active-tab').val(tabName);
+            if (window.history && window.history.replaceState) {
+                const urlParams = new URLSearchParams(window.location.search);
+                urlParams.set('active_tab', tabName);
+                window.history.replaceState(null, '', '?' + urlParams.toString());
+            }
+        }
+    });
 });
 </script>
 @endpush

@@ -116,7 +116,7 @@
                     <hr class="my-4">
 
                     {{-- Grade Spreadsheet Grid (Read-only View) --}}
-                    @if(!empty($students) && !empty($assesments))
+                    @if(!empty($students))
                         @php
                             $isLocked = \App\Models\Setting::getByKey('status_pengisian_nilai', 'Buka') === 'Kunci';
                         @endphp
@@ -294,8 +294,8 @@
                     @elseif($selectedProgram && $selectedMatkul)
                         <div class="alert alert-warning text-center border-0 p-4" style="border-radius: 8px;">
                             <i class="fas fa-exclamation-triangle text-warning mb-2" style="font-size: 2rem;"></i>
-                            <h5 class="font-weight-bold text-dark">Data Belum Lengkap</h5>
-                            <p class="text-muted mb-0">Tidak ditemukan mahasiswa atau komponen assessment aktif untuk mata kuliah ini.</p>
+                            <h5 class="font-weight-bold text-dark">Data Mahasiswa Tidak Ditemukan</h5>
+                            <p class="text-muted mb-0">Tidak ada mahasiswa yang terdaftar pada mata kuliah ini di SIAKAD untuk tahun ajaran yang dipilih.</p>
                         </div>
                     @endif
                 </div>

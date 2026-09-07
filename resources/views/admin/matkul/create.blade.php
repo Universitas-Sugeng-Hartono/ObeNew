@@ -24,6 +24,8 @@
                         <input type="text" name="nama_mk" class="form-control mb-3">
                         <label>SKS Mata Kuliah</label>
                         <input type="number" name="sks" class="form-control mb-3">
+                        <label>Semester</label>
+                        <input type="text" name="semester" placeholder="Contoh: 1, 2, 3..." class="form-control mb-3">
                         <label>Prodi</label>
                         <select name="id_prodi" class="form-control mb-3">
                             <option value="">Pilih Prodi</option>

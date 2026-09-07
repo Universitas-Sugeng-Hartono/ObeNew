@@ -370,11 +370,11 @@ class HasilController extends Controller
      */
     private function getMatkulForCpmk($cpmk, $nim = null)
     {
-        // 1. Cek SubCPMK -> Assesment yang memiliki nilai dari mahasiswa ini
         $subCpmks = \App\Models\SubCPMK::where('id_cpmk', $cpmk->id)->get();
         
-        foreach ($subCpmks as $sub) {
-            if ($nim) {
+        // 1. Prioritaskan SubCPMK -> Assesment yang BENAR-BENAR Memiliki Nilai dari Mahasiswa Ini
+        if ($nim) {
+            foreach ($subCpmks as $sub) {
                 $bobots = \App\Models\BobotAssesment::where('id_sub_cpmk', $sub->id)->get();
                 foreach ($bobots as $b) {
                     $hasGrade = \App\Models\NilaiAssesment::where('nim', $nim)
@@ -390,20 +390,23 @@ class HasilController extends Controller
                     }
                 }
             }
+        }
 
+        // 2. Fallback jika belum ada nilai: ambil id_matkul dari SubCPMK pertama yang punya id_matkul
+        foreach ($subCpmks as $sub) {
             if ($sub->id_matkul) {
                 $matkul = \App\Models\Matkul::find($sub->id_matkul);
                 if ($matkul) return $matkul;
             }
         }
 
-        // 2. Cek kolom id_cpmk langsung di tabel cpmk
+        // 3. Cek kolom id_cpmk langsung di tabel cpmk
         if ($cpmk->id_cpmk) {
             $matkul = \App\Models\Matkul::find($cpmk->id_cpmk);
             if ($matkul) return $matkul;
         }
 
-        // 3. Cek matriks MKCPMK (mk_cpmk)
+        // 4. Cek matriks MKCPMK (mk_cpmk)
         $mkCpmks = \App\Models\MKCPMK::where('id_cpmk', $cpmk->id)->get();
         if ($mkCpmks->isNotEmpty()) {
             if ($nim) {

@@ -119,7 +119,7 @@ class NilaiAssesmentController extends Controller
             $assesments = Assesment::where('id_matkul', $selectedMatkul)->get();
         }
 
-        if ($selectedProgram && $selectedMatkul && !$assesments->isEmpty()) {
+        if ($selectedProgram && $selectedMatkul) {
             $matkul = Matkul::find($selectedMatkul);
             if ($matkul) {
                 $siakadStudents = [];
@@ -144,14 +144,22 @@ class NilaiAssesmentController extends Controller
                     $enrolledNims = array_column($siakadStudents, 'nim');
                     $studentsQuery = Mahasiswa::whereIn('nim', $enrolledNims);
 
-                    $uniqueClasses = array_values(array_unique(array_filter(array_column($siakadStudents, 'kelas'))));
-                    foreach ($uniqueClasses as $cls) {
-                        $classes[] = ['id' => $cls, 'name' => $cls];
+                    // Build $classes using id_class_room as id (consistent with AJAX /lecturer-classes response)
+                    $seenClassIds = [];
+                    foreach ($siakadStudents as $s) {
+                        $cid  = $s['id_class_room'] ?? null;
+                        $cname = $s['kelas'] ?? null;
+                        if ($cid && $cname && !in_array($cid, $seenClassIds)) {
+                            $seenClassIds[]  = $cid;
+                            $classes[] = ['id' => $cid, 'name' => $cname];
+                        }
                     }
+
                     if ($selectedKelas) {
                         $filteredNims = [];
                         foreach ($siakadStudents as $s) {
-                            if ((isset($s['id_class_room']) && $s['id_class_room'] == $selectedKelas) || $s['kelas'] === $selectedKelas) {
+                            // $selectedKelas is id_class_room (numeric) from AJAX dropdown
+                            if (isset($s['id_class_room']) && (string)$s['id_class_room'] === (string)$selectedKelas) {
                                 $filteredNims[] = $s['nim'];
                             }
                         }

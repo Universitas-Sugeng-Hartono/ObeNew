@@ -39,12 +39,13 @@
                             <thead>
                                 <tr class="bg-light">
                                     <th width="5%">No.</th>
-                                    <th width="15%">Kode Mata Kuliah</th>
+                                    <th width="12%">Kode Mata Kuliah</th>
                                     <th>Nama Mata Kuliah</th>
-                                    <th width="8%">SKS</th>
-                                    <th width="15%">Prodi</th>
-                                    <th width="15%">Kurikulum</th>
-                                    <th width="35%">Pengaturan OBE</th>
+                                    <th width="6%">SKS</th>
+                                    <th width="8%" class="text-center">Semester</th>
+                                    <th width="14%">Prodi</th>
+                                    <th width="14%">Kurikulum</th>
+                                    <th width="32%">Pengaturan OBE</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -54,6 +55,7 @@
                                     <td><strong>{{ $item->kode_mk }}</strong></td>
                                     <td>{{ $item->nama_mk }}</td>
                                     <td>{{ $item->sks }}</td>
+                                    <td class="text-center font-weight-bold" style="font-size: 14px; color: #000000 !important;">{{ $item->semester ?? '-' }}</td>
                                     <td>{{ $item->prodis->NAMA_PRODI ?? 'Prodi tidak ditemukan' }}</td>
                                     <td>{{ $item->kurikulums->NAMA_KURIKULUM ?? 'Kurikulum tidak ditemukan' }}</td>
                                     <td>
@@ -90,7 +92,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="7" class="text-center text-muted">Data mata kuliah tidak ditemukan.</td>
+                                    <td colspan="8" class="text-center text-muted">Data mata kuliah tidak ditemukan.</td>
                                 </tr>
                                 @endforelse
                             </tbody>
