@@ -38,14 +38,17 @@ class Matkul extends Model
     {
         if (empty($siakadCourses)) return;
         foreach ($siakadCourses as $sc) {
+            $payload = [
+                'nama_mk' => $sc['name'],
+                'sks' => $sc['sks'] ?? 0,
+                'id_prodi' => $sc['id_prodi'] ?? null,
+            ];
+            if (!empty($sc['semester'])) {
+                $payload['semester'] = $sc['semester'];
+            }
             self::updateOrCreate(
                 ['kode_mk' => $sc['code']],
-                [
-                    'nama_mk' => $sc['name'],
-                    'sks' => $sc['sks'] ?? 0,
-                    'semester' => $sc['semester'] ?? null,
-                    'id_prodi' => $sc['id_prodi'] ?? null,
-                ]
+                $payload
             );
         }
     }

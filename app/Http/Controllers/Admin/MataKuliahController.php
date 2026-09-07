@@ -110,14 +110,18 @@ class MataKuliahController extends Controller
                 foreach ($matkulList as $mks) {
                     \Log::info('Matkul disimpan:', ['matkul' => $mks]);
 
+                    $payload = [
+                        'nama_mk'      => $mks['name'],
+                        'sks'          => $mks['sks_teori'] + $mks['sks_praktek'],
+                        'id_prodi'     => $mks['id_prodi'] ?? null,
+                    ];
+                    if (!empty($mks['semester'])) {
+                        $payload['semester'] = $mks['semester'];
+                    }
+
                     Matkul::updateOrCreate(
                         ['kode_mk' => $mks['code']],
-                        [
-                            'nama_mk'      => $mks['name'],
-                            'sks'          => $mks['sks_teori'] + $mks['sks_praktek'],
-                            'semester'     => $mks['semester'] ?? null,
-                            'id_prodi'     => $mks['id_prodi'] ?? null,
-                        ]
+                        $payload
                     );
                 }
                 DB::commit();

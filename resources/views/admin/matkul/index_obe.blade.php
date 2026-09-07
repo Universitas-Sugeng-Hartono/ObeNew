@@ -55,7 +55,11 @@
                                     <td><strong>{{ $item->kode_mk }}</strong></td>
                                     <td>{{ $item->nama_mk }}</td>
                                     <td>{{ $item->sks }}</td>
-                                    <td class="text-center font-weight-bold" style="font-size: 14px; color: #000000 !important;">{{ $item->semester ?? '-' }}</td>
+                                    <td class="text-center align-middle">
+                                        <span class="badge badge-dark px-2 py-1 font-weight-bold" style="background-color: #212529 !important; color: #ffffff !important; font-size: 13px !important; border-radius: 6px; min-width: 28px; display: inline-block;">
+                                            {{ $item->semester ?? '-' }}
+                                        </span>
+                                    </td>
                                     <td>{{ $item->prodis->NAMA_PRODI ?? 'Prodi tidak ditemukan' }}</td>
                                     <td>{{ $item->kurikulums->NAMA_KURIKULUM ?? 'Kurikulum tidak ditemukan' }}</td>
                                     <td>
@@ -404,6 +408,7 @@ $(document).ready(function() {
         for (let field in errors) {
             errors[field].forEach(err => {
                 list += `<li>${err}</li>`;
+                
             });
         }
         list += '</ul>';
