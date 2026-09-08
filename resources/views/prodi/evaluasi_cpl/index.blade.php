@@ -404,10 +404,17 @@
                                                 <td class="text-left font-weight-bold text-dark">
                                                     {{ $dist['kode_mk'] }} - {{ $dist['nama_mk'] }}
                                                 </td>
-                                                <td class="text-success font-weight-bold">{{ $dist['sangat_baik'] }}</td>
-                                                <td class="text-primary font-weight-bold">{{ $dist['cukup'] }}</td>
-                                                <td class="text-warning font-weight-bold">{{ $dist['baik'] }}</td>
-                                                <td class="text-danger font-weight-bold">{{ $dist['kurang'] }}</td>
+                                                @if($dist['has_data'])
+                                                    <td class="text-success font-weight-bold">{{ $dist['sangat_baik'] }}</td>
+                                                    <td class="text-primary font-weight-bold">{{ $dist['cukup'] }}</td>
+                                                    <td class="text-warning font-weight-bold">{{ $dist['baik'] }}</td>
+                                                    <td class="text-danger font-weight-bold">{{ $dist['kurang'] }}</td>
+                                                @else
+                                                    <td class="text-muted font-italic" title="Belum ada data nilai">-</td>
+                                                    <td class="text-muted font-italic" title="Belum ada data nilai">-</td>
+                                                    <td class="text-muted font-italic" title="Belum ada data nilai">-</td>
+                                                    <td class="text-muted font-italic" title="Belum ada data nilai">-</td>
+                                                @endif
                                             </tr>
                                         @empty
                                             <tr><td colspan="6" class="py-3 text-muted">Belum ada data mata kuliah.</td></tr>
@@ -471,7 +478,14 @@
                                 <h5 class="text-center font-weight-normal text-secondary mb-3" style="font-size: 22px; font-family: sans-serif;">
                                     Peta Output Mata Kuliah ({{ $selectedCpl->kode_cpl ?? 'CPL' }})
                                 </h5>
-                                <canvas id="radarCplMkChart"></canvas>
+                                @if(count($radarCpmkData) > 0)
+                                    <canvas id="radarCplMkChart"></canvas>
+                                @else
+                                    <div class="alert alert-light text-center py-5 border rounded font-weight-bold text-muted my-4">
+                                        <i class="fas fa-info-circle fa-2x text-info mb-2 d-block"></i>
+                                        Belum ada data nilai riil asesmen mahasiswa untuk mata kuliah pendukung CPL ini.
+                                    </div>
+                                @endif
                             </div>
                         </div>
                         <div class="col-lg-4 col-md-12 mt-4 mt-lg-0">
@@ -791,7 +805,7 @@ $(document).ready(function() {
             data: {
                 labels: ['1. Dibawah Standar', '2. Sesuai Standar', '3. Melebihi Standar'],
                 datasets: [{
-                    data: [25.35, 70.42, 4.23],
+                    data: @json($overallSebaran),
                     backgroundColor: ['#dc3545', '#007bff', '#28a745'],
                     borderRadius: 6
                 }]

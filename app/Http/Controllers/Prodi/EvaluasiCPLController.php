@@ -105,6 +105,11 @@ class EvaluasiCPLController extends Controller
             $sumCpl = 0;
             $countCpl = 0;
 
+            // Ambil ID CPMK dan MK terkait CPL ini
+            $cpmkIdsForCpl = CPMKCPL::where('id_cpl', $cpl->id)->pluck('id_cpmk');
+            $mkIdsFromCpmk = MKCPMK::whereIn('id_cpmk', $cpmkIdsForCpl)->pluck('id_mk');
+            $assIds = Assesment::whereIn('id_matkul', $mkIdsFromCpmk)->pluck('id');
+
             foreach ($years as $yr) {
                 $nims = Mahasiswa::where('prodi', $selectedProdi)
                     ->where('angkatan', $yr)
@@ -114,18 +119,24 @@ class EvaluasiCPLController extends Controller
                     ->where('id_cpl', $cpl->id)
                     ->avg('nilai_cpl');
 
-                if ($avgScore === null) {
-                    // Hitung riil dari NilaiAssesment mahasiswa angkatan tersebut
-                    $avgScore = NilaiAssesment::whereIn('nim', $nims)->avg('nilai') ?? 75;
+                if ($avgScore === null && $nims->isNotEmpty() && $assIds->isNotEmpty()) {
+                    $avgScore = NilaiAssesment::whereIn('id_assesment', $assIds)
+                        ->whereIn('nim', $nims)
+                        ->whereNotNull('nilai')
+                        ->avg('nilai');
                 }
 
-                $val100 = (float)$avgScore;
-                $tahunanMatrix[$cpl->id][$yr] = round($val100, 2);
-                $sumCpl += $val100;
-                $countCpl++;
+                if ($avgScore !== null) {
+                    $val100 = (float)$avgScore;
+                    $tahunanMatrix[$cpl->id][$yr] = round($val100, 2);
+                    $sumCpl += $val100;
+                    $countCpl++;
+                } else {
+                    $tahunanMatrix[$cpl->id][$yr] = null;
+                }
             }
 
-            $tahunanAvgPerCpl[$cpl->id] = $countCpl > 0 ? round($sumCpl / $countCpl, 2) : 75;
+            $tahunanAvgPerCpl[$cpl->id] = $countCpl > 0 ? round($sumCpl / $countCpl, 2) : null;
         }
 
         // 2. Evaluasi CPL Tiap Siklus
@@ -145,22 +156,26 @@ class EvaluasiCPLController extends Controller
         foreach ($cpls as $cpl) {
             $scores1 = [];
             foreach ($siklus1Years as $y) {
-                if (isset($tahunanMatrix[$cpl->id][$y])) {
+                if (isset($tahunanMatrix[$cpl->id][$y]) && $tahunanMatrix[$cpl->id][$y] !== null) {
                     $scores1[] = $tahunanMatrix[$cpl->id][$y];
                 }
             }
-            $avg1 = !empty($scores1) ? (array_sum($scores1) / count($scores1)) : 75;
+            $avg1 = !empty($scores1) ? (array_sum($scores1) / count($scores1)) : null;
 
             $scores2 = [];
             foreach ($siklus2Years as $y) {
-                if (isset($tahunanMatrix[$cpl->id][$y])) {
+                if (isset($tahunanMatrix[$cpl->id][$y]) && $tahunanMatrix[$cpl->id][$y] !== null) {
                     $scores2[] = $tahunanMatrix[$cpl->id][$y];
                 }
             }
-            $avg2 = !empty($scores2) ? (array_sum($scores2) / count($scores2)) : 80;
+            $avg2 = !empty($scores2) ? (array_sum($scores2) / count($scores2)) : null;
 
-            $evalVal = $avg2;
-            if ($evalVal < 70) {
+            $evalVal = $avg2 ?? $avg1;
+            if ($evalVal === null) {
+                $status = '-';
+                $statusLabel = 'Belum Ada Data';
+                $badgeClass = 'badge-secondary';
+            } elseif ($evalVal < 70) {
                 $status = 'P';
                 $statusLabel = 'P (Priority - Perbaikan)';
                 $badgeClass = 'badge-danger';
@@ -175,8 +190,8 @@ class EvaluasiCPLController extends Controller
             }
 
             $siklusMatrix[$cpl->id] = [
-                'siklus1' => round($avg1, 2),
-                'siklus2' => round($avg2, 2),
+                'siklus1' => $avg1 !== null ? round($avg1, 2) : null,
+                'siklus2' => $avg2 !== null ? round($avg2, 2) : null,
                 'status'  => $status,
                 'status_label' => $statusLabel,
                 'badge_class' => $badgeClass,
@@ -189,6 +204,11 @@ class EvaluasiCPLController extends Controller
 
         $mkDistribution = [];
         $studentNims = $students->pluck('nim');
+
+        $totalRealKurang = 0;
+        $totalRealSesuai = 0;
+        $totalRealMelebihi = 0;
+        $totalRealGradesCount = 0;
 
         foreach ($matkuls as $mk) {
             $assesmentIds = Assesment::where('id_matkul', $mk->id)->pluck('id');
@@ -204,22 +224,32 @@ class EvaluasiCPLController extends Controller
                 $cukup      = $mkGrades->filter(fn($v) => $v >= 60 && $v < 70)->count();
                 $kurang     = $mkGrades->filter(fn($v) => $v < 60)->count();
                 $avgScoreMk = round($mkGrades->avg(), 2);
-            } else {
-                $totalMhsMk = count($students) > 0 ? count($students) : 1;
-                $sangatBaik = round($totalMhsMk * 0.40);
-                $baik       = round($totalMhsMk * 0.35);
-                $cukup      = round($totalMhsMk * 0.20);
-                $kurang     = max(0, $totalMhsMk - ($sangatBaik + $baik + $cukup));
-                $avgScoreMk = 76.5;
-            }
+                $hasData    = true;
 
-            $pctDibawah  = round(($kurang / $totalMhsMk) * 100, 1);
-            $pctSesuai   = round((($cukup + $baik) / $totalMhsMk) * 100, 1);
-            $pctMelebihi = round(($sangatBaik / $totalMhsMk) * 100, 1);
+                $pctDibawah  = round(($kurang / $totalMhsMk) * 100, 1);
+                $pctSesuai   = round((($cukup + $baik) / $totalMhsMk) * 100, 1);
+                $pctMelebihi = round(($sangatBaik / $totalMhsMk) * 100, 1);
+
+                $totalRealKurang += $kurang;
+                $totalRealSesuai += ($cukup + $baik);
+                $totalRealMelebihi += $sangatBaik;
+                $totalRealGradesCount += $totalMhsMk;
+            } else {
+                $hasData    = false;
+                $sangatBaik = 0;
+                $baik       = 0;
+                $cukup      = 0;
+                $kurang     = 0;
+                $avgScoreMk = 0;
+                $pctDibawah  = 0;
+                $pctSesuai   = 0;
+                $pctMelebihi = 0;
+            }
 
             $mkDistribution[$mk->id] = [
                 'kode_mk'          => $mk->kode_mk,
                 'nama_mk'          => $mk->nama_mk,
+                'has_data'         => $hasData,
                 'total_mhs'        => $totalMhsMk,
                 'avg_score'        => $avgScoreMk,
                 'sangat_baik'      => $sangatBaik,
@@ -232,6 +262,16 @@ class EvaluasiCPLController extends Controller
             ];
         }
 
+        if ($totalRealGradesCount > 0) {
+            $overallSebaran = [
+                round(($totalRealKurang / $totalRealGradesCount) * 100, 1),
+                round(($totalRealSesuai / $totalRealGradesCount) * 100, 1),
+                round(($totalRealMelebihi / $totalRealGradesCount) * 100, 1)
+            ];
+        } else {
+            $overallSebaran = [0, 0, 0];
+        }
+
         // 4. Analisis Berdasarkan CP Prodi - Peta Output by MK (TAB 4 - PILIH CPL)
         $selectedCplId = $request->get('id_cpl', $cpls->first()->id ?? null);
         $selectedCpl   = CPL::find($selectedCplId);
@@ -239,29 +279,24 @@ class EvaluasiCPLController extends Controller
         $radarCpmkLabels = [];
         $radarCpmkData   = [];
 
-        // Cari MK yang berjalan di semester & tahun akademik yang dipilih dan mendukung CPL ini
-        $cpmkIdsForCpl = CPMKCPL::where('id_cpl', $selectedCplId)->pluck('id_cpmk');
-        $cpmksForCpl   = CPMK::whereIn('id', $cpmkIdsForCpl)->get();
+        if ($selectedCpl) {
+            $cpmkIdsForCpl = CPMKCPL::where('id_cpl', $selectedCplId)->pluck('id_cpmk');
+            $mkIdsFromCpmk = MKCPMK::whereIn('id_cpmk', $cpmkIdsForCpl)->pluck('id_mk');
+            $subMatkulIds  = SubCPMK::whereIn('id_cpmk', $cpmkIdsForCpl)->whereNotNull('id_matkul')->pluck('id_matkul');
+            $targetMkIds   = $mkIdsFromCpmk->merge($subMatkulIds)->unique();
 
-        // Cari MK yang terkait dengan CPMK CPL ini
-        $mkIdsFromCpmk = MKCPMK::whereIn('id_cpmk', $cpmkIdsForCpl)->pluck('id_mk');
-        $subMatkulIds  = SubCPMK::whereIn('id_cpmk', $cpmkIdsForCpl)->whereNotNull('id_matkul')->pluck('id_matkul');
-        $targetMkIds   = $mkIdsFromCpmk->merge($subMatkulIds)->unique();
+            $activeMatkuls = $matkuls->whereIn('id', $targetMkIds);
 
-        $activeMatkuls = $matkuls->whereIn('id', $targetMkIds);
-        if ($activeMatkuls->isEmpty()) {
-            $activeMatkuls = $matkuls->take(8);
-        }
-
-        foreach ($activeMatkuls as $mk) {
-            $radarCpmkLabels[] = $mk->nama_mk;
-            
-            // Hitung nilai riil capaian MK ini
-            $assIds = Assesment::where('id_matkul', $mk->id)->pluck('id');
-            $realAvg = NilaiAssesment::whereIn('id_assesment', $assIds)->whereIn('nim', $studentNims)->avg('nilai');
-            
-            $sc100 = $realAvg ? (float)$realAvg : (72 + (($mk->id * 5) % 20));
-            $radarCpmkData[] = $skalaMode === '4' ? round($sc100 / 25, 2) : round($sc100, 1);
+            foreach ($activeMatkuls as $mk) {
+                $assIds = Assesment::where('id_matkul', $mk->id)->pluck('id');
+                $realAvg = NilaiAssesment::whereIn('id_assesment', $assIds)->whereIn('nim', $studentNims)->whereNotNull('nilai')->avg('nilai');
+                
+                if ($realAvg !== null) {
+                    $radarCpmkLabels[] = $mk->nama_mk;
+                    $sc100 = (float)$realAvg;
+                    $radarCpmkData[] = $skalaMode === '4' ? round($sc100 / 25, 2) : round($sc100, 1);
+                }
+            }
         }
 
         // 5. Analisis Berdasarkan Mahasiswa (TAB 5 - PILIH MAHASISWA)
@@ -277,17 +312,25 @@ class EvaluasiCPLController extends Controller
         if ($selectedStudent) {
             foreach ($cpls as $index => $cpl) {
                 $cplCode = $cpl->kode_cpl ?: 'CP-' . ($index + 1);
-                $studentRadarLabels[] = $cplCode;
 
                 $hasHasil = Hasil::where('nim', $selectedNim)->where('id_cpl', $cpl->id)->first();
                 if ($hasHasil && $hasHasil->nilai_cpl !== null) {
                     $val100 = (float)$hasHasil->nilai_cpl;
                 } else {
-                    // Hitung nilai riil mahasiswa untuk CPL ini
-                    $val100 = NilaiAssesment::where('nim', $selectedNim)->avg('nilai') ?? (75 + (($index * 4) % 20));
+                    $cpmkIdsForCpl = CPMKCPL::where('id_cpl', $cpl->id)->pluck('id_cpmk');
+                    $mkIdsFromCpmk = MKCPMK::whereIn('id_cpmk', $cpmkIdsForCpl)->pluck('id_mk');
+                    $assIds = Assesment::whereIn('id_matkul', $mkIdsFromCpmk)->pluck('id');
+                    
+                    $val100 = NilaiAssesment::whereIn('id_assesment', $assIds)
+                        ->where('nim', $selectedNim)
+                        ->whereNotNull('nilai')
+                        ->avg('nilai');
                 }
 
-                $studentRadarData[] = $skalaMode === '4' ? round($val100 / 25, 2) : round($val100, 1);
+                if ($val100 !== null) {
+                    $studentRadarLabels[] = $cplCode;
+                    $studentRadarData[]   = $skalaMode === '4' ? round($val100 / 25, 2) : round($val100, 1);
+                }
             }
         }
 
@@ -303,13 +346,10 @@ class EvaluasiCPLController extends Controller
             : [];
         
         $dosenMatkulsList = Matkul::whereIn('kode_mk', $dosenMks)->get();
-        if ($dosenMatkulsList->isEmpty()) {
-            $dosenMatkulsList = $matkuls->take(5);
-        }
 
         foreach ($dosenMatkulsList as $dmk) {
             $assIds = Assesment::where('id_matkul', $dmk->id)->pluck('id');
-            $dmkGrades = NilaiAssesment::whereIn('id_assesment', $assIds)->pluck('nilai');
+            $dmkGrades = NilaiAssesment::whereIn('id_assesment', $assIds)->whereNotNull('nilai')->pluck('nilai');
 
             if ($dmkGrades->isNotEmpty()) {
                 $sb = $dmkGrades->filter(fn($v) => $v >= 80)->count();
@@ -317,22 +357,27 @@ class EvaluasiCPLController extends Controller
                 $c  = $dmkGrades->filter(fn($v) => $v >= 60 && $v < 70)->count();
                 $k  = $dmkGrades->filter(fn($v) => $v < 60)->count();
                 $avgSc = $dmkGrades->avg();
+                $hasDataDosen = true;
             } else {
-                $sb = 15; $b = 10; $c = 5; $k = 2;
-                $avgSc = 76.0;
+                $sb = 0; $b = 0; $c = 0; $k = 0;
+                $avgSc = null;
+                $hasDataDosen = false;
             }
 
             $dosenMkDistribution[] = [
                 'kode_mk'     => $dmk->kode_mk,
                 'nama_mk'     => $dmk->nama_mk,
+                'has_data'    => $hasDataDosen,
                 'sangat_baik' => $sb,
                 'cukup'       => $c,
                 'baik'        => $b,
                 'kurang'      => $k,
             ];
 
-            $dosenRadarLabels[] = $dmk->nama_mk;
-            $dosenRadarData[]   = $skalaMode === '4' ? round($avgSc / 25, 2) : round($avgSc, 1);
+            if ($hasDataDosen && $avgSc !== null) {
+                $dosenRadarLabels[] = $dmk->nama_mk;
+                $dosenRadarData[]   = $skalaMode === '4' ? round($avgSc / 25, 2) : round($avgSc, 1);
+            }
         }
 
         $standarMinimum = $skalaMode === '4' ? 2.80 : 70.0;
@@ -340,7 +385,7 @@ class EvaluasiCPLController extends Controller
         return view('prodi.evaluasi_cpl.index', compact(
             'programs', 'selectedProdi', 'cpls', 'years', 'tahunanMatrix', 
             'tahunanAvgPerCpl', 'siklus1Years', 'siklus2Years', 'siklusMatrix', 
-            'matkuls', 'mkDistribution', 'selectedMk', 'selectedMkId', 
+            'matkuls', 'mkDistribution', 'overallSebaran', 'selectedMk', 'selectedMkId', 
             'selectedCpl', 'selectedCplId', 'radarCpmkLabels', 'radarCpmkData', 
             'students', 'selectedNim', 'selectedStudent', 'studentRadarLabels', 'studentRadarData',
             'dosens', 'selectedNip', 'selectedDosen', 'dosenMkDistribution', 'dosenRadarLabels', 'dosenRadarData',
