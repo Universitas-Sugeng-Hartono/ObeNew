@@ -20,14 +20,14 @@ class CPMKController extends Controller
 
         $query = CPMK::with('matkuls');
         
-        if ($prodiId) {
+        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
             $query->where('program_id', $prodiId);
         } elseif ($userRole == 5) {
             $taughtMatkuls = $this->getTaughtMatkulCodes();
             $prodiIds = [];
             if (!empty($taughtMatkuls)) {
-                $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
+                $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->filter()->unique()->toArray();
             }
             $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
             if ($request->filled('program_id')) {
@@ -352,8 +352,21 @@ class CPMKController extends Controller
                         'semester' => $semesterSetting
                     ]);
 
+                $siakadCourses = [];
                 if ($response->successful()) {
                     $siakadCourses = $response->json('data') ?? [];
+                }
+
+                if (empty($siakadCourses)) {
+                    $fallbackResp = Http::withToken($token)
+                        ->acceptJson()
+                        ->get('http://127.0.0.1:8081/api/lecturer-courses');
+                    if ($fallbackResp->successful()) {
+                        $siakadCourses = $fallbackResp->json('data') ?? [];
+                    }
+                }
+
+                if (!empty($siakadCourses)) {
                     Matkul::syncTaughtCourses($siakadCourses);
                     $taughtMatkuls = array_column($siakadCourses, 'code');
                 }

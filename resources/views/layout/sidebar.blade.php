@@ -31,9 +31,13 @@
                 <li class="sidebar-item"><a href="/matkul?mode=obe" class="sidebar-link"><span class="hide-menu">
                             {{ $menuNum++ }}. {{ session('siakad_user_role') == 5 ? 'Mata Kuliah diampu' : 'Daftar Mata Kuliah OBE' }}</span></a>
                 </li>
+                @if(session('siakad_user_role') != 5)
                 <li class="sidebar-item"><a href="/subcpmk" class="sidebar-link"><span class="hide-menu">
                             {{ $menuNum++ }}. Sub CPMK</span></a>
                 </li>
+                @else
+                    @php $menuNum++; @endphp
+                @endif
                 <li class="sidebar-item"><a href="/nilai_assesment" class="sidebar-link"><span class="hide-menu">
                             {{ $menuNum++ }}. Nilai & Portofolio Mahasiswa</span></a>
                 </li>

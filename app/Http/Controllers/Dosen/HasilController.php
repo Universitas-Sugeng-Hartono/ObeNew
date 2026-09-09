@@ -212,6 +212,9 @@ class HasilController extends Controller
 
             if ($cpmkCplMappings->isNotEmpty()) {
                 foreach ($cpmkCplMappings as $mapping) {
+                    $w = ($mapping->bobot > 0) ? (float)$mapping->bobot : 1.0;
+                    $totalCpmkWeight += $w;
+
                     $score = $cpmkScoreMap[$mapping->id_cpmk] ?? null;
                     if ($score === null) {
                         $score = $this->calculateStudentCpmkScore($nim, $mapping->id_cpmk);
@@ -221,9 +224,7 @@ class HasilController extends Controller
                     }
 
                     if ($score !== null) {
-                        $w = ($mapping->bobot > 0) ? (float)$mapping->bobot : 1.0;
                         $totalWeightedCpmk += ($score * $w);
-                        $totalCpmkWeight   += $w;
                     }
                 }
 
@@ -283,56 +284,44 @@ class HasilController extends Controller
 
     /**
      * Helper: Hitung Nilai CPMK seorang mahasiswa
+     *
+     * PENTING: Filter Sub-CPMK by id_matkul jika tersedia, untuk mencegah
+     * nilai dari matkul lain yang kebetulan memakai CPMK yang sama ikut terhitung.
      */
     private function calculateStudentCpmkScore($nim, $idCpmk, $idMatkul = null)
     {
         $cpmk = \App\Models\CPMK::find($idCpmk);
         if (!$cpmk) return null;
 
-        $subCpmks = \App\Models\SubCPMK::where('id_cpmk', $idCpmk)->get();
-
-        if ($subCpmks->isNotEmpty()) {
-            $totalSubScore = 0;
-            $countSubWithScore = 0;
-
-            foreach ($subCpmks as $subCpmk) {
-                $subScore = $this->calculateStudentSubCpmkScore($nim, $subCpmk->id);
-                if ($subScore !== null) {
-                    $totalSubScore += $subScore;
-                    $countSubWithScore++;
-                }
-            }
-
-            if ($countSubWithScore > 0) {
-                return $totalSubScore / $countSubWithScore;
-            }
-        }
-
-        if (!$idMatkul) {
-            $idMatkul = $cpmk->id_cpmk;
-            if (!$idMatkul) {
-                $mkCpmk = \App\Models\MKCPMK::where('id_cpmk', $idCpmk)->first();
-                if ($mkCpmk) {
-                    $idMatkul = $mkCpmk->id_mk;
-                }
-            }
-        }
-
+        // Filter Sub-CPMK by matkul jika tersedia (mencegah cross-matkul bleeding)
+        $subCpmkQuery = \App\Models\SubCPMK::where('id_cpmk', $idCpmk);
         if ($idMatkul) {
-            $assesments = \App\Models\Assesment::where('id_matkul', $idMatkul)
-                ->where('is_active', true)
-                ->pluck('id');
-            if ($assesments->isNotEmpty()) {
-                $grades = \App\Models\NilaiAssesment::where('nim', $nim)
-                    ->whereIn('id_assesment', $assesments)
-                    ->whereNotNull('nilai')
-                    ->pluck('nilai');
-                if ($grades->isNotEmpty()) {
-                    return $grades->avg();
-                }
+            $subCpmkQuery->where('id_matkul', $idMatkul);
+        }
+        $subCpmks = $subCpmkQuery->get();
+
+        // Jika tidak ada Sub-CPMK untuk matkul ini → belum dikonfigurasi, return null
+        if ($subCpmks->isEmpty()) {
+            return null;
+        }
+
+        // Hitung berdasarkan Sub-CPMK → Bobot Assessment
+        $totalSubScore = 0;
+        $countSubWithScore = 0;
+
+        foreach ($subCpmks as $subCpmk) {
+            $subScore = $this->calculateStudentSubCpmkScore($nim, $subCpmk->id);
+            if ($subScore !== null) {
+                $totalSubScore += $subScore;
+                $countSubWithScore++;
             }
         }
 
+        if ($countSubWithScore > 0) {
+            return $totalSubScore / $countSubWithScore;
+        }
+
+        // Sub-CPMK ada tapi Bobot Assessment belum dikonfigurasi atau nilai belum diinput → null
         return null;
     }
 

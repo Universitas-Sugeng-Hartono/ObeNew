@@ -25,12 +25,10 @@
                             </a>
                         </div>
                         <form method="GET" action="{{ route('matkul.index') }}" class="d-flex align-items-center" style="gap: 8px;">
-                            <select name="id_prodi" class="form-control form-control-sm" style="min-width: 180px;" onchange="this.form.submit()" {{ isset($prodi) && count($prodi) == 1 ? 'disabled' : '' }}>
-                                @if(!isset($prodi) || count($prodi) > 1)
-                                    <option value="">-- Semua Prodi --</option>
-                                @endif
+                            <select name="id_prodi" class="form-control form-control-sm" style="min-width: 180px;" onchange="this.form.submit()">
+                                <option value="">-- Semua Prodi --</option>
                                 @foreach($prodi as $p)
-                                    <option value="{{ $p->ID_PRODI }}" {{ (request('id_prodi') == $p->ID_PRODI || (count($prodi) == 1 && $prodi->first()->ID_PRODI == $p->ID_PRODI)) ? 'selected' : '' }}>{{ $p->NAMA_PRODI }}</option>
+                                    <option value="{{ $p->ID_PRODI }}" {{ request('id_prodi') == $p->ID_PRODI ? 'selected' : '' }}>{{ $p->NAMA_PRODI }}</option>
                                 @endforeach
                             </select>
                             <input type="text" name="search" class="form-control form-control-sm" placeholder="Cari Kode atau Nama MK..." value="{{ request('search') }}">

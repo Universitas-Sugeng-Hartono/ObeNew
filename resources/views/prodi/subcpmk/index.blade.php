@@ -24,7 +24,7 @@
                         <form method="GET" action="{{ route('subcpmk.index') }}">
                             <div class="row">
                                 <div class="col-md-6">
-                                    <select name="program_id" class="form-control btn-sm">
+                                    <select name="program_id" class="form-control btn-sm" onchange="this.form.submit()">
                                         <option value="">- Pilih Prodi -</option>
                                         @foreach ($programs as $prog)
                                             <option value="{{ $prog->ID_PRODI }}" {{ request('program_id') == $prog->ID_PRODI ? 'selected' : '' }}>

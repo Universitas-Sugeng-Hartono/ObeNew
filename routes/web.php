@@ -106,6 +106,7 @@ Route::middleware('checkToken')->group(function () {
         Route::get('/nilai_assesment/export-template', [NilaiAssesmentController::class, 'exportTemplate'])->name('nilai_assesment.export_template');
         Route::get('/get-cpmk-scores/{nim}/{id_matkul}', [NilaiAssesmentController::class, 'getCpmkScores'])->name('nilai_assesment.cpmk_scores');
         Route::post('/assesment/{id}/toggle-active', [NilaiAssesmentController::class, 'toggleAssesmentActive'])->name('assesment.toggle_active');
+        Route::post('/nilai_assesment/recalculate', [NilaiAssesmentController::class, 'recalculate'])->name('nilai_assesment.recalculate');
         Route::post('/nilai-rumus/{id_matkul}', [NilaiAssesmentController::class, 'saveRumus'])->name('nilai_assesment.save_rumus');
         Route::delete('/nilai-rumus/{id_matkul}', [NilaiAssesmentController::class, 'deleteRumus'])->name('nilai_assesment.delete_rumus');
 

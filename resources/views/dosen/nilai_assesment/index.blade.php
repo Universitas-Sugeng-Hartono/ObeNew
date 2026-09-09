@@ -183,6 +183,13 @@
                                 <i class="fas fa-calculator mr-1"></i> Set Rumus
                             </button>
                             @endif
+
+                            {{-- Recalculate Portofolio OBE --}}
+                            <button type="button" class="btn btn-warning shadow-sm btn-recalculate-all text-dark font-weight-bold"
+                                    data-prodi="{{ $selectedProgram }}" data-tahun="{{ $tahunAjaran }}"
+                                    title="Hitung ulang nilai CPL & CPMK untuk seluruh mahasiswa prodi ini">
+                                <i class="fas fa-sync-alt mr-1"></i> Recalculate Portofolio
+                            </button>
                         </div>
 
                         {{-- Print Header (only visible when printing) --}}
@@ -279,6 +286,11 @@
                                                 <button type="button" class="btn btn-sm btn-info text-white btn-detail-nilai btn-rounded shadow-sm px-2 py-1 mr-1"
                                                         data-nim="{{ $mhs->nim }}" data-nama="{{ $mhs->nama }}" style="font-size: 11px;">
                                                     <i class="fas fa-eye"></i> Detail Ujian
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-warning text-dark btn-recalculate-single btn-rounded shadow-sm px-2 py-1 mr-1"
+                                                        data-nim="{{ $mhs->nim }}" data-nama="{{ $mhs->nama }}" data-prodi="{{ $selectedProgram }}" data-tahun="{{ $tahunAjaran }}" style="font-size: 11px;"
+                                                        title="Hitung Ulang (Recalculate) CPL & CPMK Mahasiswa ini">
+                                                    <i class="fas fa-sync-alt"></i> Reload OBE
                                                 </button>
                                                 <a href="{{ route('hasil.show', [$mhs->nim, 'from' => 'nilai_assesment']) }}"
                                                    class="btn btn-sm btn-success text-white btn-rounded shadow-sm px-2 py-1" style="font-size: 11px;">
@@ -894,6 +906,88 @@ $(document).on('click', '.btn-view-course-grades', function() {
 $('#btnBackToCourses').on('click', function() {
     $('#wrapperGradeDetails').hide();
     $('#wrapperCourseList').fadeIn(200);
+});
+
+// Recalculate Single Mahasiswa
+$(document).on('click', '.btn-recalculate-single', function() {
+    const btn = $(this);
+    const nim = btn.data('nim');
+    const nama = btn.data('nama');
+    const prodi = btn.data('prodi');
+    const tahun = btn.data('tahun');
+    const originalHtml = btn.html();
+
+    btn.html('<i class="fas fa-spinner fa-spin"></i>').prop('disabled', true);
+
+    $.ajax({
+        url: "{{ route('nilai_assesment.recalculate') }}",
+        type: "POST",
+        data: {
+            _token: "{{ csrf_token() }}",
+            nim: nim,
+            program_id: prodi,
+            tahun_ajaran: tahun
+        },
+        success: function(res) {
+            btn.html(originalHtml).prop('disabled', false);
+            if(res.success) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire('Berhasil!', res.message, 'success');
+                } else {
+                    alert(res.message);
+                }
+            } else {
+                alert(res.message || 'Gagal menghitung ulang.');
+            }
+        },
+        error: function(err) {
+            btn.html(originalHtml).prop('disabled', false);
+            alert('Terjadi kesalahan server saat recalculate.');
+        }
+    });
+});
+
+// Recalculate All Mahasiswa
+$(document).on('click', '.btn-recalculate-all', function() {
+    const btn = $(this);
+    const prodi = btn.data('prodi');
+    const tahun = btn.data('tahun');
+    const originalHtml = btn.html();
+
+    if(!prodi) {
+        alert('Silakan pilih Program Studi terlebih dahulu.');
+        return;
+    }
+
+    if(!confirm('Hitung ulang (recalculate) nilai CPL & CPMK portofolio untuk SELURUH mahasiswa di prodi ini?')) return;
+
+    btn.html('<i class="fas fa-spinner fa-spin mr-1"></i> Memproses...').prop('disabled', true);
+
+    $.ajax({
+        url: "{{ route('nilai_assesment.recalculate') }}",
+        type: "POST",
+        data: {
+            _token: "{{ csrf_token() }}",
+            program_id: prodi,
+            tahun_ajaran: tahun
+        },
+        success: function(res) {
+            btn.html(originalHtml).prop('disabled', false);
+            if(res.success) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire('Berhasil!', res.message, 'success');
+                } else {
+                    alert(res.message);
+                }
+            } else {
+                alert(res.message || 'Gagal menghitung ulang.');
+            }
+        },
+        error: function(err) {
+            btn.html(originalHtml).prop('disabled', false);
+            alert('Terjadi kesalahan server saat recalculate.');
+        }
+    });
 });
 </script>
 @endsection

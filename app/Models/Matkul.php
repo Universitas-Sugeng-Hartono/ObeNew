@@ -52,4 +52,55 @@ class Matkul extends Model
             );
         }
     }
+
+    public static function getTaughtMatkulCodes()
+    {
+        $token = session('siakad_token');
+        $dosenNip = session('siakad_user_nidn');
+        
+        $taughtMatkuls = [];
+        if ($token) {
+            try {
+                $tahunAjaranSetting = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+                $semesterSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+                $response = \Illuminate\Support\Facades\Http::withToken($token)
+                    ->acceptJson()
+                    ->get('http://127.0.0.1:8081/api/lecturer-courses', [
+                        'tahun_ajaran' => $tahunAjaranSetting,
+                        'semester' => $semesterSetting
+                    ]);
+
+                $siakadCourses = [];
+                if ($response->successful()) {
+                    $siakadCourses = $response->json('data') ?? [];
+                }
+
+                if (empty($siakadCourses)) {
+                    $fallbackResp = \Illuminate\Support\Facades\Http::withToken($token)
+                        ->acceptJson()
+                        ->get('http://127.0.0.1:8081/api/lecturer-courses');
+                    if ($fallbackResp->successful()) {
+                        $siakadCourses = $fallbackResp->json('data') ?? [];
+                    }
+                }
+
+                if (!empty($siakadCourses)) {
+                    self::syncTaughtCourses($siakadCourses);
+                    $taughtMatkuls = array_column($siakadCourses, 'code');
+                }
+            } catch (\Exception $e) {
+                \Log::error('Gagal mengambil mata kuliah dosen dari SIAKAD: ' . $e->getMessage());
+            }
+        }
+
+        if (empty($taughtMatkuls) && $dosenNip) {
+            $normalizedNip = ltrim($dosenNip, '0');
+            $dosen = \App\Models\Dosen::whereRaw("TRIM(LEADING '0' FROM nip) = ?", [$normalizedNip])->first();
+            if ($dosen) {
+                $taughtMatkuls = \App\Models\DosenMatkul::where('nip', $dosen->nip)->pluck('kode_mk')->toArray();
+            }
+        }
+        
+        return $taughtMatkuls;
+    }
 }

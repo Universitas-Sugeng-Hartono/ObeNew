@@ -27,39 +27,10 @@ class SubCPMKController extends Controller
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
             $query->where('program_id', $prodiId);
         } elseif ($userRole == 5) {
-            $taughtMatkuls = [];
-            if ($token) {
-                try {
-                    $tahunAjaranSetting = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-                    $semesterSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
-                    $response = \Illuminate\Support\Facades\Http::withToken($token)
-                        ->acceptJson()
-                        ->get('http://127.0.0.1:8081/api/lecturer-courses', [
-                            'tahun_ajaran' => $tahunAjaranSetting,
-                            'semester' => $semesterSetting
-                        ]);
-
-                    if ($response->successful()) {
-                        $siakadCourses = $response->json('data') ?? [];
-                        \App\Models\Matkul::syncTaughtCourses($siakadCourses);
-                        $taughtMatkuls = array_column($siakadCourses, 'code');
-                    }
-                } catch (\Exception $e) {
-                    \Log::error('Gagal mengambil mata kuliah dosen dari SIAKAD: ' . $e->getMessage());
-                }
-            }
-
-            if (empty($taughtMatkuls) && $dosenNip) {
-                $normalizedNip = ltrim($dosenNip, '0');
-                $dosen = Dosen::whereRaw("TRIM(LEADING '0' FROM nip) = ?", [$normalizedNip])->first();
-                if ($dosen) {
-                    $taughtMatkuls = DosenMatkul::where('nip', $dosen->nip)->pluck('kode_mk')->toArray();
-                }
-            }
-
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes();
             $prodiIds = [];
             if (!empty($taughtMatkuls)) {
-                $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
+                $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->filter()->unique()->toArray();
             }
             $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
 
@@ -165,6 +136,9 @@ class SubCPMKController extends Controller
         }
 
         SubCPMK::create($request->all());
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json(['success' => true, 'message' => 'Sub CPMK berhasil ditambahkan.']);
+        }
         return redirect()->route('subcpmk.index')->with('success', 'Sub CPMK berhasil ditambahkan.');
     }
 
@@ -269,6 +243,9 @@ class SubCPMKController extends Controller
         }
 
         $subcpmk->update($request->all());
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json(['success' => true, 'message' => 'Sub CPMK berhasil diperbarui.']);
+        }
         return redirect()->route('subcpmk.index')->with('success', 'Sub CPMK berhasil diperbarui.');
     }
 

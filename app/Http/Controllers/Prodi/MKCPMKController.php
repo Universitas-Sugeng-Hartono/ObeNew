@@ -18,20 +18,20 @@ class MKCPMKController extends Controller
         $dosenNip = session('siakad_user_nidn');
         $prodiId  = session('siakad_user_prodi_id');
 
-        if (!$prodiId && $userRole == 5) {
-            $taughtMatkuls = $this->getTaughtMatkulCodes();
-            if (!empty($taughtMatkuls)) {
-                $prodiId = Matkul::whereIn('kode_mk', $taughtMatkuls)->value('id_prodi');
-            }
-        }
-
-        $selectedProdi = $request->get('program_id');
-        if ($prodiId) {
-            $selectedProdi = $prodiId;
+        $taughtMatkuls = [];
+        if ($userRole == 5) {
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes();
+            $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->filter()->unique()->toArray();
+            $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
+        } elseif (in_array((int)$userRole, [4, 7]) && $prodiId) {
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
         } else {
             $programs = Prodi::all();
-            if (!$selectedProdi && $programs->isNotEmpty()) {
+        }
+
+        $selectedProdi = $request->get('program_id');
+        if (!$selectedProdi || ($userRole == 5 && isset($prodiIds) && !in_array($selectedProdi, $prodiIds))) {
+            if ($programs->isNotEmpty()) {
                 $selectedProdi = $programs->first()->ID_PRODI;
             }
         }
@@ -39,9 +39,9 @@ class MKCPMKController extends Controller
         // Matkuls list
         $matkulQuery = Matkul::query();
         if ($userRole == 5) {
-            $taughtMatkuls = $this->getTaughtMatkulCodes();
             $matkulQuery->whereIn('kode_mk', $taughtMatkuls);
-        } elseif ($selectedProdi) {
+        }
+        if ($selectedProdi) {
             $matkulQuery->where('id_prodi', $selectedProdi);
         }
         $matkuls = $matkulQuery->orderBy('kode_mk')->get();
@@ -54,9 +54,15 @@ class MKCPMKController extends Controller
         $cpmks = $cpmkQuery->orderBy('kode_cpmk')->get();
 
         // Matrix mapping data from mk_cpmk table
+        $matkulIds = $matkuls->pluck('id')->toArray();
         $mappingsQuery = MKCPMK::with('matkuls', 'cpmks');
         if ($selectedProdi) {
             $mappingsQuery->where('program_id', $selectedProdi);
+        }
+        if (!empty($matkulIds)) {
+            $mappingsQuery->whereIn('id_mk', $matkulIds);
+        } else {
+            $mappingsQuery->whereRaw('1 = 0');
         }
         $auditData = $mappingsQuery->get();
 
@@ -252,43 +258,5 @@ class MKCPMKController extends Controller
 
         $mkcpmk->delete();
         return redirect()->route('mkcpmk.index');
-    }
-
-    private function getTaughtMatkulCodes()
-    {
-        $token = session('siakad_token');
-        $dosenNip = session('siakad_user_nidn');
-        
-        $taughtMatkuls = [];
-        if ($token) {
-            try {
-                $tahunAjaranSetting = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-                $semesterSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
-                $response = Http::withToken($token)
-                    ->acceptJson()
-                    ->get('http://127.0.0.1:8081/api/lecturer-courses', [
-                        'tahun_ajaran' => $tahunAjaranSetting,
-                        'semester' => $semesterSetting
-                    ]);
-
-                if ($response->successful()) {
-                    $siakadCourses = $response->json('data') ?? [];
-                    Matkul::syncTaughtCourses($siakadCourses);
-                    $taughtMatkuls = array_column($siakadCourses, 'code');
-                }
-            } catch (\Exception $e) {
-                \Log::error('Gagal mengambil mata kuliah dosen dari SIAKAD: ' . $e->getMessage());
-            }
-        }
-
-        if (empty($taughtMatkuls) && $dosenNip) {
-            $normalizedNip = ltrim($dosenNip, '0');
-            $dosen = Dosen::whereRaw("TRIM(LEADING '0' FROM nip) = ?", [$normalizedNip])->first();
-            if ($dosen) {
-                $taughtMatkuls = DosenMatkul::where('nip', $dosen->nip)->pluck('kode_mk')->toArray();
-            }
-        }
-        
-        return $taughtMatkuls;
     }
 }

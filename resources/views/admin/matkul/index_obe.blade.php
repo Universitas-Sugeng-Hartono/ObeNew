@@ -22,12 +22,10 @@
                         </div>
                         <form method="GET" action="{{ route('matkul.index') }}" class="d-flex align-items-center" style="gap: 8px;">
                             <input type="hidden" name="mode" value="obe">
-                            <select name="id_prodi" class="form-control form-control-sm" style="min-width: 180px;" onchange="this.form.submit()" {{ isset($prodi) && count($prodi) == 1 ? 'disabled' : '' }}>
-                                @if(!isset($prodi) || count($prodi) > 1)
-                                    <option value="">-- Semua Prodi --</option>
-                                @endif
+                            <select name="id_prodi" class="form-control form-control-sm" style="min-width: 180px;" onchange="this.form.submit()">
+                                <option value="">-- Semua Prodi --</option>
                                 @foreach($prodi as $p)
-                                    <option value="{{ $p->ID_PRODI }}" {{ (request('id_prodi') == $p->ID_PRODI || (count($prodi) == 1 && $prodi->first()->ID_PRODI == $p->ID_PRODI)) ? 'selected' : '' }}>{{ $p->NAMA_PRODI }}</option>
+                                    <option value="{{ $p->ID_PRODI }}" {{ request('id_prodi') == $p->ID_PRODI ? 'selected' : '' }}>{{ $p->NAMA_PRODI }}</option>
                                 @endforeach
                             </select>
                             <input type="text" name="search" class="form-control form-control-sm" placeholder="Cari Kode atau Nama MK..." value="{{ request('search') }}">
@@ -70,6 +68,14 @@
                                                 data-nama="{{ $item->nama_mk }}" 
                                                 data-prodi-id="{{ $item->id_prodi }}"
                                                 data-prodi-name="{{ $item->prodis->NAMA_PRODI ?? '' }}">CPMK</button>
+                                            
+                                            <button type="button" class="btn btn-sm btn-purple text-white btn-manage-subcpmk" 
+                                                data-id="{{ $item->id }}" 
+                                                data-kode="{{ $item->kode_mk }}" 
+                                                data-nama="{{ $item->nama_mk }}" 
+                                                data-prodi-id="{{ $item->id_prodi }}"
+                                                data-prodi-name="{{ $item->prodis->NAMA_PRODI ?? '' }}"
+                                                style="background-color: #6f42c1; border-color: #6f42c1;">Sub CPMK</button>
                                             
                                             <button type="button" class="btn btn-sm btn-warning text-white btn-manage-assesment" 
                                                 data-id="{{ $item->id }}" 
@@ -160,6 +166,94 @@
                             <!-- Loaded dynamically via JS -->
                         </tbody>
                     </table>
+                </div>
+            </div>
+            <div class="modal-footer bg-light" style="border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
+                <button type="button" class="btn btn-secondary btn-rounded px-4 font-weight-bold" data-dismiss="modal" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- 1b. MODAL SUB CPMK -->
+<!-- ========================================== -->
+<div class="modal fade" id="modalSubCPMK" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+            <div class="modal-header text-white" style="background-color: #6f42c1; border-top-left-radius: 12px; border-top-right-radius: 12px;">
+                <h5 class="modal-title font-weight-bold text-white"><i class="fas fa-layer-group mr-1"></i> Kelola Sub CPMK - <span class="lbl-matkul"></span></h5>
+                <button type="button" class="close text-white" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body p-4">
+                <!-- Info Header Matkul -->
+                <div class="card bg-light border-0 mb-3 shadow-sm" style="border-radius: 8px;">
+                    <div class="card-body p-3">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <table class="table table-sm table-borderless mb-0 small">
+                                    <tr><td width="35%" class="font-weight-bold p-1 text-muted">KODE MK</td><td width="5%" class="p-1">:</td><td class="p-1"><strong class="lbl-info-kodemk text-dark"></strong></td></tr>
+                                    <tr><td class="font-weight-bold p-1 text-muted">NAMA MK</td><td class="p-1">:</td><td class="p-1"><strong class="lbl-info-namamk text-dark"></strong></td></tr>
+                                </table>
+                            </div>
+                            <div class="col-md-6 border-left">
+                                <table class="table table-sm table-borderless mb-0 small">
+                                    <tr><td width="35%" class="font-weight-bold p-1 text-muted">PRODI</td><td width="5%" class="p-1">:</td><td class="p-1"><strong class="lbl-info-prodi text-dark"></strong></td></tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="alert-placeholder"></div>
+                <div class="row">
+                    <!-- Form Input Sub CPMK -->
+                    <div class="col-md-5 border-right">
+                        <h6 class="font-weight-bold mb-3" style="color: #6f42c1;"><i class="fas fa-plus mr-1"></i> <span id="subcpmk-form-title">Tambah Sub CPMK Baru</span></h6>
+                        <form id="formSubCPMK">
+                            <input type="hidden" name="id_matkul" id="subcpmk_id_matkul">
+                            <input type="hidden" name="program_id" id="subcpmk_program_id">
+                            <input type="hidden" name="_subcpmk_edit_id" id="subcpmk_edit_id" value="">
+                            <div class="form-group mb-2">
+                                <label class="small font-weight-bold">CPMK Induk <span class="text-danger">*</span></label>
+                                <select name="id_cpmk" id="subcpmk_id_cpmk" class="form-control form-control-sm" required>
+                                    <option value="">-- Pilih CPMK --</option>
+                                </select>
+                            </div>
+                            <div class="form-group mb-2">
+                                <label class="small font-weight-bold">Kode Sub CPMK <span class="text-danger">*</span></label>
+                                <input type="text" name="kode_sub_cpmk" id="subcpmk_kode" class="form-control form-control-sm" placeholder="Contoh: Sub-CPMK-1.1" required>
+                            </div>
+                            <div class="form-group mb-2">
+                                <label class="small font-weight-bold">Deskripsi <span class="text-danger">*</span></label>
+                                <textarea name="deskripsi" id="subcpmk_deskripsi" class="form-control form-control-sm" rows="3" placeholder="Deskripsi kemampuan yang dicapai..." required></textarea>
+                            </div>
+                            <div class="d-flex" style="gap: 6px;">
+                                <button type="submit" class="btn btn-sm text-white btn-block font-weight-bold" id="subcpmk_submit_btn" style="background-color: #6f42c1; border-color: #6f42c1;"><i class="fas fa-save mr-1"></i> Simpan</button>
+                                <button type="button" class="btn btn-sm btn-secondary d-none" id="subcpmk_cancel_edit_btn" onclick="resetSubCPMKForm()"><i class="fas fa-times mr-1"></i> Batal</button>
+                            </div>
+                        </form>
+                    </div>
+                    <!-- Tabel Sub CPMK Saat Ini -->
+                    <div class="col-md-7">
+                        <h6 class="font-weight-bold mb-3 text-dark"><i class="fas fa-list mr-1"></i> Daftar Sub CPMK Aktif</h6>
+                        <div class="table-responsive" style="max-height: 320px; overflow-y: auto;">
+                            <table class="table table-sm table-bordered" id="tblSubCPMK">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th>CPMK</th>
+                                        <th>Kode Sub CPMK</th>
+                                        <th>Deskripsi</th>
+                                        <th width="18%" class="text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Dinamis via AJAX -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="modal-footer bg-light" style="border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
@@ -423,6 +517,166 @@ $(document).ready(function() {
     }
 
     // -------------------------------------------------------------
+    // 1b. DYNAMIC AJAX LOGIC FOR SUB CPMK MODAL
+    // -------------------------------------------------------------
+    window.resetSubCPMKForm = function() {
+        $('#subcpmk_edit_id').val('');
+        $('#formSubCPMK')[0].reset();
+        $('#subcpmk-form-title').text('Tambah Sub CPMK Baru');
+        $('#subcpmk_submit_btn').html('<i class="fas fa-save mr-1"></i> Simpan');
+        $('#subcpmk_cancel_edit_btn').addClass('d-none');
+    };
+
+    $('.btn-manage-subcpmk').on('click', function() {
+        const matkulId = $(this).data('id');
+        const matkulKode = $(this).data('kode');
+        const matkulNama = $(this).data('nama');
+        const prodiId = $(this).data('prodi-id');
+        const prodiName = $(this).data('prodi-name');
+
+        $('#modalSubCPMK .lbl-matkul').text(`${matkulKode} - ${matkulNama}`);
+        populateMetadataHeaders('modalSubCPMK', matkulKode, matkulNama, prodiName);
+
+        $('#subcpmk_id_matkul').val(matkulId);
+        $('#subcpmk_program_id').val(prodiId);
+        $('#modalSubCPMK .alert-placeholder').empty();
+        resetSubCPMKForm();
+
+        // Load CPMK options for dropdown
+        $.get(`/get-cpmk-by-matkul/${matkulId}`, function(cpmkList) {
+            let opts = '<option value="">-- Pilih CPMK --</option>';
+            cpmkList.forEach(c => {
+                opts += `<option value="${c.id}">[${c.kode_cpmk}] ${c.deskripsi}</option>`;
+            });
+            $('#subcpmk_id_cpmk').html(opts);
+        });
+
+        loadSubCPMKTable(matkulId);
+        $('#modalSubCPMK').modal('show');
+    });
+
+    function loadSubCPMKTable(matkulId) {
+        $('#tblSubCPMK tbody').html('<tr><td colspan="4" class="text-center py-3 text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Memuat data Sub CPMK...</td></tr>');
+        $.get(`/get-subcpmk-by-matkul/${matkulId}`, function(response) {
+            let rows = '';
+            if (!response || response.length === 0) {
+                rows = '<tr><td colspan="4" class="text-center text-muted py-3"><i class="fas fa-info-circle mr-1 text-secondary"></i> Belum ada Sub CPMK untuk mata kuliah ini.</td></tr>';
+            } else {
+                response.forEach(item => {
+                    const cpmkKode = item.cpmks ? item.cpmks.kode_cpmk : '-';
+                    rows += `<tr>
+                        <td><span class="badge text-white font-weight-bold px-2 py-1" style="background-color:#6f42c1; font-size:11px;">${cpmkKode}</span></td>
+                        <td><strong class="text-dark">${item.kode_sub_cpmk}</strong></td>
+                        <td style="font-size:12px;">${item.deskripsi}</td>
+                        <td class="text-center align-middle">
+                            <button type="button" class="btn btn-xs btn-warning btn-edit-subcpmk mr-1"
+                                data-id="${item.id}"
+                                data-id-cpmk="${item.id_cpmk}"
+                                data-kode="${item.kode_sub_cpmk}"
+                                data-deskripsi="${item.deskripsi.replace(/"/g, '&quot;')}"
+                                style="font-size:11px; padding: 2px 6px;"><i class="fas fa-edit"></i></button>
+                            <button type="button" class="btn btn-xs btn-danger btn-del-subcpmk"
+                                data-id="${item.id}"
+                                style="font-size:11px; padding: 2px 6px;"><i class="fas fa-trash-alt"></i></button>
+                        </td>
+                    </tr>`;
+                });
+            }
+            $('#tblSubCPMK tbody').html(rows);
+        });
+    }
+
+    $('#formSubCPMK').on('submit', function(e) {
+        e.preventDefault();
+        const matkulId = $('#subcpmk_id_matkul').val();
+        const editId = $('#subcpmk_edit_id').val();
+        const isEdit = editId !== '';
+
+        const payload = {
+            _token: $('meta[name="csrf-token"]').attr('content'),
+            id_matkul: matkulId,
+            program_id: $('#subcpmk_program_id').val(),
+            id_cpmk: $('#subcpmk_id_cpmk').val(),
+            kode_sub_cpmk: $('#subcpmk_kode').val(),
+            deskripsi: $('#subcpmk_deskripsi').val(),
+        };
+
+        const url = isEdit ? `/subcpmk/${editId}` : '/subcpmk';
+        const method = isEdit ? 'PUT' : 'POST';
+
+        if (isEdit) {
+            payload['_method'] = 'PUT';
+        }
+
+        $.ajax({
+            url: url,
+            type: isEdit ? 'POST' : 'POST',
+            data: payload,
+            success: function(response) {
+                showAlert('modalSubCPMK', 'success', isEdit ? 'Sub CPMK berhasil diperbarui.' : 'Sub CPMK berhasil ditambahkan.');
+                resetSubCPMKForm();
+                $('#subcpmk_id_matkul').val(matkulId);
+                $('#subcpmk_program_id').val($('#subcpmk_program_id').val());
+                // Reload CPMK dropdown and sub cpmk table
+                $.get(`/get-cpmk-by-matkul/${matkulId}`, function(cpmkList) {
+                    let opts = '<option value="">-- Pilih CPMK --</option>';
+                    cpmkList.forEach(c => {
+                        opts += `<option value="${c.id}">[${c.kode_cpmk}] ${c.deskripsi}</option>`;
+                    });
+                    $('#subcpmk_id_cpmk').html(opts);
+                });
+                loadSubCPMKTable(matkulId);
+            },
+            error: function(xhr) {
+                if (xhr.status === 422) {
+                    showErrors('modalSubCPMK', xhr.responseJSON.errors);
+                } else {
+                    showAlert('modalSubCPMK', 'danger', xhr.responseJSON ? xhr.responseJSON.message : 'Gagal menyimpan Sub CPMK.');
+                }
+            }
+        });
+    });
+
+    $(document).on('click', '.btn-edit-subcpmk', function() {
+        const id = $(this).data('id');
+        const idCpmk = $(this).data('id-cpmk');
+        const kode = $(this).data('kode');
+        const deskripsi = $(this).data('deskripsi');
+
+        $('#subcpmk_edit_id').val(id);
+        $('#subcpmk_id_cpmk').val(idCpmk);
+        $('#subcpmk_kode').val(kode);
+        $('#subcpmk_deskripsi').val(deskripsi);
+        $('#subcpmk-form-title').text('Edit Sub CPMK');
+        $('#subcpmk_submit_btn').html('<i class="fas fa-save mr-1"></i> Update');
+        $('#subcpmk_cancel_edit_btn').removeClass('d-none');
+
+        // Scroll to form
+        $('#modalSubCPMK .modal-body').animate({ scrollTop: 0 }, 300);
+    });
+
+    $(document).on('click', '.btn-del-subcpmk', function() {
+        if (!confirm('Hapus Sub CPMK ini?')) return;
+        const id = $(this).data('id');
+        const matkulId = $('#subcpmk_id_matkul').val();
+        $.ajax({
+            url: `/subcpmk/${id}`,
+            type: 'POST',
+            data: {
+                _token: $('meta[name="csrf-token"]').attr('content'),
+                _method: 'DELETE'
+            },
+            success: function(response) {
+                showAlert('modalSubCPMK', 'success', 'Sub CPMK berhasil dihapus.');
+                loadSubCPMKTable(matkulId);
+            },
+            error: function() {
+                showAlert('modalSubCPMK', 'danger', 'Gagal menghapus Sub CPMK.');
+            }
+        });
+    });
+
+    // -------------------------------------------------------------
     // 1. DYNAMIC AJAX LOGIC FOR CPMK MODAL
     // -------------------------------------------------------------
     $('.btn-manage-cpmk').on('click', function() {
@@ -637,51 +891,116 @@ $(document).ready(function() {
                 weightMap[aId][sId] = item.bobot;
             });
 
-            // 1. Build Header
-            let headerHtml = `
-                <tr>
-                    <th rowspan="2" class="align-middle text-left" style="min-width: 200px;">Daftar Assessment</th>
-                    <th colspan="${subCpmks.length}" class="align-middle">Daftar Sub-CPMK</th>
-                    <th rowspan="2" class="align-middle" style="width: 100px;">Total</th>
-                </tr>
-                <tr>
-            `;
+            // --- Group sub-cpmks by CPMK parent ---
+            // cpmkGroups: [ { id_cpmk, kode_cpmk, deskripsi_cpmk, subs: [...] }, ... ]
+            const cpmkGroupMap = {};
+            const cpmkGroupOrder = [];
             subCpmks.forEach(sub => {
-                const cpmkKode = sub.cpmks ? sub.cpmks.kode_cpmk : '';
-                headerHtml += `
-                    <th class="align-middle" title="${sub.deskripsi || ''}" style="cursor: help; min-width: 80px;" data-toggle="tooltip">
-                        <strong>${cpmkKode}</strong><br>
-                        <small>${sub.kode_sub_cpmk}</small>
+                const cpmkId   = sub.cpmks ? sub.cpmks.id     : ('none_' + sub.id);
+                const cpmkKode = sub.cpmks ? sub.cpmks.kode_cpmk : 'CPMK';
+                const cpmkDesc = sub.cpmks ? (sub.cpmks.deskripsi || '') : '';
+                if (!cpmkGroupMap[cpmkId]) {
+                    cpmkGroupMap[cpmkId] = { id: cpmkId, kode: cpmkKode, desc: cpmkDesc, subs: [] };
+                    cpmkGroupOrder.push(cpmkId);
+                }
+                cpmkGroupMap[cpmkId].subs.push(sub);
+            });
+            const cpmkGroups = cpmkGroupOrder.map(id => cpmkGroupMap[id]);
+
+            // ============================================================
+            // 1. Build 3-Level Header
+            //    Row 1: [Assessment (rowspan=3)] | [CPMK-A colspan=n] | [CPMK-B colspan=m] | [Total Bobot/Baris (rowspan=3)]
+            //    Row 2: [Sub-CPMK-A1] [Sub-CPMK-A2] ... [Sub-CPMK-B1] ...
+            // ============================================================
+            // Row 1 — CPMK group headers
+            let headerRow1 = `
+                <tr>
+                    <th rowspan="2" class="align-middle text-center bg-dark text-white"
+                        style="min-width: 190px; font-size: 13px; vertical-align: middle;">
+                        Daftar Assessment
+                    </th>
+            `;
+            cpmkGroups.forEach(group => {
+                const groupColor = '#155724'; // dark green
+                headerRow1 += `
+                    <th colspan="${group.subs.length}"
+                        class="text-center align-middle font-weight-bold"
+                        style="background-color: #1e7e34; color:#fff; font-size:12px; border: 2px solid #155724;"
+                        title="${group.desc}" data-toggle="tooltip">
+                        ${group.kode}
+                        ${group.subs.length > 1
+                            ? `<br><small style="font-weight:normal; font-size:10px; opacity:.85;">${group.subs.length} Sub-CPMK</small>`
+                            : `<br><small style="font-weight:normal; font-size:10px; opacity:.85;">1 Sub-CPMK</small>`
+                        }
                     </th>
                 `;
             });
-            headerHtml += '</tr>';
-            $('#tblBobotAssesmentMatrix thead').html(headerHtml);
+            headerRow1 += `
+                </tr>
+            `;
+
+            // Row 2 — individual Sub-CPMK columns
+            let headerRow2 = `<tr>`;
+            cpmkGroups.forEach(group => {
+                group.subs.forEach((sub, subIdx) => {
+                    const isFirst  = subIdx === 0;
+                    const isLast   = subIdx === group.subs.length - 1;
+                    const borderL  = isFirst  ? '2px solid #1e7e34' : '1px solid #c3e6cb';
+                    const borderR  = isLast   ? '2px solid #1e7e34' : '1px solid #c3e6cb';
+                    // Unique label: "[CPMK-Kode] Sub-Kode" — dipakai juga sbg key di template Excel
+                    const uniqueLabel = `[${group.kode}] ${sub.kode_sub_cpmk}`;
+                    headerRow2 += `
+                        <th class="text-center align-middle sub-cpmk-header"
+                            data-sub-id="${sub.id}"
+                            data-sub-label="${uniqueLabel}"
+                            style="min-width: 90px; font-size: 11px;
+                                   background-color: #d4edda; color: #155724;
+                                   border-left: ${borderL}; border-right: ${borderR};"
+                            title="${sub.deskripsi || ''}" data-toggle="tooltip">
+                            <strong style="font-size:12px;">${sub.kode_sub_cpmk}</strong>
+                            <br><small style="font-size:9px; opacity:.7;">${group.kode}</small>
+                        </th>
+                    `;
+                });
+            });
+            headerRow2 += `</tr>`;
+
+            $('#tblBobotAssesmentMatrix thead').html(headerRow1 + headerRow2);
 
             // Enable bootstrap tooltips on dynamically added headers
-            $('[data-toggle="tooltip"]').tooltip({ boundary: 'window' });
+            $('#tblBobotAssesmentMatrix [data-toggle="tooltip"]').tooltip({ boundary: 'window' });
 
-            // 2. Build Body Rows
+            // ============================================================
+            // 2. Build Body Rows — ordered by CPMK group
+            // ============================================================
+            // flat ordered subCpmks array (grouped order)
+            const orderedSubs = [];
+            cpmkGroups.forEach(g => g.subs.forEach(s => orderedSubs.push(s)));
+
             let bodyHtml = '';
             assessments.forEach(ass => {
                 bodyHtml += `
                     <tr data-assessment-id="${ass.id}">
-                        <td class="text-left align-middle font-weight-bold">${ass.nama_assesment}</td>
+                        <td class="text-left align-middle font-weight-bold" style="font-size:13px;">${ass.nama_assesment}</td>
                 `;
 
-                subCpmks.forEach(sub => {
+                orderedSubs.forEach((sub, subIdx) => {
                     const savedVal = (weightMap[ass.id] && weightMap[ass.id][sub.id] !== undefined)
                         ? weightMap[ass.id][sub.id]
                         : '';
+                    // Visual separator between CPMK groups
+                    const group     = cpmkGroups.find(g => g.subs.some(s => s.id === sub.id));
+                    const isFirstOfGroup = group && group.subs[0].id === sub.id;
+                    const isLastOfGroup  = group && group.subs[group.subs.length - 1].id === sub.id;
+                    const bL = isFirstOfGroup ? '2px solid #1e7e34' : '1px solid #dee2e6';
+                    const bR = isLastOfGroup  ? '2px solid #1e7e34' : '1px solid #dee2e6';
                     bodyHtml += `
-                        <td class="align-middle p-1">
-                            <input type="number" 
-                                   name="matrix[${ass.id}][${sub.id}]" 
-                                   class="form-control form-control-sm text-center input-matrix-bobot px-1" 
-                                   min="0" 
-                                   max="100" 
-                                   step="0.01" 
-                                   value="${savedVal}" 
+                        <td class="align-middle p-1" style="border-left:${bL}; border-right:${bR};">
+                            <input type="number"
+                                   name="matrix[${ass.id}][${sub.id}]"
+                                   class="form-control form-control-sm text-center input-matrix-bobot px-1"
+                                   min="0" max="100" step="0.01"
+                                   value="${savedVal}"
                                    style="height: 28px; font-size: 13px;"
                                    placeholder="0">
                         </td>
@@ -689,26 +1008,42 @@ $(document).ready(function() {
                 });
 
                 bodyHtml += `
-                        <td class="align-middle font-weight-bold row-total" style="font-size: 14px;">0.00%</td>
                     </tr>
                 `;
             });
             $('#tblBobotAssesmentMatrix tbody').html(bodyHtml);
 
-            // 3. Build Footer Row for Column Totals
+            // ============================================================
+            // 3. Build Footer — Total per Sub-CPMK + Total per CPMK group
+            // ============================================================
             let footerHtml = `
-                <tr class="bg-light font-weight-bold">
-                    <td class="text-left align-middle">Total Bobot Per Sub-CPMK</td>
+                <tr style="background-color:#c3e6cb;">
+                    <td class="text-left align-middle font-weight-bold" style="font-size:12px; color:#155724;">
+                        <i class="fas fa-sigma mr-1"></i> Total per Sub-CPMK
+                    </td>
             `;
-            subCpmks.forEach((sub, idx) => {
-                const subKode = sub.kode_sub_cpmk || (`Sub-${idx + 1}`);
+            orderedSubs.forEach((sub, idx) => {
+                const subKode    = sub.kode_sub_cpmk || (`Sub-${idx + 1}`);
+                const group      = cpmkGroups.find(g => g.subs.some(s => s.id === sub.id));
+                const isFirstOfGroup = group && group.subs[0].id === sub.id;
+                const isLastOfGroup  = group && group.subs[group.subs.length - 1].id === sub.id;
+                const bL = isFirstOfGroup ? '2px solid #1e7e34' : '1px solid #aed6b8';
+                const bR = isLastOfGroup  ? '2px solid #1e7e34' : '1px solid #aed6b8';
                 footerHtml += `
-                    <td class="align-middle col-total text-center" data-sub-idx="${idx}" data-sub-kode="${subKode}">0.00%</td>
+                    <td class="align-middle col-total text-center font-weight-bold"
+                        data-sub-id="${sub.id}"
+                        data-sub-idx="${idx}"
+                        data-sub-kode="${subKode}"
+                        style="border-left:${bL}; border-right:${bR}; color:#155724; font-size:12px;">
+                        0.00%
+                    </td>
                 `;
             });
-            footerHtml += `<td class="align-middle grand-total text-center">0.00%</td></tr>`;
+            footerHtml += `
+                </tr>
+            `;
             if ($('#tblBobotAssesmentMatrix tfoot').length === 0) {
-                $('#tblBobotAssesmentMatrix').append('<tfoot class="bg-light font-weight-bold"></tfoot>');
+                $('#tblBobotAssesmentMatrix').append('<tfoot></tfoot>');
             }
             $('#tblBobotAssesmentMatrix tfoot').html(footerHtml);
 
@@ -724,34 +1059,7 @@ $(document).ready(function() {
 
     // Helper functions to calculate totals dynamically
     function calculateAllTotals() {
-        $('#tblBobotAssesmentMatrix tbody tr').each(function() {
-            calculateRowTotal($(this));
-        });
         calculateColumnTotals();
-    }
-
-    function calculateRowTotal($row) {
-        let total = 0;
-        let hasValue = false;
-        $row.find('.input-matrix-bobot').each(function() {
-            if ($(this).val() !== '') {
-                const val = parseFloat($(this).val()) || 0;
-                total += val;
-                hasValue = true;
-            }
-        });
-        
-        const $totalCell = $row.find('.row-total');
-        $totalCell.text(total.toFixed(2) + '%');
-        
-        if (hasValue && (total > 100.001 || (total > 1.0001 && total <= 99.0))) {
-            $totalCell.removeClass('text-success').addClass('text-danger');
-        } else if (hasValue) {
-            $totalCell.removeClass('text-danger').addClass('text-success');
-        } else {
-            $totalCell.removeClass('text-danger text-success');
-            $totalCell.text('0.00%');
-        }
     }
 
     function calculateColumnTotals() {
@@ -775,18 +1083,28 @@ $(document).ready(function() {
 
             const $colCell = $('#tblBobotAssesmentMatrix tfoot td.col-total').eq(colIdx);
             if ($colCell.length) {
-                $colCell.text(colTotal.toFixed(2) + (isDecimalMode ? '' : '%'));
-                
+                const displayVal = colTotal.toFixed(2) + (isDecimalMode ? '' : '%');
+                $colCell.text(displayVal);
+
                 const isOverLimit = isDecimalMode ? (colTotal > 1.0001) : (colTotal > 100.001);
-                
+                const isIdeal     = isDecimalMode
+                    ? (Math.abs(colTotal - 1.0) < 0.001)
+                    : (Math.abs(colTotal - 100.0) < 0.1);
+
+                // Reset inline color first, rely on class
+                $colCell.css('color', '');
+
                 if (hasValue && isOverLimit) {
-                    $colCell.removeClass('text-success text-muted').addClass('text-danger font-weight-bold');
-                    $colCell.attr('title', 'Total bobot Sub-CPMK ini melebihi 100% / 1.0!').tooltip({ boundary: 'window' });
-                } else if (hasValue) {
-                    $colCell.removeClass('text-danger text-muted').addClass('text-success font-weight-bold');
+                    $colCell.css('color', '#721c24');
+                    $colCell.attr('title', 'Total melebihi 100%! Harap periksa kembali.').tooltip({ boundary: 'window' });
+                } else if (hasValue && isIdeal) {
+                    $colCell.css('color', '#155724');
                     $colCell.removeAttr('title');
+                } else if (hasValue) {
+                    $colCell.css('color', '#856404'); // warning yellow-brown
+                    $colCell.attr('title', 'Total belum mencapai 100%.').tooltip({ boundary: 'window' });
                 } else {
-                    $colCell.removeClass('text-danger text-success').addClass('text-muted');
+                    $colCell.css('color', '#6c757d');
                     $colCell.text('0.00%');
                 }
             }
@@ -795,7 +1113,6 @@ $(document).ready(function() {
 
     // Listener for input weight changes
     $(document).on('input', '.input-matrix-bobot', function() {
-        calculateRowTotal($(this).closest('tr'));
         calculateColumnTotals();
     });
 
@@ -803,31 +1120,9 @@ $(document).ready(function() {
     $('#formBobotAssesment').on('submit', function(e) {
         e.preventDefault();
         
-        // Perform row and column total validations
+        // Validate Column Totals (Sub-CPMK)
         let isValid = true;
         let validationMsg = '';
-        
-        // A. Validate Row Totals
-        $('#tblBobotAssesmentMatrix tbody tr').each(function() {
-            let rowTotal = 0;
-            let hasValue = false;
-            const rowName = $(this).find('td:first').text();
-            
-            $(this).find('.input-matrix-bobot').each(function() {
-                if ($(this).val() !== '') {
-                    const val = parseFloat($(this).val()) || 0;
-                    rowTotal += val;
-                    hasValue = true;
-                }
-            });
-            
-            if (hasValue && (rowTotal > 100.001 || (rowTotal > 1.0001 && rowTotal <= 99.0))) {
-                isValid = false;
-                validationMsg += `Total bobot untuk assessment <strong>${rowName}</strong> melebihi 100% atau 1.0 (saat ini: ${rowTotal.toFixed(2)}).<br>`;
-            }
-        });
-
-        // B. Validate Column Totals (Sub-CPMK)
         const numCols = $('#tblBobotAssesmentMatrix tbody tr:first .input-matrix-bobot').length;
         for (let colIdx = 0; colIdx < numCols; colIdx++) {
             let colTotal = 0;
@@ -1240,11 +1535,20 @@ $(document).ready(function() {
 
     // C. BOBOT ASSESSMENT MATRIX IMPORT & TEMPLATE (Generates native XLSX on the fly!)
     $(document).on('click', '.download-template-bobot-assesment', function() {
+        // Gunakan data-sub-label (format "[CPMK] SubCPMK") agar unik meskipun kode sub sama di CPMK berbeda
         const subCpmkHeaders = [];
-        $('#tblBobotAssesmentMatrix thead tr:last th').each(function() {
-            const text = $(this).find('small').text().trim();
-            if (text) subCpmkHeaders.push(text);
+        $('#tblBobotAssesmentMatrix thead tr.sub-header-row th.sub-cpmk-header, #tblBobotAssesmentMatrix thead tr:last th.sub-cpmk-header').each(function() {
+            const label = $(this).data('sub-label');
+            if (label) subCpmkHeaders.push(label);
         });
+
+        // Fallback: jika tidak ada sub-cpmk-header, coba ambil semua th di row terakhir selain yang rowspan
+        if (subCpmkHeaders.length === 0) {
+            $('#tblBobotAssesmentMatrix thead tr:last th').each(function() {
+                const label = $(this).data('sub-label') || $(this).text().trim();
+                if (label) subCpmkHeaders.push(label);
+            });
+        }
 
         if (subCpmkHeaders.length === 0) {
             alert('Tidak dapat mengunduh template: Data Sub-CPMK kosong.');
@@ -1261,13 +1565,13 @@ $(document).ready(function() {
         });
 
         const ws = XLSX.utils.aoa_to_sheet(rows);
-        ws['!cols'] = [{ wch: 25 }, ...subCpmkHeaders.map(() => ({ wch: 15 }))];
+        ws['!cols'] = [{ wch: 25 }, ...subCpmkHeaders.map(() => ({ wch: 22 }))];
 
         // Apply styles to matrix template cells
         const headerStyle = {
             fill: { fgColor: { rgb: "27AE60" } },
             font: { name: "Segoe UI", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
-            alignment: { vertical: "middle", horizontal: "center" },
+            alignment: { vertical: "middle", horizontal: "center", wrapText: true },
             border: {
                 top: { style: "thin", color: { rgb: "BDC3C7" } },
                 left: { style: "thin", color: { rgb: "BDC3C7" } },
@@ -1328,8 +1632,17 @@ $(document).ready(function() {
                     return;
                 }
 
+                // Header baris pertama Excel: ["Assessment", "[CPMK-1] Sub-1.1", "[CPMK-1] Sub-1.2", ...]
                 const fileHeaders = rows[0].slice(1).map(h => h.toString().trim());
-                
+
+                // Buat mapping: label unik → index kolom input di tabel
+                // Gunakan data-sub-label dari th.sub-cpmk-header (BUKAN text matching)
+                const labelToColIndex = {};
+                $('#tblBobotAssesmentMatrix thead tr:last th.sub-cpmk-header').each(function(idx) {
+                    const label = ($(this).data('sub-label') || '').toString().trim();
+                    if (label) labelToColIndex[label] = idx;
+                });
+
                 let appliedCount = 0;
                 for (let i = 1; i < rows.length; i++) {
                     const row = rows[i];
@@ -1346,15 +1659,13 @@ $(document).ready(function() {
                     if (!$rowEl) continue;
 
                     for (let j = 0; j < fileHeaders.length; j++) {
-                        const subCpmkCode = fileHeaders[j];
+                        const headerLabel = fileHeaders[j];
                         const cellVal = parseFloat(row[j + 1]) || 0;
 
-                        let colIndex = -1;
-                        $('#tblBobotAssesmentMatrix thead tr:last th').each(function(index) {
-                            if ($(this).find('small').text().trim() === subCpmkCode) {
-                                colIndex = index;
-                            }
-                        });
+                        // Match by unique label (data-sub-label)
+                        const colIndex = labelToColIndex.hasOwnProperty(headerLabel)
+                            ? labelToColIndex[headerLabel]
+                            : -1;
 
                         if (colIndex === -1) continue;
 

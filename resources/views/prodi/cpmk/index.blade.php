@@ -29,15 +29,12 @@
                             @endif
                             <div class="row">
                                  <div class="col-md-6">
-                                     @if(isset($programs) && count($programs) == 1)
-                                         <input type="hidden" name="program_id" value="{{ $programs->first()->ID_PRODI }}">
-                                     @endif
-                                     <select name="program_id" class="form-control btn-sm" {{ isset($programs) && count($programs) == 1 ? 'disabled' : '' }}>
+                                     <select name="program_id" class="form-control btn-sm" onchange="this.form.submit()">
                                          @if(!isset($programs) || count($programs) > 1)
                                              <option value="">- Pilih Prodi -</option>
                                          @endif
                                          @foreach ($programs as $prog)
-                                             <option value="{{ $prog->ID_PRODI }}" {{ (request('program_id') == $prog->ID_PRODI || (count($programs) == 1 && $programs->first()->ID_PRODI == $prog->ID_PRODI)) ? 'selected' : '' }}>
+                                             <option value="{{ $prog->ID_PRODI }}" {{ request('program_id') == $prog->ID_PRODI ? 'selected' : '' }}>
                                                  {{ $prog->NAMA_PRODI }}
                                              </option>
                                          @endforeach

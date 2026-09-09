@@ -38,11 +38,22 @@ class MataKuliahController extends Controller
                             'semester' => $semesterSetting
                         ]);
 
+                    $siakadCourses = [];
                     if ($response->successful()) {
                         $siakadCourses = $response->json('data') ?? [];
-                        
-                        \App\Models\Matkul::syncTaughtCourses($siakadCourses);
+                    }
 
+                    if (empty($siakadCourses)) {
+                        $fallbackResp = Http::withToken($token)
+                            ->acceptJson()
+                            ->get('http://127.0.0.1:8081/api/lecturer-courses');
+                        if ($fallbackResp->successful()) {
+                            $siakadCourses = $fallbackResp->json('data') ?? [];
+                        }
+                    }
+
+                    if (!empty($siakadCourses)) {
+                        \App\Models\Matkul::syncTaughtCourses($siakadCourses);
                         $taughtMatkuls = array_column($siakadCourses, 'code');
                     }
                 } catch (\Exception $e) {
@@ -59,8 +70,12 @@ class MataKuliahController extends Controller
             }
 
             $query->whereIn('kode_mk', $taughtMatkuls);
-            $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
+            $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->filter()->unique()->toArray();
             $prodi = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
+
+            if ($request->filled('id_prodi')) {
+                $query->where('id_prodi', $request->id_prodi);
+            }
         } else {
             $prodi = Prodi::all();
             if ($request->filled('id_prodi')) {

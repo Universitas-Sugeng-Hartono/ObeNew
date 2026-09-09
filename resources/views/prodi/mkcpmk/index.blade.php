@@ -25,13 +25,7 @@
                 </div>
                 <form method="GET" action="{{ route('mkcpmk.index') }}" class="form-inline">
                     <div class="input-group">
-                        @if(isset($programs) && count($programs) == 1)
-                            <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
-                        @endif
-                        <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 220px;" {{ isset($programs) && count($programs) == 1 ? 'disabled' : '' }}>
-                            @if(!isset($programs) || count($programs) > 1)
-                                <option value="">- Pilih Prodi -</option>
-                            @endif
+                        <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 220px;" onchange="this.form.submit()">
                             @if(isset($programs))
                                 @foreach($programs as $prog)
                                     <option value="{{ $prog->ID_PRODI }}" {{ (request('program_id') == $prog->ID_PRODI || $selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>

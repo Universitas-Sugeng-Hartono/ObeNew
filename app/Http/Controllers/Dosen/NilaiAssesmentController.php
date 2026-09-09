@@ -39,34 +39,8 @@ class NilaiAssesmentController extends Controller
 
         $taughtMatkuls = [];
         if ($userRole == 5) {
-            if ($token) {
-                try {
-                    $response = Http::withToken($token)
-                        ->acceptJson()
-                        ->get('http://127.0.0.1:8081/api/lecturer-courses', [
-                            'tahun_ajaran' => $tahunAjaran,
-                            'semester' => $semesterSetting
-                        ]);
-
-                    if ($response->successful()) {
-                        $siakadCourses = $response->json('data') ?? [];
-                        Matkul::syncTaughtCourses($siakadCourses);
-                        $taughtMatkuls = array_column($siakadCourses, 'code');
-                    }
-                } catch (\Exception $e) {
-                    \Log::error('Gagal mengambil mata kuliah dosen di index: ' . $e->getMessage());
-                }
-            }
-
-            if (empty($taughtMatkuls) && $dosenNip) {
-                $normalizedNip = ltrim($dosenNip, '0');
-                $dosen = Dosen::whereRaw("TRIM(LEADING '0' FROM nip) = ?", [$normalizedNip])->first();
-                if ($dosen) {
-                    $taughtMatkuls = DosenMatkul::where('nip', $dosen->nip)->pluck('kode_mk')->toArray();
-                }
-            }
-
-            $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes();
+            $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->filter()->unique()->toArray();
             $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
         }
 
@@ -822,17 +796,19 @@ class NilaiAssesmentController extends Controller
             $totalCpmkWeight = 0;
 
             foreach ($mappings as $mapping) {
+                // Standar OBE (Opsi A): Pembagi CPL selalu mengambil total bobot CPL di matriks
+                $weight = ($mapping->bobot > 0) ? (float)$mapping->bobot : 1.0;
+                $totalCpmkWeight += $weight;
+
                 // Hitung nilai CPMK mahasiswa
                 $cpmkScore = $this->calculateStudentCpmkScore($nim, $mapping->id_cpmk);
 
                 if ($cpmkScore !== null) {
-                    $weight = $mapping->bobot ?? 1.0;
                     $totalWeightedCpmk += ($cpmkScore * $weight);
-                    $totalCpmkWeight += $weight;
                 }
             }
 
-            // Jika ada CPMK yang dinilai, hitung CPL
+            // Jika ada pemetaan CPL dikonfigurasi, hitung CPL
             if ($totalCpmkWeight > 0) {
                 $nilaiCpl = $totalWeightedCpmk / $totalCpmkWeight;
 
@@ -854,53 +830,52 @@ class NilaiAssesmentController extends Controller
                         'program_id' => $programId,
                     ]
                 );
+            } else {
+                // Hapus data CPL lama jika tidak ada CPMK valid
+                Hasil::where('nim', $nim)->where('id_cpl', $cpl->id)->delete();
             }
         }
     }
 
     /**
      * HITUNG NILAI CPMK SEORANG MAHASISWA
+     * Nilai hanya dihitung jika Sub-CPMK dan Bobot Assessment sudah dikonfigurasi.
+     * Tanpa konfigurasi tersebut, fungsi mengembalikan null (tidak ada nilai CPMK).
+     *
+     * PENTING: Filter Sub-CPMK by id_matkul jika tersedia, untuk mencegah
+     * nilai dari matkul lain yang kebetulan memakai CPMK yang sama ikut terhitung.
      */
     private function calculateStudentCpmkScore($nim, $idCpmk, $idMatkul = null)
     {
-        $cpmk = CPMK::find($idCpmk);
-        $subCpmks = SubCPMK::where('id_cpmk', $idCpmk)->get();
+        // Filter Sub-CPMK by matkul jika tersedia (mencegah cross-matkul bleeding)
+        $subCpmkQuery = SubCPMK::where('id_cpmk', $idCpmk);
+        if ($idMatkul) {
+            $subCpmkQuery->where('id_matkul', $idMatkul);
+        }
+        $subCpmks = $subCpmkQuery->get();
 
-        $totalSubCpmkScore = 0;
+        // Jika tidak ada Sub-CPMK untuk matkul ini → belum dikonfigurasi, return null
+        if ($subCpmks->isEmpty()) {
+            return null;
+        }
+
+        $totalSubCpmkScore     = 0;
         $countSubCpmkWithScore = 0;
 
         foreach ($subCpmks as $subCpmk) {
             $subCpmkScore = $this->calculateStudentSubCpmkScore($nim, $subCpmk->id);
             if ($subCpmkScore !== null) {
-                $totalSubCpmkScore += $subCpmkScore;
+                $totalSubCpmkScore    += $subCpmkScore;
                 $countSubCpmkWithScore++;
             }
         }
 
+        // Hanya kembalikan nilai jika minimal 1 Sub-CPMK punya bobot & nilai
         if ($countSubCpmkWithScore > 0) {
             return $totalSubCpmkScore / $countSubCpmkWithScore;
         }
 
-        if (!$idMatkul && $cpmk) {
-            $idMatkul = $cpmk->id_cpmk;
-            if (!$idMatkul) {
-                $mkCpmk = MKCPMK::where('id_cpmk', $idCpmk)->first();
-                if ($mkCpmk) {
-                    $idMatkul = $mkCpmk->id_mk;
-                }
-            }
-        }
-
-        if ($idMatkul) {
-            $assesments = Assesment::where('id_matkul', $idMatkul)->where('is_active', true)->pluck('id');
-            if ($assesments->isNotEmpty()) {
-                $grades = NilaiAssesment::where('nim', $nim)->whereIn('id_assesment', $assesments)->whereNotNull('nilai')->pluck('nilai');
-                if ($grades->isNotEmpty()) {
-                    return $grades->avg();
-                }
-            }
-        }
-
+        // Sub-CPMK ada tapi Bobot Assessment belum dikonfigurasi → null
         return null;
     }
 
@@ -1018,33 +993,38 @@ class NilaiAssesmentController extends Controller
     }
 
     /**
-     * Hitung dan kembalikan capaian CPMK individu seorang mahasiswa di suatu mata kuliah
+     * Hitung dan kembalikan capaian CPMK individu seorang mahasiswa di suatu mata kuliah.
+     * Hanya menampilkan CPMK yang benar-benar punya Sub-CPMK di matkul ini.
      */
     public function getCpmkScores($nim, $idMatkul)
     {
-        $mkCpmkIds = MKCPMK::where('id_mk', $idMatkul)->pluck('id_cpmk');
-        $directCpmkIds = CPMK::where('id_cpmk', $idMatkul)->pluck('id');
-        $subCpmkCpmkIds = SubCPMK::where('id_matkul', $idMatkul)->pluck('id_cpmk');
+        // HANYA cari CPMK yang punya Sub-CPMK di matkul ini (by id_matkul)
+        // Jangan pakai fallback ke CPMK.id_cpmk atau MKCPMK karena bisa menyebabkan
+        // CPMK dari matkul lain ikut terhitung
+        $cpmkIds = SubCPMK::where('id_matkul', $idMatkul)
+            ->pluck('id_cpmk')
+            ->filter()
+            ->unique()
+            ->toArray();
 
-        $allCpmkIds = $mkCpmkIds->merge($directCpmkIds)->merge($subCpmkCpmkIds)->filter()->unique()->toArray();
-
-        $cpmks = CPMK::whereIn('id', $allCpmkIds)->get();
-
-        if ($cpmks->isEmpty()) {
-            $matkul = Matkul::find($idMatkul);
-            if ($matkul) {
-                $cpmks = CPMK::where('program_id', $matkul->id_prodi)->get();
-            }
+        // Jika tidak ada Sub-CPMK dikonfigurasi untuk matkul ini → kosong
+        if (empty($cpmkIds)) {
+            return response()->json(['nim' => $nim, 'cpmk_scores' => []]);
         }
 
+        $cpmks   = CPMK::whereIn('id', $cpmkIds)->get();
         $results = [];
+
         foreach ($cpmks as $cpmk) {
+            // Pass idMatkul agar hanya Sub-CPMK di matkul ini yang dihitung
             $score = $this->calculateStudentCpmkScore($nim, $cpmk->id, $idMatkul);
-            $results[] = [
-                'kode_cpmk'   => $cpmk->kode_cpmk,
-                'deskripsi'   => $cpmk->deskripsi,
-                'nilai_cpmk'  => $score !== null ? round($score, 2) : null,
-            ];
+            if ($score !== null) {
+                $results[] = [
+                    'kode_cpmk'  => $cpmk->kode_cpmk,
+                    'deskripsi'  => $cpmk->deskripsi,
+                    'nilai_cpmk' => round($score, 2),
+                ];
+            }
         }
 
         return response()->json(['nim' => $nim, 'cpmk_scores' => $results]);
@@ -1073,5 +1053,41 @@ class NilaiAssesmentController extends Controller
         }
 
         return response()->json(['headers' => $headers, 'rows' => $rows]);
+    }
+
+    /**
+     * AJAX Endpoint untuk menghitung ulang (recalculate) portofolio CPL & CPMK
+     */
+    public function recalculate(Request $request)
+    {
+        $nim         = $request->input('nim');
+        $programId   = $request->input('program_id');
+        $tahunAjaran = $request->input('tahun_ajaran', Setting::getByKey('aktif_tahun_ajaran', date('Y').'/'.(date('Y')+1)));
+
+        if ($nim) {
+            $student = Mahasiswa::where('nim', $nim)->first();
+            if (!$student) {
+                return response()->json(['success' => false, 'message' => 'Mahasiswa tidak ditemukan.'], 404);
+            }
+            $prodi = $student->prodi ?? $programId;
+            $this->calculateObeForStudent($nim, $prodi, $tahunAjaran);
+            return response()->json([
+                'success' => true,
+                'message' => "Portofolio CPL & CPMK untuk {$student->nama} ({$nim}) berhasil diperbarui!"
+            ]);
+        }
+
+        if ($programId) {
+            $students = Mahasiswa::where('prodi', $programId)->get();
+            foreach ($students as $student) {
+                $this->calculateObeForStudent($student->nim, $programId, $tahunAjaran);
+            }
+            return response()->json([
+                'success' => true,
+                'message' => "Portofolio CPL & CPMK untuk " . count($students) . " mahasiswa berhasil diperbarui!"
+            ]);
+        }
+
+        return response()->json(['success' => false, 'message' => 'Parameter program_id atau nim diperlukan.'], 400);
     }
 }
