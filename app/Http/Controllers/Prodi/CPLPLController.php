@@ -134,6 +134,56 @@ class CPLPLController extends Controller
         return response()->json($cpl);
     }
 
+    public function storeMatrix(Request $request)
+    {
+        if (session('siakad_user_role') == 5) {
+            abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
+        }
+
+        $userRole  = session('siakad_user_role');
+        $prodiId   = session('siakad_user_prodi_id');
+        $programId = $request->input('program_id');
+
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $programId != $prodiId) {
+            abort(403, 'Anda hanya dapat mengelola matriks prodi Anda sendiri.');
+        }
+
+        $matrix = $request->input('matrix', []);
+
+        foreach ($matrix as $cplId => $plWeights) {
+            foreach ($plWeights as $plId => $val) {
+                if ($val !== '' && $val !== null) {
+                    $bobotVal = (float)str_replace(',', '.', $val);
+                    if ($bobotVal > 0) {
+                        CPLPL::updateOrCreate(
+                            [
+                                'id_cpl'     => $cplId,
+                                'id_pl'      => $plId,
+                                'program_id' => $programId,
+                            ],
+                            [
+                                'bobot' => $bobotVal,
+                            ]
+                        );
+                    } else {
+                        CPLPL::where('id_cpl', $cplId)
+                            ->where('id_pl', $plId)
+                            ->where('program_id', $programId)
+                            ->delete();
+                    }
+                } else {
+                    CPLPL::where('id_cpl', $cplId)
+                        ->where('id_pl', $plId)
+                        ->where('program_id', $programId)
+                        ->delete();
+                }
+            }
+        }
+
+        return redirect()->route('cplpl.index', ['program_id' => $programId])
+            ->with('success', 'Matriks Pemetaan CPL ke Profil Lulusan (PL) berhasil disimpan.');
+    }
+
     public function store(Request $request)
     {
         if (session('siakad_user_role') == 5) {

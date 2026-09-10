@@ -15,6 +15,7 @@ class MKCPMK extends Model
         'id_mk',
         'bobot',
         'program_id',
+        'tahun_akademik',
     ];
 
     public function matkuls()

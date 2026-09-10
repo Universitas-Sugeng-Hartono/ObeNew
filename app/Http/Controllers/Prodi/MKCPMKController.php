@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Prodi;
 use App\Http\Controllers\Controller;
 use App\Models\Matkul;
 use App\Models\CPMK;
-use App\Models\{MKCPMK, Prodi, Dosen, DosenMatkul};
+use App\Models\{MKCPMK, Prodi, Dosen, DosenMatkul, Setting};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -36,6 +36,15 @@ class MKCPMKController extends Controller
             }
         }
 
+        // Tahun Akademik Selection
+        $currentTa = Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $dbYears = MKCPMK::whereNotNull('tahun_akademik')->pluck('tahun_akademik')->unique()->toArray();
+        $defaultYears = ['2023/2024', '2024/2025', '2025/2026', '2026/2027', $currentTa];
+        $tahunAkademikList = array_values(array_unique(array_merge($defaultYears, $dbYears)));
+        sort($tahunAkademikList);
+
+        $selectedTahun = $request->get('tahun_akademik', $currentTa);
+
         // Matkuls list
         $matkulQuery = Matkul::query();
         if ($userRole == 5) {
@@ -53,7 +62,12 @@ class MKCPMKController extends Controller
         }
         $cpmks = $cpmkQuery->orderBy('kode_cpmk')->get();
 
-        // Matrix mapping data from mk_cpmk table
+        // Check if specific data exists for selected tahun_akademik
+        $hasYearData = MKCPMK::where('program_id', $selectedProdi)
+            ->where('tahun_akademik', $selectedTahun)
+            ->exists();
+
+        // Matrix mapping data from mk_cpmk table for selected tahun akademik
         $matkulIds = $matkuls->pluck('id')->toArray();
         $mappingsQuery = MKCPMK::with('matkuls', 'cpmks');
         if ($selectedProdi) {
@@ -64,6 +78,16 @@ class MKCPMKController extends Controller
         } else {
             $mappingsQuery->whereRaw('1 = 0');
         }
+
+        if ($hasYearData) {
+            $mappingsQuery->where('tahun_akademik', $selectedTahun);
+        } else {
+            $mappingsQuery->where(function ($q) use ($selectedTahun) {
+                $q->where('tahun_akademik', $selectedTahun)
+                  ->orWhereNull('tahun_akademik');
+            });
+        }
+
         $auditData = $mappingsQuery->get();
 
         $matrix = [];
@@ -76,7 +100,11 @@ class MKCPMKController extends Controller
             $cpmkTotals[$m->id_cpmk] += (float)$m->bobot;
         }
 
-        return view('prodi.mkcpmk.index', compact('matkuls', 'cpmks', 'auditData', 'matrix', 'cpmkTotals', 'selectedProdi', 'programs'));
+        return view('prodi.mkcpmk.index', compact(
+            'matkuls', 'cpmks', 'auditData', 'matrix', 'cpmkTotals', 
+            'selectedProdi', 'programs', 'tahunAkademikList', 
+            'selectedTahun', 'currentTa', 'hasYearData'
+        ));
     }
 
     public function storeMatrix(Request $request)
@@ -89,28 +117,33 @@ class MKCPMKController extends Controller
             $programId = $prodiId;
         }
 
+        $selectedTahun = $request->input('tahun_akademik', Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1)));
+
         $taughtMatkuls = [];
         if ($userRole == 5) {
-            $taughtMatkuls = $this->getTaughtMatkulCodes();
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes();
         }
 
         $matrixData = $request->input('matrix', []);
 
         foreach ($matrixData as $idMk => $cpmks) {
             $matkul = Matkul::find($idMk);
-            if ($userRole == 5 && (!$matkul || !in_array($matkul->kode_mk, $taughtMatkuls))) {
+            if ($userRole == 5 && (!empty($taughtMatkuls) && (!$matkul || !in_array($matkul->kode_mk, $taughtMatkuls)))) {
                 continue; // Skip matkul outside lecturer's scope
             }
 
             $itemProgramId = $programId ?? ($matkul ? $matkul->id_prodi : null);
 
             foreach ($cpmks as $idCpmk => $bobotVal) {
-                $bobot = (float) str_replace(',', '.', $bobotVal);
+                $cleanStr = trim(str_replace(',', '.', (string)$bobotVal));
+                $bobot = is_numeric($cleanStr) ? (float)$cleanStr : 0.0;
+
                 if ($bobot > 0) {
                     MKCPMK::updateOrCreate(
                         [
                             'id_mk' => $idMk,
                             'id_cpmk' => $idCpmk,
+                            'tahun_akademik' => $selectedTahun,
                         ],
                         [
                             'program_id' => $itemProgramId,
@@ -120,12 +153,60 @@ class MKCPMKController extends Controller
                 } else {
                     MKCPMK::where('id_mk', $idMk)
                         ->where('id_cpmk', $idCpmk)
+                        ->where('tahun_akademik', $selectedTahun)
                         ->delete();
                 }
             }
         }
 
-        return redirect()->back()->with('success', 'Matriks Bobot MK - CPMK berhasil diperbarui.');
+        return redirect()->back()->with('success', "Matriks Bobot MK - CPMK Tahun {$selectedTahun} berhasil diperbarui.");
+    }
+
+    public function copyMatrix(Request $request)
+    {
+        $programId = $request->input('program_id');
+        $fromYear  = $request->input('from_tahun_akademik');
+        $toYear    = $request->input('to_tahun_akademik');
+
+        if (!$programId || !$fromYear || !$toYear) {
+            return redirect()->back()->with('error', 'Parameter salin matriks tidak lengkap.');
+        }
+
+        if ($fromYear === $toYear) {
+            return redirect()->back()->with('error', 'Tahun akademik sumber dan tujuan tidak boleh sama.');
+        }
+
+        $sourceMappings = MKCPMK::where('program_id', $programId)
+            ->where(function ($q) use ($fromYear) {
+                $q->where('tahun_akademik', $fromYear)
+                  ->orWhereNull('tahun_akademik');
+            })
+            ->get();
+
+        if ($sourceMappings->isEmpty()) {
+            return redirect()->back()->with('error', "Tidak ada data matriks pada Tahun Akademik {$fromYear} untuk disalin.");
+        }
+
+        $copiedCount = 0;
+        foreach ($sourceMappings as $src) {
+            MKCPMK::updateOrCreate(
+                [
+                    'id_mk' => $src->id_mk,
+                    'id_cpmk' => $src->id_cpmk,
+                    'tahun_akademik' => $toYear,
+                ],
+                [
+                    'program_id' => $src->program_id,
+                    'bobot' => $src->bobot,
+                ]
+            );
+            $copiedCount++;
+        }
+
+        return redirect()->route('mkcpmk.index', [
+            'program_id' => $programId,
+            'tahun_akademik' => $toYear
+        ])->with('success', "Berhasil menyalin {$copiedCount} bobot matriks dari Tahun {$fromYear} ke Tahun {$toYear}.");
     }
 
     public function create()
@@ -134,7 +215,7 @@ class MKCPMKController extends Controller
         $prodiId = session('siakad_user_prodi_id');
 
         if (!$prodiId && $userRole == 5) {
-            $taughtMatkuls = $this->getTaughtMatkulCodes();
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes();
             if (!empty($taughtMatkuls)) {
                 $prodiId = Matkul::whereIn('kode_mk', $taughtMatkuls)->value('id_prodi');
             }
@@ -175,7 +256,7 @@ class MKCPMKController extends Controller
 
         if ($userRole == 5) {
             $matkul = Matkul::find($request->id_mk);
-            $taughtMatkuls = $this->getTaughtMatkulCodes();
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes();
             if (!$matkul || !in_array($matkul->kode_mk, $taughtMatkuls)) {
                 abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
             }
@@ -198,7 +279,7 @@ class MKCPMKController extends Controller
 
         if ($userRole == 5) {
             $matkulItem = Matkul::find($mkcpmk->id_mk);
-            $taughtMatkuls = $this->getTaughtMatkulCodes();
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes();
             if (!$matkulItem || !in_array($matkulItem->kode_mk, $taughtMatkuls)) {
                 abort(403, 'Anda tidak memiliki hak akses untuk mengedit mata kuliah ini.');
             }
@@ -227,7 +308,7 @@ class MKCPMKController extends Controller
 
         if ($userRole == 5) {
             $matkulItem = Matkul::find($mkcpmk->id_mk);
-            $taughtMatkuls = $this->getTaughtMatkulCodes();
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes();
             if (!$matkulItem || !in_array($matkulItem->kode_mk, $taughtMatkuls)) {
                 abort(403, 'Anda tidak memiliki hak akses untuk memperbarui mata kuliah ini.');
             }
@@ -250,7 +331,7 @@ class MKCPMKController extends Controller
 
         if ($userRole == 5) {
             $matkulItem = Matkul::find($mkcpmk->id_mk);
-            $taughtMatkuls = $this->getTaughtMatkulCodes();
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes();
             if (!$matkulItem || !in_array($matkulItem->kode_mk, $taughtMatkuls)) {
                 abort(403, 'Anda tidak memiliki hak akses untuk menghapus mata kuliah ini.');
             }

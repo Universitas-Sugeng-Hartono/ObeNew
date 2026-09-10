@@ -22,14 +22,26 @@
                     <button type="button" class="btn btn-success btn-rounded px-3 py-2 font-weight-bold shadow-sm" style="font-size: 13px;" onclick="toggleEditMode()">
                         <i class="fas fa-edit mr-1"></i> Mode Edit Matriks Bobot
                     </button>
+                    <button type="button" class="btn btn-info btn-rounded px-3 py-2 font-weight-bold shadow-sm" style="font-size: 13px;" data-toggle="modal" data-target="#modalSalinMatriks">
+                        <i class="fas fa-copy mr-1"></i> Salin Matriks
+                    </button>
                 </div>
                 <form method="GET" action="{{ route('mkcpmk.index') }}" class="form-inline">
                     <div class="input-group">
-                        <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 220px;" onchange="this.form.submit()">
+                        <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 200px;" onchange="this.form.submit()">
                             @if(isset($programs))
                                 @foreach($programs as $prog)
                                     <option value="{{ $prog->ID_PRODI }}" {{ (request('program_id') == $prog->ID_PRODI || $selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
                                         {{ $prog->NAMA_PRODI }}
+                                    </option>
+                                @endforeach
+                            @endif
+                        </select>
+                        <select name="tahun_akademik" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 150px;" onchange="this.form.submit()">
+                            @if(isset($tahunAkademikList))
+                                @foreach($tahunAkademikList as $ta)
+                                    <option value="{{ $ta }}" {{ $selectedTahun == $ta ? 'selected' : '' }}>
+                                        T.A. {{ $ta }} {{ $ta == $currentTa ? '(Aktif)' : '' }}
                                     </option>
                                 @endforeach
                             @endif
@@ -60,6 +72,18 @@
                 </div>
             @endif
 
+            @if(!$hasYearData && !$matkuls->isEmpty())
+                <div class="alert alert-warning border-left border-warning shadow-sm font-weight-bold d-flex align-items-center justify-content-between flex-wrap" role="alert" style="border-left-width: 5px !important; border-radius: 8px;">
+                    <div>
+                        <i class="fas fa-info-circle fa-lg mr-2 text-warning"></i>
+                        Matriks Bobot untuk <u>Tahun Akademik {{ $selectedTahun }}</u> belum disimpan secara spesifik.
+                    </div>
+                    <button type="button" class="btn btn-sm btn-warning font-weight-bold shadow-sm mt-2 mt-sm-0" data-toggle="modal" data-target="#modalSalinMatriks">
+                        <i class="fas fa-copy mr-1"></i> Salin dari Tahun Lain
+                    </button>
+                </div>
+            @endif
+
             @if($matkuls->isEmpty())
                 <div class="text-center py-5 text-muted">
                     <i class="fas fa-table fa-3x mb-3 text-secondary"></i>
@@ -70,6 +94,7 @@
                 <form method="POST" action="{{ route('mkcpmk.store_matrix') }}" id="formMatrix">
                     @csrf
                     <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+                    <input type="hidden" name="tahun_akademik" value="{{ $selectedTahun }}">
 
                     <div class="table-responsive" style="border: 1px solid #dee2e6; border-radius: 8px; overflow-x: auto; max-height: 70vh;">
                         <table class="table table-bordered text-center align-middle mb-0" style="font-size: 13px;">
@@ -136,7 +161,7 @@
                             </tbody>
                             <tfoot style="position: sticky; bottom: 0; z-index: 10; background-color: #f8f9fa !important; border-top: 2px solid #333; box-shadow: 0 -2px 6px rgba(0,0,0,0.08);">
                                 <tr>
-                                    <td colspan="4" class="text-right py-2 pr-3 text-dark font-weight-bold" style="background-color: #f8f9fa !important;">TOTAL BOBOT:</td>
+                                    <td colspan="4" class="text-right py-2 pr-3 text-dark font-weight-bold" style="background-color: #f8f9fa !important;">TOTAL BOBOT PROPORSI:</td>
                                     @foreach($cpmks as $cpmk)
                                         @php
                                             $tot = $cpmkTotals[$cpmk->id] ?? 0;
@@ -144,9 +169,13 @@
                                             if ($tot > 0 && rtrim(rtrim($formattedTot, '0'), ',') !== '') {
                                                 $formattedTot = rtrim(rtrim($formattedTot, '0'), ',');
                                             }
+                                            $pctTot = ($tot > 0 && $tot <= 1) ? round($tot * 100, 1) : round($tot, 1);
                                         @endphp
-                                        <td class="text-center py-2 text-primary font-weight-bold total-cpmk-cell" data-cpmk-id="{{ $cpmk->id }}" style="background-color: #f8f9fa !important; min-width: 90px;">
-                                            <span class="total-cpmk-val">{{ $formattedTot }}</span>
+                                        <td class="text-center py-2 font-weight-bold total-cpmk-cell" data-cpmk-id="{{ $cpmk->id }}" style="background-color: #f8f9fa !important; min-width: 90px;">
+                                            <span class="total-cpmk-val text-primary">{{ $formattedTot }}</span>
+                                            @if($tot > 0)
+                                                <small class="d-block text-muted font-weight-bold" style="font-size: 11px;">({{ $pctTot }}%)</small>
+                                            @endif
                                         </td>
                                     @endforeach
                                 </tr>
@@ -204,6 +233,56 @@
                 <div class="modal-footer bg-light" style="border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
                     <button type="button" class="btn btn-secondary btn-rounded px-3" data-dismiss="modal">Batal</button>
                     <button type="submit" class="btn btn-primary btn-rounded px-4 font-weight-bold">Simpan CPMK</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{-- MODAL SALIN MATRIKS BOBOT --}}
+<div class="modal fade" id="modalSalinMatriks" tabindex="-1" role="dialog" aria-labelledby="modalSalinMatriksLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content shadow border-0" style="border-radius: 12px;">
+            <div class="modal-header bg-info text-white" style="border-top-left-radius: 12px; border-top-right-radius: 12px;">
+                <h5 class="modal-title font-weight-bold text-white" id="modalSalinMatriksLabel">
+                    <i class="fas fa-copy mr-2"></i> Salin Matriks Bobot CPMK
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form method="POST" action="{{ route('mkcpmk.copy_matrix') }}">
+                @csrf
+                <div class="modal-body">
+                    <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+
+                    <p class="text-muted font-weight-bold mb-3">
+                        Fitur ini akan menyalin seluruh bobot pemetaan MK ke CPMK dari Tahun Akademik sumber ke Tahun Akademik tujuan.
+                    </p>
+
+                    <div class="form-group mb-3">
+                        <label class="font-weight-bold text-dark">Salin Dari Tahun Akademik (Sumber):</label>
+                        <select name="from_tahun_akademik" class="form-control" required style="border-radius: 8px;">
+                            @foreach($tahunAkademikList as $ta)
+                                @if($ta != $selectedTahun)
+                                    <option value="{{ $ta }}">Tahun Akademik {{ $ta }}</option>
+                                @endif
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label class="font-weight-bold text-dark">Ke Tahun Akademik (Tujuan):</label>
+                        <select name="to_tahun_akademik" class="form-control bg-light" required style="border-radius: 8px;">
+                            <option value="{{ $selectedTahun }}" selected>Tahun Akademik {{ $selectedTahun }} (Tahun Saat Ini)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light" style="border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
+                    <button type="button" class="btn btn-secondary btn-rounded px-3" data-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-info btn-rounded px-4 font-weight-bold">
+                        <i class="fas fa-copy mr-1"></i> Proses Salin Matriks
+                    </button>
                 </div>
             </form>
         </div>

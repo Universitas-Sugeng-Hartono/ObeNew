@@ -52,6 +52,7 @@ Route::middleware('checkToken')->group(function () {
         Route::resource('matkul', MataKuliahController::class)->except(['show']);
         Route::resource('pl', PLController::class);
         Route::resource('cpl', CPLController::class);
+        Route::post('/cplpl/matrix', [CPLPLController::class, 'storeMatrix'])->name('cplpl.store_matrix');
         Route::resource('cplpl', CPLPLController::class);
 
         Route::get('/get-pl-by-program/{program_id}', [CPLController::class, 'getPLByProgram']);
@@ -72,6 +73,7 @@ Route::middleware('checkToken')->group(function () {
         Route::get('/get-cpmkcpl-by-matkul/{id}', [CPMKCPLController::class, 'getByMatkul']);
 
         Route::post('/mkcpmk/matrix', [MKCPMKController::class, 'storeMatrix'])->name('mkcpmk.store_matrix');
+        Route::post('/mkcpmk/copy-matrix', [MKCPMKController::class, 'copyMatrix'])->name('mkcpmk.copy_matrix');
         Route::resource('mkcpmk', MKCPMKController::class);
         Route::get('/get-matkulss-by-prodi/{id}', [MKCPMKController::class, 'getMatkulssByProdi']);
         Route::get('/get-cpmk-by-prodi/{id}', [MKCPMKController::class, 'getCPMKByProdi']);
@@ -79,9 +81,31 @@ Route::middleware('checkToken')->group(function () {
         Route::resource('subcpmk', SubCPMKController::class);
         Route::get('/get-subcpmk-by-cpmk/{id_cpmk}', [SubCPMKController::class, 'getByCPMK']);
         Route::get('/get-subcpmk-by-matkul/{id_matkul}', function($id_matkul) {
+            $activeTa = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+            $mkCpmksMap = \App\Models\MKCPMK::where('id_mk', $id_matkul)
+                ->where(function($q) use ($activeTa) {
+                    $q->where('tahun_akademik', $activeTa)->orWhereNull('tahun_akademik');
+                })
+                ->pluck('bobot', 'id_cpmk');
+
             $subs = \App\Models\SubCPMK::with('cpmks')
                 ->where('id_matkul', $id_matkul)
                 ->get();
+
+            foreach ($subs as $sub) {
+                if ($sub->cpmks) {
+                    $rawBobot = isset($mkCpmksMap[$sub->cpmks->id]) ? (float)$mkCpmksMap[$sub->cpmks->id] : null;
+                    $sub->cpmks->mk_bobot = $rawBobot;
+                    if ($rawBobot !== null && $rawBobot > 0) {
+                        $pct = ($rawBobot <= 1) ? round($rawBobot * 100, 1) : round($rawBobot, 1);
+                        $sub->cpmks->mk_bobot_pct = $pct;
+                        $sub->cpmks->mk_bobot_label = "{$pct}% ({$rawBobot})";
+                    } else {
+                        $sub->cpmks->mk_bobot_pct = 100;
+                        $sub->cpmks->mk_bobot_label = "Belum diatur";
+                    }
+                }
+            }
 
             return response()->json($subs);
         });

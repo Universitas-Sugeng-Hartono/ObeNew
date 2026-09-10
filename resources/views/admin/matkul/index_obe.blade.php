@@ -700,9 +700,10 @@ $(document).ready(function() {
                 rows = '<tr><td colspan="4" class="text-center text-muted py-4"><i class="fas fa-info-circle mr-1 text-secondary"></i> Belum ada CPMK / bobot matriks yang terpasang pada mata kuliah ini.<br><small class="text-muted">Pengaturan bobot dapat dilakukan via menu CPMK Matrix.</small></td></tr>';
             } else {
                 response.forEach((item, index) => {
-                    let formattedBobot = item.bobot !== null && item.bobot > 0 
-                        ? `<span class="badge bg-primary text-white px-3 py-1 font-weight-bold" style="font-size: 13px;">${item.bobot.toString().replace('.', ',')}</span>` 
-                        : '<span class="badge bg-secondary text-white px-2 py-1">0</span>';
+                    let badgeText = item.bobot_label ? item.bobot_label : (item.bobot !== null && item.bobot > 0 ? `Porsi: ${(item.bobot * 100).toFixed(0)}% (${item.bobot.toString().replace('.', ',')})` : null);
+                    let formattedBobot = badgeText 
+                        ? `<span class="badge bg-primary text-white px-3 py-1 font-weight-bold" style="font-size: 12.5px;"><i class="fas fa-chart-pie mr-1"></i> ${badgeText}</span>` 
+                        : '<span class="badge bg-secondary text-white px-2 py-1">Belum Terpasang</span>';
 
                     rows += `<tr>
                         <td class="text-center font-weight-bold bg-light align-middle">${index + 1}</td>
@@ -892,15 +893,26 @@ $(document).ready(function() {
             });
 
             // --- Group sub-cpmks by CPMK parent ---
-            // cpmkGroups: [ { id_cpmk, kode_cpmk, deskripsi_cpmk, subs: [...] }, ... ]
+            // cpmkGroups: [ { id_cpmk, kode_cpmk, deskripsi_cpmk, bobotLabel, subs: [...] }, ... ]
             const cpmkGroupMap = {};
             const cpmkGroupOrder = [];
             subCpmks.forEach(sub => {
                 const cpmkId   = sub.cpmks ? sub.cpmks.id     : ('none_' + sub.id);
                 const cpmkKode = sub.cpmks ? sub.cpmks.kode_cpmk : 'CPMK';
                 const cpmkDesc = sub.cpmks ? (sub.cpmks.deskripsi || '') : '';
+                const cpmkBobot = sub.cpmks && sub.cpmks.mk_bobot !== null && sub.cpmks.mk_bobot !== undefined ? parseFloat(sub.cpmks.mk_bobot) : 1.0;
+                const cpmkPct   = sub.cpmks && sub.cpmks.mk_bobot_pct !== undefined ? parseFloat(sub.cpmks.mk_bobot_pct) : 100;
+                const cpmkBobotLabel = sub.cpmks ? (sub.cpmks.mk_bobot_label || '') : '';
                 if (!cpmkGroupMap[cpmkId]) {
-                    cpmkGroupMap[cpmkId] = { id: cpmkId, kode: cpmkKode, desc: cpmkDesc, subs: [] };
+                    cpmkGroupMap[cpmkId] = { 
+                        id: cpmkId, 
+                        kode: cpmkKode, 
+                        desc: cpmkDesc, 
+                        bobot: cpmkBobot,
+                        pct: cpmkPct,
+                        bobotLabel: cpmkBobotLabel, 
+                        subs: [] 
+                    };
                     cpmkGroupOrder.push(cpmkId);
                 }
                 cpmkGroupMap[cpmkId].subs.push(sub);
@@ -922,12 +934,16 @@ $(document).ready(function() {
             `;
             cpmkGroups.forEach(group => {
                 const groupColor = '#155724'; // dark green
+                const bobotBadge = group.bobotLabel && group.bobotLabel !== 'Belum diatur'
+                    ? `<br><span class="badge badge-warning text-dark font-weight-bold my-1" style="font-size:10.5px;"><i class="fas fa-chart-pie mr-1"></i> Porsi Matriks: ${group.bobotLabel}</span>`
+                    : `<br><span class="badge badge-light text-muted my-1" style="font-size:9.5px;">Porsi: Belum diatur</span>`;
                 headerRow1 += `
                     <th colspan="${group.subs.length}"
                         class="text-center align-middle font-weight-bold"
                         style="background-color: #1e7e34; color:#fff; font-size:12px; border: 2px solid #155724;"
                         title="${group.desc}" data-toggle="tooltip">
                         ${group.kode}
+                        ${bobotBadge}
                         ${group.subs.length > 1
                             ? `<br><small style="font-weight:normal; font-size:10px; opacity:.85;">${group.subs.length} Sub-CPMK</small>`
                             : `<br><small style="font-weight:normal; font-size:10px; opacity:.85;">1 Sub-CPMK</small>`
@@ -1029,11 +1045,19 @@ $(document).ready(function() {
                 const isLastOfGroup  = group && group.subs[group.subs.length - 1].id === sub.id;
                 const bL = isFirstOfGroup ? '2px solid #1e7e34' : '1px solid #aed6b8';
                 const bR = isLastOfGroup  ? '2px solid #1e7e34' : '1px solid #aed6b8';
+
+                const groupKode  = group ? group.kode : 'CPMK';
+                const groupBobot = group ? group.bobot : 1.0;
+                const groupPct   = group ? group.pct : 100;
+
                 footerHtml += `
                     <td class="align-middle col-total text-center font-weight-bold"
                         data-sub-id="${sub.id}"
                         data-sub-idx="${idx}"
                         data-sub-kode="${subKode}"
+                        data-cpmk-kode="${groupKode}"
+                        data-cpmk-bobot="${groupBobot}"
+                        data-cpmk-pct="${groupPct}"
                         style="border-left:${bL}; border-right:${bR}; color:#155724; font-size:12px;">
                         0.00%
                     </td>
@@ -1083,29 +1107,40 @@ $(document).ready(function() {
 
             const $colCell = $('#tblBobotAssesmentMatrix tfoot td.col-total').eq(colIdx);
             if ($colCell.length) {
+                const cpmkKode  = $colCell.attr('data-cpmk-kode') || 'CPMK';
+                const rawBobot  = parseFloat($colCell.attr('data-cpmk-bobot'));
+                const rawPct    = parseFloat($colCell.attr('data-cpmk-pct'));
+
+                const cpmkBobot = isNaN(rawBobot) ? 1.0 : rawBobot;
+                const cpmkPct   = isNaN(rawPct) ? 100.0 : rawPct;
+
+                const limitStr = isDecimalMode ? `${cpmkBobot}` : `${cpmkPct}%`;
+
                 const displayVal = colTotal.toFixed(2) + (isDecimalMode ? '' : '%');
-                $colCell.text(displayVal);
 
-                const isOverLimit = isDecimalMode ? (colTotal > 1.0001) : (colTotal > 100.001);
+                const isOverLimit = isDecimalMode ? (colTotal > (cpmkBobot + 0.0001)) : (colTotal > (cpmkPct + 0.001));
                 const isIdeal     = isDecimalMode
-                    ? (Math.abs(colTotal - 1.0) < 0.001)
-                    : (Math.abs(colTotal - 100.0) < 0.1);
+                    ? (Math.abs(colTotal - cpmkBobot) < 0.001)
+                    : (Math.abs(colTotal - cpmkPct) < 0.1);
 
-                // Reset inline color first, rely on class
-                $colCell.css('color', '');
+                // Reset inline color first
+                $colCell.css('color', '').css('background-color', '');
 
                 if (hasValue && isOverLimit) {
-                    $colCell.css('color', '#721c24');
-                    $colCell.attr('title', 'Total melebihi 100%! Harap periksa kembali.').tooltip({ boundary: 'window' });
+                    $colCell.css({'color': '#721c24', 'background-color': '#f8d7da'});
+                    $colCell.html(`${displayVal}<br><small style="font-size:10px; font-weight:normal;">(Melebihi Kuota ${limitStr}!)</small>`);
+                    $colCell.attr('title', `Total bobot melebihi Kuota Porsi Matriks ${cpmkKode} (${limitStr})!`).tooltip({ boundary: 'window' });
                 } else if (hasValue && isIdeal) {
-                    $colCell.css('color', '#155724');
+                    $colCell.css({'color': '#155724', 'background-color': ''});
+                    $colCell.text(displayVal);
                     $colCell.removeAttr('title');
                 } else if (hasValue) {
-                    $colCell.css('color', '#856404'); // warning yellow-brown
-                    $colCell.attr('title', 'Total belum mencapai 100%.').tooltip({ boundary: 'window' });
+                    $colCell.css({'color': '#856404', 'background-color': ''});
+                    $colCell.text(displayVal);
+                    $colCell.attr('title', `Total bobot belum mencapai Kuota Porsi Matriks ${cpmkKode} (${limitStr}).`).tooltip({ boundary: 'window' });
                 } else {
-                    $colCell.css('color', '#6c757d');
-                    $colCell.text('0.00%');
+                    $colCell.css({'color': '#6c757d', 'background-color': ''});
+                    $colCell.text(isDecimalMode ? '0.00' : '0.00%');
                 }
             }
         }
@@ -1139,14 +1174,21 @@ $(document).ready(function() {
                 }
             });
 
-            const $colCell = $('#tblBobotAssesmentMatrix tfoot td.col-total').eq(colIdx);
-            const subKode = $colCell.data('sub-kode') || (`Sub-CPMK #${colIdx + 1}`);
-            const limitStr = isDecimalMode ? '1.0' : '100%';
+            const $colCell  = $('#tblBobotAssesmentMatrix tfoot td.col-total').eq(colIdx);
+            const subKode   = $colCell.data('sub-kode') || (`Sub-CPMK #${colIdx + 1}`);
+            const cpmkKode  = $colCell.data('cpmk-kode') || 'CPMK';
+            const rawBobot  = parseFloat($colCell.data('cpmk-bobot'));
+            const rawPct    = parseFloat($colCell.data('cpmk-pct'));
 
-            const isOverLimit = isDecimalMode ? (colTotal > 1.0001) : (colTotal > 100.001);
+            const cpmkBobot = isNaN(rawBobot) ? 1.0 : rawBobot;
+            const cpmkPct   = isNaN(rawPct) ? 100.0 : rawPct;
+
+            const limitStr = isDecimalMode ? `${cpmkBobot}` : `${cpmkPct}%`;
+            const isOverLimit = isDecimalMode ? (colTotal > (cpmkBobot + 0.0001)) : (colTotal > (cpmkPct + 0.001));
+
             if (hasValue && isOverLimit) {
                 isValid = false;
-                validationMsg += `Total bobot untuk Sub-CPMK <strong>${subKode}</strong> melebihi ${limitStr} (saat ini: ${colTotal.toFixed(2)}). Total bobot per Sub-CPMK tidak boleh melebihi 100%!<br>`;
+                validationMsg += `Total bobot untuk Sub-CPMK <strong>${subKode}</strong> (${colTotal.toFixed(2)}) melebihi Kuota Porsi Matriks <strong>${cpmkKode}</strong> (${limitStr})!<br>`;
             }
         }
         

@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Prodi;
 
 use App\Http\Controllers\Controller;
 
-use App\Models\{Prodi, Matkul, Dosen, DosenMatkul};
+use App\Models\{Prodi, Matkul, Dosen, DosenMatkul, Setting};
 use App\Models\CPMK;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -96,17 +96,32 @@ class CPMKController extends Controller
         $result = [];
 
         if ($matkul) {
-            $mkCpmks = \App\Models\MKCPMK::with('cpmks')
-                ->where('id_mk', $id)
-                ->get();
+            $activeTa = Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+            $hasTaData = \App\Models\MKCPMK::where('id_mk', $id)->where('tahun_akademik', $activeTa)->exists();
+
+            $mappingsQuery = \App\Models\MKCPMK::with('cpmks')->where('id_mk', $id);
+            if ($hasTaData) {
+                $mappingsQuery->where('tahun_akademik', $activeTa);
+            } else {
+                $mappingsQuery->where(function ($q) use ($activeTa) {
+                    $q->where('tahun_akademik', $activeTa)->orWhereNull('tahun_akademik');
+                });
+            }
+            $mkCpmks = $mappingsQuery->get();
 
             foreach ($mkCpmks as $item) {
                 if ($item->cpmks) {
+                    $rawBobot = (float)$item->bobot;
+                    $pct = ($rawBobot > 0 && $rawBobot <= 1) ? round($rawBobot * 100, 1) : round($rawBobot, 1);
+                    $bobotLabel = $rawBobot > 0 ? "Porsi: {$pct}% ({$rawBobot})" : null;
+
                     $result[] = [
                         'id' => $item->cpmks->id,
                         'kode_cpmk' => $item->cpmks->kode_cpmk,
                         'deskripsi' => $item->cpmks->deskripsi,
-                        'bobot' => (float)$item->bobot,
+                        'bobot' => $rawBobot,
+                        'bobot_label' => $bobotLabel,
+                        'bobot_pct' => $pct,
                     ];
                 }
             }

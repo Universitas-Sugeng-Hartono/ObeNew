@@ -15,16 +15,16 @@
         <div class="card-body">
             {{-- Header Toolbar & Filter --}}
             <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom" style="gap: 10px;">
-                <div>
-                    @if(session('siakad_user_role') != 5)
-                    <a href="{{ route('cplpl.create') }}" class="btn btn-primary btn-rounded px-3 py-2 font-weight-bold shadow-sm" style="font-size: 13px;">
-                        <i class="fas fa-plus mr-1"></i> Tambah / Kelola Pemetaan CPL PL
-                    </a>
+                <div class="d-flex align-items-center" style="gap: 8px;">
+                    @if(session('siakad_user_role') != 5 && !$cpls->isEmpty() && !$pls->isEmpty())
+                        <button type="submit" form="formCplPlMatrix" class="btn btn-primary btn-rounded px-4 py-2 font-weight-bold shadow-sm" style="font-size: 13px;">
+                            <i class="fas fa-save mr-1"></i> Simpan Matriks CPL - PL
+                        </button>
                     @endif
                 </div>
                 <form method="GET" action="{{ route('cplpl.index') }}" class="form-inline">
                     <div class="input-group">
-                        <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 220px;" {{ isset($programs) && count($programs) == 1 ? 'disabled' : '' }}>
+                        <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 220px;" onchange="this.form.submit()" {{ isset($programs) && count($programs) == 1 ? 'disabled' : '' }}>
                             @if(!isset($programs) || count($programs) > 1)
                                 <option value="">- Pilih Prodi -</option>
                             @endif
@@ -45,117 +45,218 @@
                 </form>
             </div>
 
-            @if($cpls->isEmpty())
+            @if(session('success'))
+                <div class="alert alert-success alert-dismissible fade show font-weight-bold" role="alert" style="border-radius: 8px;">
+                    <i class="fas fa-check-circle mr-1"></i> {{ session('success') }}
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            @endif
+
+            @if($cpls->isEmpty() || $pls->isEmpty())
                 <div class="text-center py-5 text-muted">
                     <i class="fas fa-table fa-3x mb-3 text-secondary"></i>
                     <p class="font-weight-bold mb-0">Belum ada data CPL / PL yang dikonfigurasi pada program studi ini.</p>
                 </div>
             @else
-                {{-- TABEL MATRIKS PEMETAAN CPL VS PL (GAYA EXCEL) --}}
-                <div class="table-responsive" style="border: 1px solid #dee2e6; border-radius: 8px; overflow-x: auto;">
-                    <table class="table table-bordered text-center align-middle mb-0" style="font-size: 13px;">
-                        <thead>
-                            {{-- Baris 1 Header Matriks --}}
-                            <tr class="bg-primary text-white font-weight-bold">
-                                <th rowspan="2" style="width: 50px; vertical-align: middle;">No</th>
-                                <th rowspan="2" style="width: 120px; vertical-align: middle;">Kode CPL</th>
-                                <th rowspan="2" style="min-width: 250px; vertical-align: middle;" class="text-left">Deskripsi CPL</th>
-                                <th colspan="{{ max(1, $pls->count()) }}" class="text-center py-2" style="font-size: 14px;">
-                                    <i class="fas fa-graduation-cap mr-1"></i> Profil Lulusan (PL)
-                                </th>
-                                @if(session('siakad_user_role') != 5)
-                                <th rowspan="2" style="width: 120px; vertical-align: middle;">Aksi</th>
-                                @endif
-                            </tr>
-                            {{-- Baris 2 Header Kolom Masing-Masing PL --}}
-                            <tr class="bg-light text-dark font-weight-bold border-bottom">
-                                @forelse($pls as $pl)
-                                    <th class="text-center py-2" style="min-width: 95px;" title="{{ $pl->deskripsi_pl }}">
-                                        {{ $pl->kode_pl ?? 'PL' }}
+                {{-- TABEL MATRIKS PEMETAAN CPL VS PL (SPREADSHEET MODE) --}}
+                <form method="POST" action="{{ route('cplpl.store_matrix') }}" id="formCplPlMatrix">
+                    @csrf
+                    <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+
+                    <div class="table-responsive" style="border: 1px solid #dee2e6; border-radius: 8px; overflow-x: auto; max-height: 70vh;">
+                        <table class="table table-bordered text-center align-middle mb-0" id="tblCplPlMatrix" style="font-size: 13px;">
+                            <thead style="position: sticky; top: 0; z-index: 10;">
+                                {{-- Baris 1 Header Matriks --}}
+                                <tr class="bg-primary text-white font-weight-bold">
+                                    <th rowspan="2" style="width: 45px; vertical-align: middle;" class="bg-primary">No</th>
+                                    <th rowspan="2" style="width: 120px; vertical-align: middle;" class="bg-primary">Kode CPL</th>
+                                    <th rowspan="2" style="min-width: 280px; vertical-align: middle;" class="text-left bg-primary">Deskripsi CPL</th>
+                                    <th colspan="{{ max(1, $pls->count()) }}" class="text-center py-2 bg-primary" style="font-size: 14px; border-left: 2px solid #fff;">
+                                        <i class="fas fa-graduation-cap mr-1"></i> Profil Lulusan (PL)
                                     </th>
-                                @empty
-                                    <th class="text-center py-2 text-muted">Belum Ada PL</th>
-                                @endforelse
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($cpls as $index => $cpl)
-                                <tr>
-                                    <td class="text-center align-middle font-weight-bold text-dark bg-light" style="color: #000 !important;">{{ $index + 1 }}</td>
-                                    <td class="text-center align-middle">
-                                        <strong class="text-dark" style="font-size: 13px; color: #000 !important;">
-                                            {{ $cpl->kode_cpl }}
-                                        </strong>
-                                    </td>
-                                    <td class="text-left align-middle font-weight-medium text-dark">
-                                        {{ $cpl->deskripsi_cpl }}
-                                    </td>
-
-                                    {{-- Kolom Nilai Bobot per PL --}}
-                                    @forelse($pls as $pl)
-                                        @php
-                                            $bobot = $matrix[$cpl->id][$pl->id] ?? null;
-                                        @endphp
-                                        <td class="text-center align-middle font-weight-bold {{ $bobot !== null ? 'text-primary' : 'text-muted' }}" style="{{ $bobot !== null ? 'background-color: #e6f2ff; font-size: 14px;' : '' }}">
-                                            @if($bobot !== null)
-                                                <strong>{{ number_format($bobot, 2, ',', '.') }}</strong>
-                                            @else
-                                                <span class="text-muted" style="opacity: 0.3;">-</span>
-                                            @endif
-                                        </td>
-                                    @empty
-                                        <td class="text-center align-middle text-muted">-</td>
-                                    @endforelse
-
-                                    @if(session('siakad_user_role') != 5)
-                                    <td class="text-center align-middle">
-                                        @php
-                                            $firstMapping = $auditData->where('id_cpl', $cpl->id)->first();
-                                        @endphp
-                                        @if($firstMapping)
-                                            <a href="{{ route('cplpl.edit', $firstMapping->id) }}" class="btn btn-warning btn-sm text-dark font-weight-bold px-2 py-1" style="border-radius: 6px; font-size: 11px;">
-                                                <i class="fas fa-edit"></i> Edit
-                                            </a>
-                                        @else
-                                            <a href="{{ route('cplpl.create') }}" class="btn btn-outline-primary btn-sm font-weight-bold px-2 py-1" style="border-radius: 6px; font-size: 11px;">
-                                                <i class="fas fa-plus"></i> Set
-                                            </a>
-                                        @endif
-                                    </td>
-                                    @endif
                                 </tr>
-                            @endforeach
-                        </tbody>
-                        {{-- Baris Total Bobot per PL --}}
-                        <tfoot>
-                            <tr class="bg-dark text-white font-weight-bold">
-                                <td colspan="3" class="text-right align-middle font-weight-bold py-2" style="font-size: 13px;">
-                                    Total Akumulasi Bobot per PL:
-                                </td>
-                                @forelse($pls as $pl)
-                                    @php
-                                        $total = $plTotals[$pl->id] ?? 0;
-                                        $isOk  = abs($total - 1.0) < 0.0001;
-                                        $badgeStyle = $isOk ? 'background-color: #28a745; color: #fff;' : ($total == 0 ? 'background-color: #6c757d; color: #fff;' : 'background-color: #dc3545; color: #fff;');
-                                    @endphp
-                                    <td class="text-center align-middle py-2">
-                                        <span class="badge px-2 py-1 font-weight-bold" style="{{ $badgeStyle }} font-size: 12px; border-radius: 6px;" title="{{ $isOk ? 'Ideal (Total 1.00)' : 'Belum seimbang (Total harus 1.00)' }}">
-                                            {{ number_format($total, 2, ',', '.') }}
-                                        </span>
-                                    </td>
-                                @empty
-                                    <td class="text-center align-middle">-</td>
-                                @endforelse
+                                {{-- Baris 2 Header Kolom Masing-Masing PL --}}
+                                <tr class="bg-light text-dark font-weight-bold border-bottom">
+                                    @foreach($pls as $plIndex => $pl)
+                                        <th class="text-center py-2 bg-light text-dark pl-header-col" data-pl-id="{{ $pl->id }}" data-pl-idx="{{ $plIndex }}" style="min-width: 100px;" title="{{ $pl->deskripsi_pl }}">
+                                            <span class="d-block font-weight-bold" style="font-size: 13px;">{{ $pl->kode_pl ?? 'PL' }}</span>
+                                        </th>
+                                    @endforeach
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($cpls as $index => $cpl)
+                                    <tr>
+                                        <td class="text-center align-middle font-weight-bold text-dark bg-light">{{ $index + 1 }}</td>
+                                        <td class="text-center align-middle">
+                                            <strong class="text-dark" style="font-size: 13px;">
+                                                {{ $cpl->kode_cpl }}
+                                            </strong>
+                                        </td>
+                                        <td class="text-left align-middle font-weight-medium text-dark">
+                                            {{ $cpl->deskripsi_cpl }}
+                                        </td>
 
-                                @if(session('siakad_user_role') != 5)
-                                <td></td>
-                                @endif
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
+                                        {{-- Kolom Input Bobot per PL --}}
+                                        @foreach($pls as $plIndex => $pl)
+                                            @php
+                                                $bobot = $matrix[$cpl->id][$pl->id] ?? null;
+                                                $valStr = $bobot !== null ? (float)$bobot : '';
+                                            @endphp
+                                            <td class="align-middle p-1 cell-bobot" data-cpl-id="{{ $cpl->id }}" data-pl-id="{{ $pl->id }}" data-pl-idx="{{ $plIndex }}">
+                                                @if(session('siakad_user_role') != 5)
+                                                    <input type="number"
+                                                           name="matrix[{{ $cpl->id }}][{{ $pl->id }}]"
+                                                           class="form-control form-control-sm text-center input-matrix-bobot font-weight-bold"
+                                                           min="0" max="1" step="0.01"
+                                                           value="{{ $valStr }}"
+                                                           placeholder="0"
+                                                           style="height: 32px; font-size: 13px; border-radius: 6px;"
+                                                           data-pl-idx="{{ $plIndex }}">
+                                                @else
+                                                    <span class="font-weight-bold {{ $bobot !== null ? 'text-primary' : 'text-muted' }}">
+                                                        {{ $bobot !== null ? number_format($bobot, 2, ',', '.') : '-' }}
+                                                    </span>
+                                                @endif
+                                            </td>
+                                        @endforeach
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                            {{-- Baris Total Bobot per PL --}}
+                            <tfoot style="position: sticky; bottom: 0; z-index: 10;">
+                                <tr class="bg-dark text-white font-weight-bold">
+                                    <td colspan="3" class="text-right align-middle font-weight-bold py-2 bg-dark" style="font-size: 13px;">
+                                        Total Akumulasi Bobot per PL:
+                                    </td>
+                                    @foreach($pls as $plIndex => $pl)
+                                        @php
+                                            $total = (float)($plTotals[$pl->id] ?? 0);
+                                            $formattedTotal = number_format($total, 2, ',', '.');
+
+                                            if ($total == 0) {
+                                                $badgeBg = '#6c757d'; // Grey
+                                                $badgeColor = '#ffffff';
+                                                $badgeTitle = 'Belum ada bobot (0,00)';
+                                            } elseif (abs($total - 1.0) < 0.001 || abs($total - 100) < 0.1) {
+                                                $badgeBg = '#28a745'; // Green
+                                                $badgeColor = '#ffffff';
+                                                $badgeTitle = 'Sesuai / Ideal (1,00 / 100%)';
+                                            } elseif ($total > 1.0001 && $total < 99.9) {
+                                                $badgeBg = '#dc3545'; // Red
+                                                $badgeColor = '#ffffff';
+                                                $badgeTitle = 'Melebihi batas (Maksimal 1,00)';
+                                            } elseif ($total > 100.001) {
+                                                $badgeBg = '#dc3545'; // Red
+                                                $badgeColor = '#ffffff';
+                                                $badgeTitle = 'Melebihi batas (Maksimal 100%)';
+                                            } else {
+                                                $badgeBg = '#ffc107'; // Yellow
+                                                $badgeColor = '#111111';
+                                                $badgeTitle = 'Belum mencapai 1,00 / 100%';
+                                            }
+                                        @endphp
+                                        <td class="text-center align-middle py-2 bg-dark col-total-pl" data-pl-id="{{ $pl->id }}" data-pl-idx="{{ $plIndex }}">
+                                            <span class="badge px-3 py-1 font-weight-bold col-total-badge"
+                                                  style="background-color: {{ $badgeBg }} !important; color: {{ $badgeColor }} !important; font-size: 13px; border-radius: 6px;"
+                                                  title="{{ $badgeTitle }}">
+                                                {{ $formattedTotal }}
+                                            </span>
+                                        </td>
+                                    @endforeach
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    @if(session('siakad_user_role') != 5)
+                        <div class="d-flex justify-content-end mt-3">
+                            <button type="submit" class="btn btn-primary btn-rounded px-4 py-2 font-weight-bold shadow-sm" style="font-size: 14px;">
+                                <i class="fas fa-save mr-1"></i> Simpan Matriks CPL - PL
+                            </button>
+                        </div>
+                    @endif
+                </form>
             @endif
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    function calculatePlTotals() {
+        const numPlCols = $('#tblCplPlMatrix thead tr:last th.pl-header-col').length;
+        if (!numPlCols) return;
+
+        for (let colIdx = 0; colIdx < numPlCols; colIdx++) {
+            let colTotal = 0;
+            let isDecimalMode = false;
+            let hasValue = false;
+
+            $('#tblCplPlMatrix tbody tr').each(function() {
+                const $cell = $(this).find('td.cell-bobot').eq(colIdx);
+                const $input = $cell.find('.input-matrix-bobot');
+                let valStr = '';
+
+                if ($input.length) {
+                    valStr = $input.val();
+                } else {
+                    valStr = $.trim($cell.text()).replace(',', '.');
+                }
+
+                if (valStr !== '' && valStr !== '-') {
+                    const val = parseFloat(valStr) || 0;
+                    if (val > 0 && val <= 1) isDecimalMode = true;
+                    colTotal += val;
+                    hasValue = true;
+                }
+            });
+
+            const $totalCell = $('#tblCplPlMatrix tfoot td.col-total-pl').eq(colIdx);
+            const $badge = $totalCell.find('.col-total-badge');
+
+            if ($badge.length) {
+                const formatted = colTotal.toFixed(2).replace('.', ',');
+                $badge.text(formatted);
+
+                let badgeBg = '#6c757d';
+                let badgeColor = '#ffffff';
+                let badgeTitle = 'Belum ada bobot (0,00)';
+
+                const isIdeal = Math.abs(colTotal - 1.0) < 0.001 || Math.abs(colTotal - 100) < 0.1;
+                const targetVal = isDecimalMode ? 1.0 : 100;
+
+                if (!hasValue || colTotal === 0) {
+                    badgeBg = '#6c757d';
+                    badgeColor = '#ffffff';
+                    badgeTitle = 'Belum ada bobot (0,00)';
+                } else if (isIdeal) {
+                    badgeBg = '#28a745'; // Green
+                    badgeColor = '#ffffff';
+                    badgeTitle = 'Sesuai / Ideal (1,00 / 100%)';
+                } else if (colTotal > targetVal) {
+                    badgeBg = '#dc3545'; // Red
+                    badgeColor = '#ffffff';
+                    badgeTitle = 'Melebihi 1,00 / 100%';
+                } else {
+                    badgeBg = '#ffc107'; // Yellow
+                    badgeColor = '#111111';
+                    badgeTitle = 'Belum mencapai 1,00 / 100%';
+                }
+
+                $badge.attr('style', `background-color: ${badgeBg} !important; color: ${badgeColor} !important; font-size: 13px; border-radius: 6px; padding: 4px 10px;`);
+                $badge.attr('title', badgeTitle);
+            }
+        }
+    }
+
+    $(document).on('input', '.input-matrix-bobot', function() {
+        calculatePlTotals();
+    });
+
+    calculatePlTotals();
+});
+</script>
 @endsection

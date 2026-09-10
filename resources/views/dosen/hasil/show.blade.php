@@ -305,43 +305,70 @@ document.addEventListener('DOMContentLoaded', function() {
     const labels = cpmkData.map(item => `${item.kode_cpmk} (${item.kode_mk})`);
     const values = cpmkData.map(item => item.nilai);
 
-    new Chart(ctx, {
-        type: 'radar',
-        data: {
-            labels: labels,
-            datasets: [{
-                label: 'Capaian CPMK Mahasiswa',
-                data: values,
-                backgroundColor: 'rgba(102, 126, 234, 0.2)',
-                borderColor: 'rgba(102, 126, 234, 1)',
-                pointBackgroundColor: 'rgba(118, 75, 162, 1)',
-                pointBorderColor: '#fff',
-                pointHoverBackgroundColor: '#fff',
-                pointHoverBorderColor: 'rgba(118, 75, 162, 1)',
-                borderWidth: 2
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-                r: {
-                    angleLines: {
-                        display: true
-                    },
-                    suggestedMin: 0,
-                    suggestedMax: 100,
-                    ticks: {
-                        stepSize: 20
-                    }
-                }
+    const isBarChart = labels.length < 3;
+    const chartType  = isBarChart ? 'bar' : 'radar';
+
+    const barColors = [
+        'rgba(102, 126, 234, 0.85)',
+        'rgba(40, 167, 69, 0.85)',
+        'rgba(255, 193, 7, 0.85)'
+    ];
+
+    const chartData = {
+        labels: labels,
+        datasets: [{
+            label: 'Capaian CPMK Mahasiswa',
+            data: values,
+            backgroundColor: isBarChart ? barColors.slice(0, labels.length) : 'rgba(102, 126, 234, 0.2)',
+            borderColor: 'rgba(102, 126, 234, 1)',
+            borderWidth: 2,
+            borderRadius: isBarChart ? 8 : 0,
+            barThickness: isBarChart ? Math.min(60, Math.max(30, 120 / labels.length)) : undefined,
+            pointBackgroundColor: 'rgba(118, 75, 162, 1)',
+            pointBorderColor: '#fff',
+            pointHoverBackgroundColor: '#fff',
+            pointHoverBorderColor: 'rgba(118, 75, 162, 1)'
+        }]
+    };
+
+    const chartOptions = isBarChart ? {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                min: 0,
+                max: 100,
+                ticks: { stepSize: 20 },
+                grid: { color: '#e9ecef' }
             },
-            plugins: {
-                legend: {
-                    display: false
-                }
+            x: {
+                grid: { display: false },
+                ticks: { font: { size: 12, weight: 'bold' } }
             }
+        },
+        plugins: {
+            legend: { display: false }
         }
+    } : {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            r: {
+                angleLines: { display: true },
+                suggestedMin: 0,
+                suggestedMax: 100,
+                ticks: { stepSize: 20 }
+            }
+        },
+        plugins: {
+            legend: { display: false }
+        }
+    };
+
+    new Chart(ctx, {
+        type: chartType,
+        data: chartData,
+        options: chartOptions
     });
 });
 </script>

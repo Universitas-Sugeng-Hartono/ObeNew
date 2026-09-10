@@ -1005,44 +1005,72 @@ function renderCpmkModal(nim, nama, cpmkScores) {
                 cpmkChartInstance.destroy();
             }
 
-            cpmkChartInstance = new Chart(ctx, {
-                type: 'radar',
-                data: {
-                    labels: chartLabels,
-                    datasets: [{
-                        label: 'Nilai CPMK',
-                        data: chartValues,
-                        backgroundColor: 'rgba(15, 76, 129, 0.25)',
-                        borderColor: '#0f4c81',
-                        pointBackgroundColor: '#0f4c81',
-                        pointBorderColor: '#fff',
-                        pointHoverBackgroundColor: '#fff',
-                        pointHoverBorderColor: '#0f4c81',
-                        borderWidth: 2,
-                        pointRadius: 5
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        r: {
-                            min: 0,
-                            max: 100,
-                            ticks: {
-                                stepSize: 20
-                            },
-                            pointLabels: {
-                                font: {
-                                    size: 12,
-                                    weight: 'bold'
-                                }
-                            }
-                        }
+            const isBarChart = chartLabels.length < 3;
+            const chartType  = isBarChart ? 'bar' : 'radar';
+
+            const barColors = [
+                'rgba(15, 76, 129, 0.85)',
+                'rgba(40, 167, 69, 0.85)',
+                'rgba(255, 193, 7, 0.85)'
+            ];
+
+            const chartData = {
+                labels: chartLabels,
+                datasets: [{
+                    label: 'Nilai CPMK',
+                    data: chartValues,
+                    backgroundColor: isBarChart ? barColors.slice(0, chartLabels.length) : 'rgba(15, 76, 129, 0.25)',
+                    borderColor: '#0f4c81',
+                    borderWidth: 2,
+                    borderRadius: isBarChart ? 8 : 0,
+                    barThickness: isBarChart ? Math.min(60, Math.max(30, 120 / chartLabels.length)) : undefined,
+                    pointBackgroundColor: '#0f4c81',
+                    pointBorderColor: '#fff',
+                    pointRadius: 5
+                }]
+            };
+
+            const chartOptions = isBarChart ? {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        min: 0,
+                        max: 100,
+                        ticks: { stepSize: 20 },
+                        grid: { color: '#e9ecef' }
                     },
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 12, weight: 'bold' } }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            } : {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        min: 0,
+                        max: 100,
+                        ticks: { stepSize: 20 },
+                        pointLabels: { font: { size: 12, weight: 'bold' } }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            };
+
+            cpmkChartInstance = new Chart(ctx, {
+                type: chartType,
+                data: chartData,
+                options: chartOptions
+            });
+        }, 200);
+    }
                             callbacks: {
                                 label: function(context) {
                                     return context.label + ': ' + context.raw.toFixed(2);
