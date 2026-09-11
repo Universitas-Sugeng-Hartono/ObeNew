@@ -37,13 +37,16 @@ class MKCPMKController extends Controller
         }
 
         // Tahun Akademik Selection
+        // Tahun Akademik & Semester Selection
         $currentTa = Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $currentSemester = Setting::getByKey('aktif_semester', 'Ganjil');
         $dbYears = MKCPMK::whereNotNull('tahun_akademik')->pluck('tahun_akademik')->unique()->toArray();
         $defaultYears = ['2023/2024', '2024/2025', '2025/2026', '2026/2027', $currentTa];
         $tahunAkademikList = array_values(array_unique(array_merge($defaultYears, $dbYears)));
         sort($tahunAkademikList);
 
         $selectedTahun = $request->get('tahun_akademik', $currentTa);
+        $selectedSemester = $request->get('semester', $currentSemester);
 
         // Matkuls list
         $matkulQuery = Matkul::query();
@@ -62,12 +65,16 @@ class MKCPMKController extends Controller
         }
         $cpmks = $cpmkQuery->orderBy('kode_cpmk')->get();
 
-        // Check if specific data exists for selected tahun_akademik
+        // Check if specific data exists for selected tahun_akademik and semester
         $hasYearData = MKCPMK::where('program_id', $selectedProdi)
             ->where('tahun_akademik', $selectedTahun)
+            ->where(function ($q) use ($selectedSemester) {
+                $q->where('semester', $selectedSemester)
+                  ->orWhereNull('semester');
+            })
             ->exists();
 
-        // Matrix mapping data from mk_cpmk table for selected tahun akademik
+        // Matrix mapping data from mk_cpmk table for selected tahun akademik and semester
         $matkulIds = $matkuls->pluck('id')->toArray();
         $mappingsQuery = MKCPMK::with('matkuls', 'cpmks');
         if ($selectedProdi) {
@@ -80,7 +87,11 @@ class MKCPMKController extends Controller
         }
 
         if ($hasYearData) {
-            $mappingsQuery->where('tahun_akademik', $selectedTahun);
+            $mappingsQuery->where('tahun_akademik', $selectedTahun)
+                ->where(function ($q) use ($selectedSemester) {
+                    $q->where('semester', $selectedSemester)
+                      ->orWhereNull('semester');
+                });
         } else {
             $mappingsQuery->where(function ($q) use ($selectedTahun) {
                 $q->where('tahun_akademik', $selectedTahun)
@@ -91,19 +102,24 @@ class MKCPMKController extends Controller
         $auditData = $mappingsQuery->get();
 
         $matrix = [];
-        $cpmkTotals = [];
         foreach ($auditData as $m) {
             $matrix[$m->id_mk][$m->id_cpmk] = (float)$m->bobot;
-            if (!isset($cpmkTotals[$m->id_cpmk])) {
-                $cpmkTotals[$m->id_cpmk] = 0;
+        }
+
+        $cpmkTotals = [];
+        foreach ($matrix as $idMk => $rowCpmks) {
+            foreach ($rowCpmks as $idCpmk => $bobot) {
+                if (!isset($cpmkTotals[$idCpmk])) {
+                    $cpmkTotals[$idCpmk] = 0;
+                }
+                $cpmkTotals[$idCpmk] += (float)$bobot;
             }
-            $cpmkTotals[$m->id_cpmk] += (float)$m->bobot;
         }
 
         return view('prodi.mkcpmk.index', compact(
             'matkuls', 'cpmks', 'auditData', 'matrix', 'cpmkTotals', 
             'selectedProdi', 'programs', 'tahunAkademikList', 
-            'selectedTahun', 'currentTa', 'hasYearData'
+            'selectedTahun', 'selectedSemester', 'currentTa', 'currentSemester', 'hasYearData'
         ));
     }
 
@@ -118,6 +134,7 @@ class MKCPMKController extends Controller
         }
 
         $selectedTahun = $request->input('tahun_akademik', Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1)));
+        $selectedSemester = $request->input('semester', Setting::getByKey('aktif_semester', 'Ganjil'));
 
         $taughtMatkuls = [];
         if ($userRole == 5) {
@@ -125,6 +142,27 @@ class MKCPMKController extends Controller
         }
 
         $matrixData = $request->input('matrix', []);
+        $hasExceeded = false;
+        $exceededMkName = '';
+
+        foreach ($matrixData as $idMk => $cpmks) {
+            $rowSum = 0;
+            foreach ($cpmks as $idCpmk => $bobotVal) {
+                $cleanStr = trim(str_replace(',', '.', (string)$bobotVal));
+                $bobot = is_numeric($cleanStr) ? (float)$cleanStr : 0.0;
+                $rowSum += $bobot;
+            }
+            if ($rowSum > 1.0001) {
+                $hasExceeded = true;
+                $matkul = Matkul::find($idMk);
+                $exceededMkName = $matkul ? "{$matkul->kode_mk} - {$matkul->nama_mk}" : "MK ID {$idMk}";
+                break;
+            }
+        }
+
+        if ($hasExceeded) {
+            return redirect()->back()->with('error', "Gagal menyimpan: Total bobot proporsi untuk mata kuliah '{$exceededMkName}' melebihi 100% (1.0). Silakan sesuaikan bobot terlebih dahulu.");
+        }
 
         foreach ($matrixData as $idMk => $cpmks) {
             $matkul = Matkul::find($idMk);
@@ -138,28 +176,30 @@ class MKCPMKController extends Controller
                 $cleanStr = trim(str_replace(',', '.', (string)$bobotVal));
                 $bobot = is_numeric($cleanStr) ? (float)$cleanStr : 0.0;
 
+                // Delete any existing entries for this MK, CPMK, TA and Semester to prevent duplicates
+                MKCPMK::where('id_mk', $idMk)
+                    ->where('id_cpmk', $idCpmk)
+                    ->where('tahun_akademik', $selectedTahun)
+                    ->where(function ($q) use ($selectedSemester) {
+                        $q->where('semester', $selectedSemester)
+                          ->orWhereNull('semester');
+                    })
+                    ->delete();
+
                 if ($bobot > 0) {
-                    MKCPMK::updateOrCreate(
-                        [
-                            'id_mk' => $idMk,
-                            'id_cpmk' => $idCpmk,
-                            'tahun_akademik' => $selectedTahun,
-                        ],
-                        [
-                            'program_id' => $itemProgramId,
-                            'bobot' => $bobot
-                        ]
-                    );
-                } else {
-                    MKCPMK::where('id_mk', $idMk)
-                        ->where('id_cpmk', $idCpmk)
-                        ->where('tahun_akademik', $selectedTahun)
-                        ->delete();
+                    MKCPMK::create([
+                        'id_mk' => $idMk,
+                        'id_cpmk' => $idCpmk,
+                        'tahun_akademik' => $selectedTahun,
+                        'semester' => $selectedSemester,
+                        'program_id' => $itemProgramId,
+                        'bobot' => $bobot
+                    ]);
                 }
             }
         }
 
-        return redirect()->back()->with('success', "Matriks Bobot MK - CPMK Tahun {$selectedTahun} berhasil diperbarui.");
+        return redirect()->back()->with('success', "Matriks Bobot MK - CPMK Tahun {$selectedTahun} Semester {$selectedSemester} berhasil diperbarui.");
     }
 
     public function copyMatrix(Request $request)
@@ -189,6 +229,7 @@ class MKCPMKController extends Controller
 
         $copiedCount = 0;
         foreach ($sourceMappings as $src) {
+            $srcMatkul = Matkul::find($src->id_mk);
             MKCPMK::updateOrCreate(
                 [
                     'id_mk' => $src->id_mk,
@@ -197,6 +238,7 @@ class MKCPMKController extends Controller
                 ],
                 [
                     'program_id' => $src->program_id,
+                    'semester' => $src->semester ?? ($srcMatkul ? $srcMatkul->semester : null),
                     'bobot' => $src->bobot,
                 ]
             );

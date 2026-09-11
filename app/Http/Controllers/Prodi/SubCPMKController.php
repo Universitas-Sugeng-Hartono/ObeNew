@@ -21,6 +21,16 @@ class SubCPMKController extends Controller
         $dosenNip = session('siakad_user_nidn');
         $prodiId = session('siakad_user_prodi_id');
 
+        // Tahun Akademik & Semester Selection
+        $currentTa = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $dbYears = SubCPMK::whereNotNull('tahun_akademik')->pluck('tahun_akademik')->unique()->toArray();
+        $defaultYears = ['2023/2024', '2024/2025', '2025/2026', '2026/2027', $currentTa];
+        $tahunAkademikList = array_values(array_unique(array_merge($defaultYears, $dbYears)));
+        sort($tahunAkademikList);
+
+        $selectedTahun = $request->get('tahun_akademik', $currentTa);
+        $selectedSemester = $request->get('semester', '');
+
         $query = SubCPMK::with(['cpmks', 'matkuls', 'prodis']);
 
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
@@ -46,11 +56,32 @@ class SubCPMKController extends Controller
             }
         }
 
+        // Filter Tahun Akademik with fallback to null
+        $hasYearData = SubCPMK::where('tahun_akademik', $selectedTahun)->exists();
+        if ($hasYearData) {
+            $query->where('tahun_akademik', $selectedTahun);
+        } else {
+            $query->where(function ($q) use ($selectedTahun) {
+                $q->where('tahun_akademik', $selectedTahun)
+                  ->orWhereNull('tahun_akademik');
+            });
+        }
+
+        // Filter Semester
+        if ($selectedSemester !== '') {
+            $query->where(function ($q) use ($selectedSemester) {
+                $q->where('semester', $selectedSemester)
+                  ->orWhereNull('semester');
+            });
+        }
+
         $auditData = (clone $query)->get();
         $data = $query->paginate(20);
         $data->appends($request->all());
 
-        return view('prodi.subcpmk.index', compact('data', 'programs', 'auditData'));
+        return view('prodi.subcpmk.index', compact(
+            'data', 'programs', 'auditData', 'tahunAkademikList', 'selectedTahun', 'selectedSemester'
+        ));
     }
 
     public function create()
@@ -135,7 +166,15 @@ class SubCPMKController extends Controller
             }
         }
 
-        SubCPMK::create($request->all());
+        $payload = $request->all();
+        if (empty($payload['tahun_akademik'])) {
+            $payload['tahun_akademik'] = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        }
+        if (empty($payload['semester'])) {
+            $payload['semester'] = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+        }
+
+        SubCPMK::create($payload);
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json(['success' => true, 'message' => 'Sub CPMK berhasil ditambahkan.']);
         }
@@ -283,6 +322,59 @@ class SubCPMKController extends Controller
             return response()->json(['success' => true, 'message' => 'Sub CPMK berhasil dihapus!']);
         }
         return redirect()->route('subcpmk.index')->with('success', 'Sub CPMK berhasil dihapus.');
+    }
+
+    public function copySubCpmk(Request $request)
+    {
+        $programId = $request->input('program_id');
+        $fromYear  = $request->input('from_tahun_akademik');
+        $toYear    = $request->input('to_tahun_akademik');
+
+        if (!$fromYear || !$toYear) {
+            return redirect()->back()->with('error', 'Parameter salin Sub-CPMK tidak lengkap.');
+        }
+
+        if ($fromYear === $toYear) {
+            return redirect()->back()->with('error', 'Tahun akademik sumber dan tujuan tidak boleh sama.');
+        }
+
+        $query = SubCPMK::where(function ($q) use ($fromYear) {
+            $q->where('tahun_akademik', $fromYear)
+              ->orWhereNull('tahun_akademik');
+        });
+
+        if ($programId) {
+            $query->where('program_id', $programId);
+        }
+
+        $sourceData = $query->get();
+
+        if ($sourceData->isEmpty()) {
+            return redirect()->back()->with('error', "Tidak ada data Sub-CPMK pada Tahun Akademik {$fromYear} untuk disalin.");
+        }
+
+        $copiedCount = 0;
+        foreach ($sourceData as $src) {
+            SubCPMK::firstOrCreate(
+                [
+                    'kode_sub_cpmk' => $src->kode_sub_cpmk,
+                    'id_cpmk'       => $src->id_cpmk,
+                    'id_matkul'     => $src->id_matkul,
+                    'tahun_akademik' => $toYear,
+                ],
+                [
+                    'deskripsi'  => $src->deskripsi,
+                    'semester'   => $src->semester,
+                    'program_id' => $src->program_id,
+                ]
+            );
+            $copiedCount++;
+        }
+
+        return redirect()->route('subcpmk.index', [
+            'program_id' => $programId,
+            'tahun_akademik' => $toYear
+        ])->with('success', "Berhasil menyalin {$copiedCount} Sub-CPMK dari Tahun {$fromYear} ke Tahun {$toYear}.");
     }
 
     public function getByCPMK($id_cpmk)

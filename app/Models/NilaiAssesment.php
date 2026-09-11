@@ -16,6 +16,7 @@ class NilaiAssesment extends Model
         'id_assesment',
         'nilai',
         'tahun_ajaran',
+        'semester',
         'program_id',
     ];
 

@@ -27,6 +27,8 @@
                             </div>
                         @endif
                         @csrf
+                        <input type="hidden" name="tahun_akademik" value="{{ $selectedTahun }}">
+                        <input type="hidden" name="semester" value="{{ $selectedSemester }}">
                         <div class="form-group mb-3">
                             <label>Program Studi</label>
                             <select id="program_id" name="program_id" class="form-control" required>
@@ -40,7 +42,7 @@
                             <label>Mata Kuliah</label>
                             <select id="id_matkul" class="form-control" required>
                                 @if(isset($selectedMatkul))
-                                    <option value="{{ $selectedMatkul->id }}" selected>{{ $selectedMatkul->kode_mk }} - {{ $selectedMatkul->nama_mk }}</option>
+                                    <option value="{{ $selectedMatkul->id }}" selected>{{ $selectedMatkul->kode_mk }} - {{ $selectedMatkul->nama_mk }}{{ !empty($selectedMatkul->semester) ? ' (Semester ' . $selectedMatkul->semester . ')' : '' }}</option>
                                 @else
                                     <option value="">Pilih Mata Kuliah</option>
                                 @endif
@@ -94,7 +96,8 @@ $(document).ready(function() {
                 success: function(response) {
                     let options = '<option value="">Pilih Mata Kuliah</option>';
                     response.forEach(function(matkul) {
-                        options += `<option value="${matkul.id}">${matkul.kode_mk} - ${matkul.nama_mk}</option>`;
+                        let semStr = matkul.semester ? ` (Semester ${matkul.semester})` : '';
+                        options += `<option value="${matkul.id}">${matkul.kode_mk} - ${matkul.nama_mk}${semStr}</option>`;
                     });
                     $('#id_matkul').html(options);
                 }

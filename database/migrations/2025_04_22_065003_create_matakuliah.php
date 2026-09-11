@@ -15,9 +15,10 @@ return new class extends Migration
             $table->id();
             $table->string('kode_mk');
             $table->string('nama_mk');
-            $table->integer('sks');
-            $table->string('id_prodi');
-            $table->string('id_kurikulum');
+            $table->integer('sks')->default(0);
+            $table->string('semester', 50)->nullable();
+            $table->string('id_prodi')->nullable();
+            $table->string('id_kurikulum')->nullable();
             $table->timestamps();
         });
     }

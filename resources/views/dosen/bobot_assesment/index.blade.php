@@ -21,30 +21,40 @@
                     <h4 class="card-title">Data Bobot Assesment</h4>
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <div>
-                            <a href="{{ route('bobot_assesment.create', ['id_matkul' => request('id_matkul')]) }}" class="btn btn-rounded btn-primary btn-sm">Tambah Bobot Assesment</a>
+                            <a href="{{ route('bobot_assesment.create', ['id_matkul' => request('id_matkul'), 'tahun_akademik' => $selectedTahun, 'semester' => $selectedSemester]) }}" class="btn btn-rounded btn-primary btn-sm">Tambah / Edit Matriks Bobot</a>
+                            <button type="button" class="btn btn-rounded btn-info btn-sm ml-2" data-toggle="modal" data-target="#modalCopyBobot">
+                                📋 Salin Matriks Bobot dari TA Lain
+                            </button>
                             @if(request('id_matkul'))
                                 <a href="/matkul?mode=obe" class="btn btn-rounded btn-outline-secondary btn-sm ml-2">🔙 Kembali ke Daftar Matkul OBE</a>
                             @endif
                         </div>
-                        <form method="GET" action="{{ route('bobot_assesment.index') }}">
+                        <form method="GET" action="{{ route('bobot_assesment.index') }}" class="d-flex align-items-center" style="gap: 8px;">
                             @if(request('id_matkul'))
                                 <input type="hidden" name="id_matkul" value="{{ request('id_matkul') }}">
                             @endif
-                            <div class="row">
-                                <div class="col-md-8">
-                                    <select name="program_id" class="form-control btn-sm">
-                                        <option value="">- Semua Prodi -</option>
-                                        @foreach ($programs as $prog)
-                                            <option value="{{ $prog->ID_PRODI }}" {{ request('program_id') == $prog->ID_PRODI ? 'selected' : '' }}>
-                                                {{ $prog->NAMA_PRODI }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div class="col-md-4">
-                                    <button class="btn btn-rounded btn-primary btn-sm" type="submit">Cari</button>
-                                </div>
-                            </div>
+                            <select name="tahun_akademik" class="form-control form-control-sm" style="width: 130px;" onchange="this.form.submit()">
+                                @foreach($tahunAkademikList as $ta)
+                                    <option value="{{ $ta }}" {{ $selectedTahun == $ta ? 'selected' : '' }}>TA {{ $ta }}</option>
+                                @endforeach
+                            </select>
+                            <select name="semester" class="form-control form-control-sm" style="width: 145px;" onchange="this.form.submit()">
+                                <option value="">-- Sem. (Semua) --</option>
+                                <option value="Ganjil" {{ $selectedSemester == 'Ganjil' ? 'selected' : '' }}>Semester Ganjil</option>
+                                <option value="Genap" {{ $selectedSemester == 'Genap' ? 'selected' : '' }}>Semester Genap</option>
+                                @for($s = 1; $s <= 9; $s++)
+                                    <option value="{{ $s }}" {{ $selectedSemester == (string)$s ? 'selected' : '' }}>Semester {{ $s }}</option>
+                                @endfor
+                            </select>
+                            <select name="program_id" class="form-control form-control-sm" style="min-width: 170px;" onchange="this.form.submit()">
+                                <option value="">-- Semua Prodi --</option>
+                                @foreach ($programs as $prog)
+                                    <option value="{{ $prog->ID_PRODI }}" {{ request('program_id') == $prog->ID_PRODI ? 'selected' : '' }}>
+                                        {{ $prog->NAMA_PRODI }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <button class="btn btn-rounded btn-primary btn-sm" type="submit">Cari</button>
                         </form>
                     </div>
                     <div class="table-responsive">
@@ -53,6 +63,7 @@
                                 <tr>
                                     <th>Program Studi</th>
                                     <th>Mata Kuliah</th>
+                                    <th class="text-center" width="8%">Semester</th>
                                     <th>Sub CPMK Target</th>
                                     <th>Digunakan Untuk Ujian</th>
                                     <th>Bobot ke Sub CPMK (%)</th>
@@ -64,6 +75,11 @@
                                 <tr>
                                     <td>{{ $item->subcpmks->prodis->NAMA_PRODI ?? '-' }}</td>
                                     <td>{{ $item->assesments->matkuls->kode_mk ?? '-' }} - {{ $item->assesments->matkuls->nama_mk ?? '-' }}</td>
+                                    <td class="text-center align-middle">
+                                        <span class="badge badge-dark px-2 py-1 font-weight-bold" style="background-color: #212529 !important; color: #ffffff !important; font-size: 12px; border-radius: 4px;">
+                                            {{ $item->assesments->matkuls->semester ?? $item->semester ?? '-' }}
+                                        </span>
+                                    </td>
                                     <td>{{ $item->subcpmks->kode_sub_cpmk ?? '-' }} ({{ $item->subcpmks->cpmks->kode_cpmk ?? '-' }})</td>
                                     <td>{{ $item->assesments->nama_assesment ?? '-' }}</td>
                                     <td>{{ $item->bobot }}</td>
@@ -77,7 +93,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="6" class="text-center">Tidak ada data.</td>
+                                    <td colspan="7" class="text-center">Tidak ada data.</td>
                                 </tr>
                                 @endforelse
                             </tbody>
@@ -88,5 +104,45 @@
             </div>
         </div>
     </div>
+<!-- Modal Salin Matriks Bobot -->
+<div class="modal fade" id="modalCopyBobot" tabindex="-1" role="dialog" aria-labelledby="modalCopyBobotLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form action="{{ route('bobot_assesment.copy') }}" method="POST">
+                @csrf
+                <div class="modal-header">
+                    <h5 class="modal-title font-weight-bold" id="modalCopyBobotLabel">Salin Matriks Bobot Assesment dari Tahun Akademik Lain</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    @if(request('program_id'))
+                        <input type="hidden" name="program_id" value="{{ request('program_id') }}">
+                    @endif
+                    <div class="form-group">
+                        <label class="font-weight-bold">Tahun Akademik Sumber (Disalin):</label>
+                        <select name="from_tahun_akademik" class="form-control" required>
+                            <option value="">-- Pilih TA Sumber --</option>
+                            @foreach($tahunAkademikList as $ta)
+                                @if($ta !== $selectedTahun)
+                                    <option value="{{ $ta }}">{{ $ta }}</option>
+                                @endif
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="font-weight-bold">Tahun Akademik Tujuan (Penerima):</label>
+                        <input type="text" name="to_tahun_akademik" class="form-control bg-light" value="{{ $selectedTahun }}" readonly>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Salin Matriks Bobot</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
+
 @endsection

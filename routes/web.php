@@ -78,10 +78,11 @@ Route::middleware('checkToken')->group(function () {
         Route::get('/get-matkulss-by-prodi/{id}', [MKCPMKController::class, 'getMatkulssByProdi']);
         Route::get('/get-cpmk-by-prodi/{id}', [MKCPMKController::class, 'getCPMKByProdi']);
 
+        Route::post('/subcpmk/copy', [SubCPMKController::class, 'copySubCpmk'])->name('subcpmk.copy');
         Route::resource('subcpmk', SubCPMKController::class);
         Route::get('/get-subcpmk-by-cpmk/{id_cpmk}', [SubCPMKController::class, 'getByCPMK']);
         Route::get('/get-subcpmk-by-matkul/{id_matkul}', function($id_matkul) {
-            $activeTa = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+            $activeTa = request('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
             $mkCpmksMap = \App\Models\MKCPMK::where('id_mk', $id_matkul)
                 ->where(function($q) use ($activeTa) {
                     $q->where('tahun_akademik', $activeTa)->orWhereNull('tahun_akademik');
@@ -90,6 +91,9 @@ Route::middleware('checkToken')->group(function () {
 
             $subs = \App\Models\SubCPMK::with('cpmks')
                 ->where('id_matkul', $id_matkul)
+                ->where(function($q) use ($activeTa) {
+                    $q->where('tahun_akademik', $activeTa)->orWhereNull('tahun_akademik');
+                })
                 ->get();
 
             foreach ($subs as $sub) {
@@ -113,6 +117,7 @@ Route::middleware('checkToken')->group(function () {
         Route::resource('assesment', AssesmentController::class);
         Route::get('/get-assesment-by-matkul/{id_matkul}', [AssesmentController::class, 'getByMatkul']);
 
+        Route::post('/bobot_assesment/copy', [BobotAssesmentController::class, 'copyBobot'])->name('bobot_assesment.copy');
         Route::resource('bobot_assesment', BobotAssesmentController::class);
         Route::get('/get-bobot-assesment-by-matkul/{id_matkul}', [BobotAssesmentController::class, 'getByMatkul']);
 

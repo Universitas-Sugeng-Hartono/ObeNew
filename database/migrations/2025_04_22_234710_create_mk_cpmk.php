@@ -13,9 +13,12 @@ return new class extends Migration
     {
         Schema::create('mk_cpmk', function (Blueprint $table) {
             $table->id();
-            $table->string('id_mk');
-            $table->string('id_cpmk');
-            $table->double('bobot');
+            $table->unsignedBigInteger('id_mk');
+            $table->unsignedBigInteger('id_cpmk');
+            $table->double('bobot')->default(0);
+            $table->string('tahun_akademik', 20)->nullable();
+            $table->string('semester', 10)->nullable();
+            $table->unsignedBigInteger('program_id')->nullable();
             $table->timestamps();
         });
     }

@@ -13,8 +13,10 @@ return new class extends Migration
     {
         Schema::create('cpmk', function (Blueprint $table) {
             $table->id();
-            $table->string('kode_cpmk');
-            $table->string('deskripsi');
+            $table->string('kode_cpmk')->nullable();
+            $table->text('deskripsi')->nullable();
+            $table->unsignedBigInteger('id_cpmk')->nullable();
+            $table->unsignedBigInteger('program_id')->nullable();
             $table->timestamps();
         });
     }

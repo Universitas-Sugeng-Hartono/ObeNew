@@ -90,8 +90,12 @@ class MataKuliahController extends Controller
                   ->orWhere('nama_mk', 'LIKE', "%{$search}%");
             });
         }
+
+        if ($request->filled('semester')) {
+            $query->where('semester', $request->semester);
+        }
         
-        $data = $query->simplePaginate(15);
+        $data = $query->orderBy('kode_mk')->orderBy('semester')->simplePaginate(15);
         $data->appends($request->all());
 
         if ($request->query('mode') === 'obe') {
@@ -122,25 +126,33 @@ class MataKuliahController extends Controller
 
             DB::beginTransaction();
             try {
+                $count = 0;
                 foreach ($matkulList as $mks) {
                     \Log::info('Matkul disimpan:', ['matkul' => $mks]);
 
-                    $payload = [
-                        'nama_mk'      => $mks['name'],
-                        'sks'          => $mks['sks_teori'] + $mks['sks_praktek'],
-                        'id_prodi'     => $mks['id_prodi'] ?? null,
-                    ];
-                    if (!empty($mks['semester'])) {
-                        $payload['semester'] = $mks['semester'];
-                    }
+                    $semesters = !empty($mks['semester']) ? array_filter(array_map('trim', explode(',', $mks['semester']))) : [null];
+                    foreach ($semesters as $sem) {
+                        $payload = [
+                            'nama_mk'  => $mks['name'],
+                            'sks'      => $mks['sks_teori'] + $mks['sks_praktek'],
+                            'id_prodi' => $mks['id_prodi'] ?? null,
+                        ];
+                        if ($sem !== null && $sem !== '') {
+                            $payload['semester'] = $sem;
+                        }
 
-                    Matkul::updateOrCreate(
-                        ['kode_mk' => $mks['code']],
-                        $payload
-                    );
+                        Matkul::updateOrCreate(
+                            [
+                                'kode_mk'  => $mks['code'],
+                                'semester' => $sem,
+                            ],
+                            $payload
+                        );
+                        $count++;
+                    }
                 }
                 DB::commit();
-                return redirect('/matkul')->with('success', 'Sinkron berhasil: ' . count($matkulList) . ' matkul.');
+                return redirect('/matkul')->with('success', 'Sinkron berhasil: ' . $count . ' data matkul.');
             } catch (\Exception $e) {
                 DB::rollBack();
                 \Log::error('Gagal menyimpan data:', ['message' => $e->getMessage()]);

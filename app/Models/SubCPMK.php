@@ -15,6 +15,8 @@ class SubCPMK extends Model
         'deskripsi',
         'id_cpmk',
         'id_matkul',
+        'tahun_akademik',
+        'semester',
         'program_id',
     ];
 

@@ -15,6 +15,8 @@ class Assesment extends Model
         'bobot',
         'is_active',
         'id_matkul',
+        'tahun_akademik',
+        'semester',
         'program_id',
     ];
 

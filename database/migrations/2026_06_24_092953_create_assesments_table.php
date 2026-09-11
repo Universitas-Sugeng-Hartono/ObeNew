@@ -15,8 +15,11 @@ return new class extends Migration
             $table->id();
             $table->string('nama_assesment');
             $table->decimal('bobot', 5, 2)->default(0);
+            $table->boolean('is_active')->default(true);
             $table->unsignedBigInteger('id_matkul');
-            $table->unsignedBigInteger('program_id');
+            $table->string('tahun_akademik', 20)->nullable();
+            $table->string('semester', 10)->nullable();
+            $table->unsignedBigInteger('program_id')->nullable();
             $table->timestamps();
         });
     }

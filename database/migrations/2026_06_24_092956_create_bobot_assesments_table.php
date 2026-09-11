@@ -16,6 +16,8 @@ return new class extends Migration
             $table->unsignedBigInteger('id_assesment');
             $table->unsignedBigInteger('id_sub_cpmk');
             $table->decimal('bobot', 5, 2)->default(0);
+            $table->string('tahun_akademik', 20)->nullable();
+            $table->string('semester', 10)->nullable();
             $table->unsignedBigInteger('program_id')->nullable();
             $table->timestamps();
         });

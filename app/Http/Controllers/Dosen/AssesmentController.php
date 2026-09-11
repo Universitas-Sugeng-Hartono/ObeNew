@@ -21,6 +21,16 @@ class AssesmentController extends Controller
         $userRole = session('siakad_user_role');
         $dosenNip = session('siakad_user_nidn');
 
+        // Tahun Akademik & Semester Selection
+        $currentTa = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $dbYears = Assesment::whereNotNull('tahun_akademik')->pluck('tahun_akademik')->unique()->toArray();
+        $defaultYears = ['2023/2024', '2024/2025', '2025/2026', '2026/2027', $currentTa];
+        $tahunAkademikList = array_values(array_unique(array_merge($defaultYears, $dbYears)));
+        sort($tahunAkademikList);
+
+        $selectedTahun = $request->get('tahun_akademik', $currentTa);
+        $selectedSemester = $request->get('semester', '');
+
         $query = Assesment::with(['matkuls', 'prodis']);
         $programs = Prodi::all();
 
@@ -43,9 +53,30 @@ class AssesmentController extends Controller
         if ($request->filled('id_matkul')) {
             $query->where('id_matkul', $request->id_matkul);
         }
+
+        // Filter Tahun Akademik with fallback
+        $hasYearData = Assesment::where('tahun_akademik', $selectedTahun)->exists();
+        if ($hasYearData) {
+            $query->where('tahun_akademik', $selectedTahun);
+        } else {
+            $query->where(function ($q) use ($selectedTahun) {
+                $q->where('tahun_akademik', $selectedTahun)
+                  ->orWhereNull('tahun_akademik');
+            });
+        }
+
+        if ($selectedSemester !== '') {
+            $query->where(function ($q) use ($selectedSemester) {
+                $q->where('semester', $selectedSemester)
+                  ->orWhereNull('semester');
+            });
+        }
+
         $data = $query->paginate(20);
         $data->appends($request->all());
-        return view('dosen.assesment.index', compact('data', 'programs'));
+        return view('dosen.assesment.index', compact(
+            'data', 'programs', 'tahunAkademikList', 'selectedTahun', 'selectedSemester'
+        ));
     }
 
     public function create(Request $request)
@@ -60,6 +91,11 @@ class AssesmentController extends Controller
 
     public function store(Request $request)
     {
+        $activeTa = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $activeSem = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+        $tahunAkademik = $request->input('tahun_akademik', $activeTa);
+        $semester = $request->input('semester', $activeSem);
+
         if ($request->has('bulk') && is_array($request->bulk)) {
             $request->validate([
                 'id_matkul' => 'required',
@@ -69,10 +105,12 @@ class AssesmentController extends Controller
 
             foreach ($request->bulk as $row) {
                 Assesment::create([
-                    'id_matkul' => $request->id_matkul,
-                    'program_id' => $request->program_id,
+                    'id_matkul'      => $request->id_matkul,
+                    'program_id'     => $request->program_id,
                     'nama_assesment' => $row['nama_assesment'],
-                    'bobot' => $row['bobot'] ?? 0,
+                    'bobot'          => $row['bobot'] ?? 0,
+                    'tahun_akademik' => $tahunAkademik,
+                    'semester'       => $semester,
                 ]);
             }
 
@@ -86,7 +124,15 @@ class AssesmentController extends Controller
             'program_id' => 'required',
         ]);
 
-        $assesment = Assesment::create($request->all());
+        $payload = $request->all();
+        if (empty($payload['tahun_akademik'])) {
+            $payload['tahun_akademik'] = $tahunAkademik;
+        }
+        if (empty($payload['semester'])) {
+            $payload['semester'] = $semester;
+        }
+
+        $assesment = Assesment::create($payload);
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json(['success' => true, 'data' => $assesment, 'message' => 'Assesment berhasil disimpan!']);
         }

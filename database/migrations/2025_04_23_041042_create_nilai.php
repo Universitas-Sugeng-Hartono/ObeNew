@@ -15,9 +15,10 @@ return new class extends Migration
             $table->id();
             $table->string('nim');
             $table->string('kode_mk');
-            $table->double('nilai');
-            $table->year('tahun_ajaran');
-            $table->string('id_dosen_mata_kuliah');
+            $table->double('nilai')->default(0);
+            $table->string('nilai_huruf', 5)->nullable();
+            $table->string('tahun_ajaran')->nullable();
+            $table->string('id_dosen_mata_kuliah')->nullable();
             $table->timestamps();
         });
     }

@@ -13,9 +13,9 @@ return new class extends Migration
     {
         Schema::create('pl', function (Blueprint $table) {
             $table->id();
-            $table->string('id_kurikulum');
-            $table->string('deskripsi_pl');
-            $table->string('capaian_pl');
+            $table->string('kode_pl')->nullable();
+            $table->text('deskripsi')->nullable();
+            $table->unsignedBigInteger('program_id')->nullable();
             $table->timestamps();
         });
     }

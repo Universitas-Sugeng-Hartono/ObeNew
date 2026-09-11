@@ -19,24 +19,36 @@
             <div class="card">
                 <div class="card-body">
                     <h4 class="card-title">Data Sub CPMK</h4>
-                    <div class="d-flex justify-content-between mb-3">
-                        <a href="{{ route('subcpmk.create') }}" class="btn btn-rounded btn-primary btn-sm">Tambah Sub CPMK</a>
-                        <form method="GET" action="{{ route('subcpmk.index') }}">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <select name="program_id" class="form-control btn-sm" onchange="this.form.submit()">
-                                        <option value="">- Pilih Prodi -</option>
-                                        @foreach ($programs as $prog)
-                                            <option value="{{ $prog->ID_PRODI }}" {{ request('program_id') == $prog->ID_PRODI ? 'selected' : '' }}>
-                                                {{ $prog->NAMA_PRODI }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div class="col-md-2">
-                                    <button class="btn btn-rounded btn-primary btn-sm" type="submit">Search</button>
-                                </div>
-                            </div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <a href="{{ route('subcpmk.create') }}" class="btn btn-rounded btn-primary btn-sm">Tambah Sub CPMK</a>
+                            <button type="button" class="btn btn-rounded btn-info btn-sm ml-2" data-toggle="modal" data-target="#modalCopySubCpmk">
+                                📋 Salin Sub-CPMK dari TA Lain
+                            </button>
+                        </div>
+                        <form method="GET" action="{{ route('subcpmk.index') }}" class="d-flex align-items-center" style="gap: 8px;">
+                            <select name="tahun_akademik" class="form-control form-control-sm" style="width: 130px;" onchange="this.form.submit()">
+                                @foreach($tahunAkademikList as $ta)
+                                    <option value="{{ $ta }}" {{ $selectedTahun == $ta ? 'selected' : '' }}>TA {{ $ta }}</option>
+                                @endforeach
+                            </select>
+                            <select name="semester" class="form-control form-control-sm" style="width: 145px;" onchange="this.form.submit()">
+                                <option value="">-- Sem. (Semua) --</option>
+                                <option value="Ganjil" {{ $selectedSemester == 'Ganjil' ? 'selected' : '' }}>Semester Ganjil</option>
+                                <option value="Genap" {{ $selectedSemester == 'Genap' ? 'selected' : '' }}>Semester Genap</option>
+                                @for($s = 1; $s <= 9; $s++)
+                                    <option value="{{ $s }}" {{ $selectedSemester == (string)$s ? 'selected' : '' }}>Semester {{ $s }}</option>
+                                @endfor
+                            </select>
+                            <select name="program_id" class="form-control form-control-sm" style="min-width: 170px;" onchange="this.form.submit()">
+                                <option value="">-- Semua Prodi --</option>
+                                @foreach ($programs as $prog)
+                                    <option value="{{ $prog->ID_PRODI }}" {{ request('program_id') == $prog->ID_PRODI ? 'selected' : '' }}>
+                                        {{ $prog->NAMA_PRODI }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <button class="btn btn-rounded btn-primary btn-sm" type="submit">Cari</button>
                         </form>
                     </div>
                     <div class="table-responsive">
@@ -66,7 +78,14 @@
                                 <tr>
                                     <td class="text-center font-weight-bold">{{ $loop->iteration }}</td>
                                     <td>{{ $first->prodis->NAMA_PRODI ?? '-' }}</td>
-                                    <td><strong class="text-dark">{{ $matkulName }}</strong></td>
+                                    <td>
+                                        <strong class="text-dark">{{ $matkulName }}</strong>
+                                        @if($matkulObj && $matkulObj->semester)
+                                            <span class="badge badge-dark ml-2 px-2 py-1 font-weight-bold" style="background-color: #212529 !important; color: #ffffff !important; font-size: 11px; border-radius: 4px;">
+                                                Semester {{ $matkulObj->semester }}
+                                            </span>
+                                        @endif
+                                    </td>
                                     <td class="text-center">
                                         <span class="badge bg-primary text-white px-3 py-1 font-weight-bold" style="font-size: 13px; border-radius: 6px;">
                                             {{ $items->count() }} Sub-CPMK
@@ -187,5 +206,46 @@ $(document).ready(function() {
         $('#detailSubCpmkModal').modal('show');
     });
 });
+<!-- Modal Salin Sub-CPMK -->
+<div class="modal fade" id="modalCopySubCpmk" tabindex="-1" role="dialog" aria-labelledby="modalCopySubCpmkLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form action="{{ route('subcpmk.copy') }}" method="POST">
+                @csrf
+                <div class="modal-header">
+                    <h5 class="modal-title font-weight-bold" id="modalCopySubCpmkLabel">Salin Sub-CPMK dari Tahun Akademik Lain</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    @if(request('program_id'))
+                        <input type="hidden" name="program_id" value="{{ request('program_id') }}">
+                    @endif
+                    <div class="form-group">
+                        <label class="font-weight-bold">Tahun Akademik Sumber (Disalin):</label>
+                        <select name="from_tahun_akademik" class="form-control" required>
+                            <option value="">-- Pilih TA Sumber --</option>
+                            @foreach($tahunAkademikList as $ta)
+                                @if($ta !== $selectedTahun)
+                                    <option value="{{ $ta }}">{{ $ta }}</option>
+                                @endif
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="font-weight-bold">Tahun Akademik Tujuan (Penerima):</label>
+                        <input type="text" name="to_tahun_akademik" class="form-control bg-light" value="{{ $selectedTahun }}" readonly>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Salin Sub-CPMK</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 </script>
 @endsection

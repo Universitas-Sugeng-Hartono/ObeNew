@@ -26,25 +26,32 @@
                                 <a href="/matkul?mode=obe" class="btn btn-rounded btn-outline-secondary btn-sm ml-2">🔙 Kembali ke Daftar Matkul OBE</a>
                             @endif
                         </div>
-                        <form method="GET" action="{{ route('assesment.index') }}">
+                        <form method="GET" action="{{ route('assesment.index') }}" class="d-flex align-items-center" style="gap: 8px;">
                             @if(request('id_matkul'))
                                 <input type="hidden" name="id_matkul" value="{{ request('id_matkul') }}">
                             @endif
-                            <div class="row">
-                                <div class="col-md-8">
-                                    <select name="program_id" class="form-control btn-sm">
-                                        <option value="">- Semua Prodi -</option>
-                                        @foreach ($programs as $prog)
-                                            <option value="{{ $prog->ID_PRODI }}" {{ request('program_id') == $prog->ID_PRODI ? 'selected' : '' }}>
-                                                {{ $prog->NAMA_PRODI }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div class="col-md-4">
-                                    <button class="btn btn-rounded btn-primary btn-sm" type="submit">Cari</button>
-                                </div>
-                            </div>
+                            <select name="tahun_akademik" class="form-control form-control-sm" style="width: 130px;" onchange="this.form.submit()">
+                                @foreach($tahunAkademikList as $ta)
+                                    <option value="{{ $ta }}" {{ $selectedTahun == $ta ? 'selected' : '' }}>TA {{ $ta }}</option>
+                                @endforeach
+                            </select>
+                            <select name="semester" class="form-control form-control-sm" style="width: 145px;" onchange="this.form.submit()">
+                                <option value="">-- Sem. (Semua) --</option>
+                                <option value="Ganjil" {{ $selectedSemester == 'Ganjil' ? 'selected' : '' }}>Semester Ganjil</option>
+                                <option value="Genap" {{ $selectedSemester == 'Genap' ? 'selected' : '' }}>Semester Genap</option>
+                                @for($s = 1; $s <= 9; $s++)
+                                    <option value="{{ $s }}" {{ $selectedSemester == (string)$s ? 'selected' : '' }}>Semester {{ $s }}</option>
+                                @endfor
+                            </select>
+                            <select name="program_id" class="form-control form-control-sm" style="min-width: 170px;" onchange="this.form.submit()">
+                                <option value="">-- Semua Prodi --</option>
+                                @foreach ($programs as $prog)
+                                    <option value="{{ $prog->ID_PRODI }}" {{ request('program_id') == $prog->ID_PRODI ? 'selected' : '' }}>
+                                        {{ $prog->NAMA_PRODI }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <button class="btn btn-rounded btn-primary btn-sm" type="submit">Cari</button>
                         </form>
                     </div>
                     <div class="table-responsive">

@@ -72,7 +72,7 @@
                 </div>
             @endif
 
-            @if(!$hasYearData && !$matkuls->isEmpty())
+            @if(!$hasYearData && count($matkuls) > 0)
                 <div class="alert alert-warning border-left border-warning shadow-sm font-weight-bold d-flex align-items-center justify-content-between flex-wrap" role="alert" style="border-left-width: 5px !important; border-radius: 8px;">
                     <div>
                         <i class="fas fa-info-circle fa-lg mr-2 text-warning"></i>
@@ -84,7 +84,7 @@
                 </div>
             @endif
 
-            @if($matkuls->isEmpty())
+            @if(count($matkuls) == 0)
                 <div class="text-center py-5 text-muted">
                     <i class="fas fa-table fa-3x mb-3 text-secondary"></i>
                     <p class="font-weight-bold mb-0">Belum ada data Mata Kuliah / CPMK yang dikonfigurasi pada program studi ini.</p>
@@ -105,15 +105,21 @@
                                     <th rowspan="2" style="width: 110px; vertical-align: middle;" class="bg-warning">Kode MK</th>
                                     <th rowspan="2" style="min-width: 260px; vertical-align: middle;" class="text-left bg-warning">Nama Mata Kuliah</th>
                                     <th rowspan="2" style="width: 55px; vertical-align: middle;" class="bg-warning">SKS</th>
-                                    <th colspan="{{ max(1, $cpmks->count()) }}" class="text-center py-2 bg-warning" style="font-size: 14px; border-left: 2px solid #333;">
+                                    <th rowspan="2" style="width: 80px; vertical-align: middle;" class="bg-warning">Semester</th>
+                                    <th colspan="{{ max(1, count($cpmks)) }}" class="text-center py-2 bg-warning" style="font-size: 14px; border-left: 2px solid #333;">
                                         <i class="fas fa-list-ol mr-1"></i> CPMK (Capaian Pembelajaran Mata Kuliah)
                                     </th>
                                 </tr>
                                 {{-- Baris 2 Header Kolom Masing-Masing CPMK --}}
                                 <tr class="bg-light text-dark font-weight-bold border-bottom">
                                     @forelse($cpmks as $cpmk)
-                                        <th class="text-center py-2 bg-light text-dark" style="min-width: 90px;" title="{{ $cpmk->deskripsi }}">
-                                            <span class="d-block font-weight-bold">{{ $cpmk->kode_cpmk }}</span>
+                                        @php
+                                            $cId = is_array($cpmk) ? $cpmk['id'] : $cpmk->id;
+                                            $cKode = is_array($cpmk) ? ($cpmk['kode_cpmk'] ?? '') : ($cpmk->kode_cpmk ?? '');
+                                            $cDesk = is_array($cpmk) ? ($cpmk['deskripsi'] ?? '') : ($cpmk->deskripsi ?? '');
+                                        @endphp
+                                        <th class="text-center py-2 bg-light text-dark" style="min-width: 90px;" title="{{ $cDesk }}">
+                                            <span class="d-block font-weight-bold">{{ $cKode }}</span>
                                         </th>
                                     @empty
                                         <th class="text-center py-2 text-muted">Belum Ada CPMK</th>
@@ -122,22 +128,35 @@
                             </thead>
                             <tbody>
                                 @foreach($matkuls as $index => $mk)
+                                    @php
+                                        $mId = is_array($mk) ? $mk['id'] : $mk->id;
+                                        $mKode = is_array($mk) ? ($mk['kode_mk'] ?? '') : ($mk->kode_mk ?? '');
+                                        $mNama = is_array($mk) ? ($mk['nama_mk'] ?? '') : ($mk->nama_mk ?? '');
+                                        $mSks = is_array($mk) ? ($mk['sks'] ?? '') : ($mk->sks ?? '');
+                                        $mSem = is_array($mk) ? ($mk['semester'] ?? '-') : ($mk->semester ?? '-');
+                                    @endphp
                                     <tr>
                                         <td class="text-center align-middle font-weight-bold text-dark bg-light">{{ $index + 1 }}</td>
                                         <td class="text-center align-middle font-weight-bold text-dark">
-                                            {{ $mk->kode_mk }}
+                                            {{ $mKode }}
                                         </td>
                                         <td class="text-left align-middle font-weight-medium text-dark">
-                                            {{ $mk->nama_mk }}
+                                            {{ $mNama }}
                                         </td>
                                         <td class="text-center align-middle font-weight-bold text-dark">
-                                            {{ $mk->sks }}
+                                            {{ $mSks }}
+                                        </td>
+                                        <td class="text-center align-middle font-weight-bold">
+                                            <span class="badge badge-dark px-2 py-1" style="background-color: #212529 !important; color: #ffffff !important; font-size: 12px; border-radius: 4px;">
+                                                {{ $mSem ?? '-' }}
+                                            </span>
                                         </td>
 
                                         {{-- Kolom Nilai Bobot per CPMK --}}
                                         @forelse($cpmks as $cpmk)
                                             @php
-                                                $bobot = $matrix[$mk->id][$cpmk->id] ?? null;
+                                                $cId = is_array($cpmk) ? $cpmk['id'] : $cpmk->id;
+                                                $bobot = $matrix[$mId][$cId] ?? null;
                                                 $formattedBobot = $bobot !== null ? number_format($bobot, 2, ',', '') : '';
                                                 if (rtrim(rtrim($formattedBobot, '0'), ',') !== '') {
                                                     $formattedBobot = rtrim(rtrim($formattedBobot, '0'), ',');
@@ -146,9 +165,9 @@
                                             <td class="text-center align-middle font-weight-bold {{ $bobot !== null ? 'text-primary' : '' }}" style="{{ $bobot !== null ? 'background-color: #e6f2ff; font-size: 13.5px;' : '' }}">
                                                 <span class="view-mode">{{ $formattedBobot !== '' ? $formattedBobot : '-' }}</span>
                                                 <input type="text" 
-                                                       name="matrix[{{ $mk->id }}][{{ $cpmk->id }}]" 
+                                                       name="matrix[{{ $mId }}][{{ $cId }}]" 
                                                        value="{{ $formattedBobot }}" 
-                                                       data-cpmk-id="{{ $cpmk->id }}"
+                                                       data-cpmk-id="{{ $cId }}"
                                                        class="form-control form-control-sm text-center edit-mode-input font-weight-bold border-primary d-none" 
                                                        style="min-width: 65px; height: 28px; padding: 2px 4px; margin: auto;"
                                                        placeholder="0.0">
@@ -161,20 +180,23 @@
                             </tbody>
                             <tfoot style="position: sticky; bottom: 0; z-index: 10; background-color: #f8f9fa !important; border-top: 2px solid #333; box-shadow: 0 -2px 6px rgba(0,0,0,0.08);">
                                 <tr>
-                                    <td colspan="4" class="text-right py-2 pr-3 text-dark font-weight-bold" style="background-color: #f8f9fa !important;">TOTAL BOBOT PROPORSI:</td>
+                                    <td colspan="5" class="text-right py-2 pr-3 text-dark font-weight-bold" style="background-color: #f8f9fa !important;">TOTAL BOBOT PROPORSI:</td>
                                     @foreach($cpmks as $cpmk)
                                         @php
-                                            $tot = $cpmkTotals[$cpmk->id] ?? 0;
+                                            $cId = is_array($cpmk) ? $cpmk['id'] : $cpmk->id;
+                                            $tot = $cpmkTotals[$cId] ?? 0;
                                             $formattedTot = $tot > 0 ? number_format($tot, 2, ',', '') : '0';
                                             if ($tot > 0 && rtrim(rtrim($formattedTot, '0'), ',') !== '') {
                                                 $formattedTot = rtrim(rtrim($formattedTot, '0'), ',');
                                             }
-                                            $pctTot = ($tot > 0 && $tot <= 1) ? round($tot * 100, 1) : round($tot, 1);
+                                            $pctTot = round($tot * 100, 1);
                                         @endphp
-                                        <td class="text-center py-2 font-weight-bold total-cpmk-cell" data-cpmk-id="{{ $cpmk->id }}" style="background-color: #f8f9fa !important; min-width: 90px;">
-                                            <span class="total-cpmk-val text-primary">{{ $formattedTot }}</span>
+                                        <td class="text-center py-2 font-weight-bold total-cpmk-cell" data-cpmk-id="{{ $cId }}" style="background-color: #f8f9fa !important; min-width: 90px;">
+                                            <span class="total-cpmk-val text-primary font-weight-bold">{{ $formattedTot }}</span>
                                             @if($tot > 0)
-                                                <small class="d-block text-muted font-weight-bold" style="font-size: 11px;">({{ $pctTot }}%)</small>
+                                                <small class="d-block text-muted font-weight-bold" style="font-size: 11px;">
+                                                    ({{ $pctTot }}%)
+                                                </small>
                                             @endif
                                         </td>
                                     @endforeach
@@ -183,11 +205,17 @@
                         </table>
                     </div>
 
-                    <div class="mt-3 text-right edit-action-bar d-none">
-                        <button type="button" class="btn btn-secondary btn-rounded px-4 font-weight-bold mr-2" onclick="toggleEditMode()">Batal</button>
-                        <button type="submit" class="btn btn-success btn-rounded px-4 font-weight-bold shadow-sm">
-                            <i class="fas fa-save mr-1"></i> Simpan Matriks Bobot
-                        </button>
+                    <div class="mt-3 d-flex align-items-center justify-content-between flex-wrap edit-action-bar d-none" style="gap: 10px;">
+                        <div id="warningExceededMsg" class="text-danger font-weight-bold d-none" style="font-size: 13.5px;">
+                            <i class="fas fa-exclamation-triangle fa-lg mr-1 text-danger"></i>
+                            <span class="bg-danger text-white px-2 py-1 rounded mr-1">Gagal Simpan:</span> Terdapat total bobot CPMK yang melebihi 100% (1.0). Tombol simpan terkunci.
+                        </div>
+                        <div class="ml-auto">
+                            <button type="button" class="btn btn-secondary btn-rounded px-4 font-weight-bold mr-2" onclick="toggleEditMode()">Batal</button>
+                            <button type="submit" id="btnSubmitMatrix" class="btn btn-success btn-rounded px-4 font-weight-bold shadow-sm">
+                                <i class="fas fa-save mr-1"></i> Simpan Matriks Bobot
+                            </button>
+                        </div>
                     </div>
                 </form>
             @endif
@@ -215,7 +243,13 @@
                         <select name="id_cpmk" class="form-control">
                             <option value="">-- Opsional / Master CPMK Prodi --</option>
                             @foreach($matkuls as $mk)
-                                <option value="{{ $mk->id }}">{{ $mk->kode_mk }} - {{ $mk->nama_mk }}</option>
+                                @php
+                                    $mKode = is_array($mk) ? ($mk['kode_mk'] ?? '') : ($mk->kode_mk ?? '');
+                                    $mNama = is_array($mk) ? ($mk['nama_mk'] ?? '') : ($mk->nama_mk ?? '');
+                                    $mSem  = is_array($mk) ? ($mk['semester'] ?? '') : ($mk->semester ?? '');
+                                    $mId   = is_array($mk) ? $mk['id'] : $mk->id;
+                                @endphp
+                                <option value="{{ $mId }}">{{ $mKode }} - {{ $mNama }}{{ !empty($mSem) ? ' (Semester ' . $mSem . ')' : '' }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -299,34 +333,96 @@ function toggleEditMode() {
 document.addEventListener('DOMContentLoaded', function() {
     function calculateTotals() {
         const cpmkTotals = {};
+        let anyRowExceeded = false;
 
-        document.querySelectorAll('.edit-mode-input').forEach(function(input) {
-            const cpmkId = input.getAttribute('data-cpmk-id');
-            let rawVal = input.value.replace(',', '.').trim();
-            let val = parseFloat(rawVal);
-            if (!isNaN(val) && val > 0) {
-                if (!cpmkTotals[cpmkId]) {
-                    cpmkTotals[cpmkId] = 0;
+        // Check row sum per Mata Kuliah (tr)
+        document.querySelectorAll('table tbody tr').forEach(function(tr) {
+            let rowSum = 0;
+            const inputs = tr.querySelectorAll('.edit-mode-input');
+            inputs.forEach(function(input) {
+                const cpmkId = input.getAttribute('data-cpmk-id');
+                let rawVal = input.value.replace(',', '.').trim();
+                let val = parseFloat(rawVal);
+                if (!isNaN(val) && val > 0) {
+                    rowSum += val;
+                    if (!cpmkTotals[cpmkId]) {
+                        cpmkTotals[cpmkId] = 0;
+                    }
+                    cpmkTotals[cpmkId] += val;
                 }
-                cpmkTotals[cpmkId] += val;
+            });
+
+            if (rowSum > 1.0001) {
+                anyRowExceeded = true;
+                inputs.forEach(function(input) {
+                    input.classList.add('border-danger', 'text-danger');
+                });
+            } else {
+                inputs.forEach(function(input) {
+                    input.classList.remove('border-danger', 'text-danger');
+                });
             }
         });
 
+        // Update CPMK Column Totals in Footer
         document.querySelectorAll('.total-cpmk-cell').forEach(function(cell) {
             const cpmkId = cell.getAttribute('data-cpmk-id');
             const total = cpmkTotals[cpmkId] || 0;
+
             let formatted = total > 0 ? total.toFixed(2).replace('.', ',') : '0';
             if (total > 0) {
                 formatted = formatted.replace(/,00$/, '').replace(/(,\d)0$/, '$1');
             }
-            cell.querySelector('.total-cpmk-val').textContent = formatted;
+            
+            const valSpan = cell.querySelector('.total-cpmk-val');
+            if (valSpan) {
+                valSpan.textContent = formatted;
+            }
+
+            let small = cell.querySelector('small');
+            if (total > 0) {
+                let pctStr = (total * 100).toFixed(1).replace(/\.0$/, '');
+                if (!small) {
+                    small = document.createElement('small');
+                    small.className = 'd-block text-muted font-weight-bold';
+                    small.style.fontSize = '11px';
+                    cell.appendChild(small);
+                }
+                small.textContent = '(' + pctStr + '%)';
+            } else if (small) {
+                small.textContent = '';
+            }
         });
+
+        const warningMsg = document.getElementById('warningExceededMsg');
+        const btnSubmit = document.getElementById('btnSubmitMatrix');
+
+        if (anyRowExceeded) {
+            if (warningMsg) {
+                warningMsg.innerHTML = '<i class="fas fa-exclamation-triangle fa-lg mr-1 text-danger"></i><span class="bg-danger text-white px-2 py-1 rounded mr-1">Gagal Simpan:</span> Terdapat total bobot Mata Kuliah yang melebihi 100% (1.0). Tombol simpan terkunci.';
+                warningMsg.classList.remove('d-none');
+            }
+            if (btnSubmit) {
+                btnSubmit.disabled = true;
+                btnSubmit.style.opacity = '0.5';
+                btnSubmit.style.cursor = 'not-allowed';
+            }
+        } else {
+            if (warningMsg) warningMsg.classList.add('d-none');
+            if (btnSubmit) {
+                btnSubmit.disabled = false;
+                btnSubmit.style.opacity = '1';
+                btnSubmit.style.cursor = 'pointer';
+            }
+        }
     }
 
     document.querySelectorAll('.edit-mode-input').forEach(function(input) {
         input.addEventListener('input', calculateTotals);
         input.addEventListener('change', calculateTotals);
     });
+
+    calculateTotals();
 });
 </script>
 @endsection

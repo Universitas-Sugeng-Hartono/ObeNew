@@ -90,7 +90,8 @@ $(document).ready(function() {
             success: function(response) {
                 let options = '<option value="">Pilih Mata Kuliah</option>';
                 response.forEach(function(matkul) {
-                    options += `<option value="${matkul.id}">${matkul.kode_mk} - ${matkul.nama_mk}</option>`;
+                    let semStr = matkul.semester ? ` (Semester ${matkul.semester})` : '';
+                    options += `<option value="${matkul.id}">${matkul.kode_mk} - ${matkul.nama_mk}${semStr}</option>`;
                 });
                 $('#id_matkul').html(options);
             },

@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -18,6 +17,7 @@ return new class extends Migration
             $table->unsignedBigInteger('id_assesment');
             $table->decimal('nilai', 5, 2)->default(0);
             $table->string('tahun_ajaran')->nullable();
+            $table->string('semester', 10)->nullable();
             $table->unsignedBigInteger('program_id')->nullable();
             $table->timestamps();
         });

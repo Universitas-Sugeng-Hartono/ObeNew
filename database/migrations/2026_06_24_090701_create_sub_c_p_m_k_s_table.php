@@ -16,7 +16,10 @@ return new class extends Migration
             $table->string('kode_sub_cpmk')->nullable();
             $table->text('deskripsi')->nullable();
             $table->unsignedBigInteger('id_cpmk');
-            $table->unsignedBigInteger('program_id');
+            $table->unsignedBigInteger('id_matkul')->nullable();
+            $table->string('tahun_akademik', 20)->nullable();
+            $table->string('semester', 10)->nullable();
+            $table->unsignedBigInteger('program_id')->nullable();
             $table->timestamps();
         });
     }

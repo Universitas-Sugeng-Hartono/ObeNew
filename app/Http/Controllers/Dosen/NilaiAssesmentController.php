@@ -45,9 +45,6 @@ class NilaiAssesmentController extends Controller
         }
 
         $selectedProgram = $request->program_id;
-        if (!$selectedProgram && $programs->isNotEmpty()) {
-            $selectedProgram = $programs->first()->ID_PRODI;
-        }
 
         $matkuls = [];
         if ($selectedProgram) {
@@ -59,9 +56,6 @@ class NilaiAssesmentController extends Controller
         }
 
         $selectedMatkul = $request->id_matkul;
-        if (!$selectedMatkul && !empty($matkuls) && count($matkuls) > 0) {
-            $selectedMatkul = is_object($matkuls->first()) ? $matkuls->first()->id : null;
-        }
 
         $selectedKelas = $request->kelas;
         $assesments = [];
@@ -91,6 +85,12 @@ class NilaiAssesmentController extends Controller
 
         if ($selectedMatkul) {
             $assesments = Assesment::where('id_matkul', $selectedMatkul)->get();
+            foreach ($assesments as $as) {
+                $sumBobot = \App\Models\BobotAssesment::where('id_assesment', $as->id)->sum('bobot');
+                if ($sumBobot > 0) {
+                    $as->bobot = $sumBobot <= 1 ? round($sumBobot * 100, 2) : round($sumBobot, 2);
+                }
+            }
         }
 
         if ($selectedProgram && $selectedMatkul) {
@@ -152,7 +152,13 @@ class NilaiAssesmentController extends Controller
                 }
             }
 
+            $activeSemester = Setting::getByKey('aktif_semester', 'Ganjil');
             $existingGrades = NilaiAssesment::whereIn('id_assesment', $assesments->pluck('id'))
+                ->where('tahun_ajaran', $tahunAjaran)
+                ->where(function ($q) use ($activeSemester) {
+                    $q->where('semester', $activeSemester)
+                      ->orWhereNull('semester');
+                })
                 ->get()
                 ->groupBy('nim')
                 ->map(function ($grades) {
@@ -328,6 +334,12 @@ class NilaiAssesmentController extends Controller
 
         if ($selectedMatkul) {
             $assesments = Assesment::where('id_matkul', $selectedMatkul)->get();
+            foreach ($assesments as $as) {
+                $sumBobot = \App\Models\BobotAssesment::where('id_assesment', $as->id)->sum('bobot');
+                if ($sumBobot > 0) {
+                    $as->bobot = $sumBobot <= 1 ? round($sumBobot * 100, 2) : round($sumBobot, 2);
+                }
+            }
         }
 
         if ($selectedProgram && $selectedMatkul && !$assesments->isEmpty()) {
@@ -427,8 +439,13 @@ class NilaiAssesmentController extends Controller
                 }
             }
 
-            // Get all existing grades for these assessments
+            $activeSemester = Setting::getByKey('aktif_semester', 'Ganjil');
             $existingGrades = NilaiAssesment::whereIn('id_assesment', $assesments->pluck('id'))
+                ->where('tahun_ajaran', $tahunAjaran)
+                ->where(function ($q) use ($activeSemester) {
+                    $q->where('semester', $activeSemester)
+                      ->orWhereNull('semester');
+                })
                 ->get()
                 ->groupBy('nim')
                 ->map(function ($grades) {
@@ -614,14 +631,16 @@ class NilaiAssesmentController extends Controller
         // Ambil rumus kustom jika ada
         $rumusKustom = Setting::getByKey('rumus_nilai_akhir_matkul_' . $idMatkul, null);
 
+        $activeSemester = Setting::getByKey('aktif_semester', 'Ganjil');
+
         DB::beginTransaction();
         try {
             foreach ($request->nilai as $nim => $grades) {
                 foreach ($grades as $idAssesment => $nilai) {
                     if ($nilai !== null && $nilai !== '') {
                         NilaiAssesment::updateOrCreate(
-                            ['nim' => $nim, 'id_assesment' => $idAssesment],
-                            ['nilai' => $nilai, 'tahun_ajaran' => $tahunAjaran, 'program_id' => $programId]
+                            ['nim' => $nim, 'id_assesment' => $idAssesment, 'tahun_ajaran' => $tahunAjaran, 'semester' => $activeSemester],
+                            ['nilai' => $nilai, 'program_id' => $programId]
                         );
                     }
                 }

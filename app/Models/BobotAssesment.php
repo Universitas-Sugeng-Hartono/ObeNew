@@ -14,6 +14,8 @@ class BobotAssesment extends Model
         'id_assesment',
         'id_sub_cpmk',
         'bobot',
+        'tahun_akademik',
+        'semester',
         'program_id',
     ];
 

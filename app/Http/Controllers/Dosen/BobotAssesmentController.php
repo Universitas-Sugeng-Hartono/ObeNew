@@ -23,6 +23,16 @@ class BobotAssesmentController extends Controller
         $userRole = session('siakad_user_role');
         $dosenNip = session('siakad_user_nidn');
 
+        // Tahun Akademik & Semester Selection
+        $currentTa = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $dbYears = BobotAssesment::whereNotNull('tahun_akademik')->pluck('tahun_akademik')->unique()->toArray();
+        $defaultYears = ['2023/2024', '2024/2025', '2025/2026', '2026/2027', $currentTa];
+        $tahunAkademikList = array_values(array_unique(array_merge($defaultYears, $dbYears)));
+        sort($tahunAkademikList);
+
+        $selectedTahun = $request->get('tahun_akademik', $currentTa);
+        $selectedSemester = $request->get('semester', '');
+
         $query = BobotAssesment::with(['assesments.matkuls', 'subcpmks.cpmks', 'subcpmks.prodis']);
         $programs = Prodi::all();
 
@@ -49,9 +59,30 @@ class BobotAssesmentController extends Controller
                 $q->where('id_matkul', $request->id_matkul);
             });
         }
+
+        // Filter Tahun Akademik with fallback
+        $hasYearData = BobotAssesment::where('tahun_akademik', $selectedTahun)->exists();
+        if ($hasYearData) {
+            $query->where('tahun_akademik', $selectedTahun);
+        } else {
+            $query->where(function ($q) use ($selectedTahun) {
+                $q->where('tahun_akademik', $selectedTahun)
+                  ->orWhereNull('tahun_akademik');
+            });
+        }
+
+        if ($selectedSemester !== '') {
+            $query->where(function ($q) use ($selectedSemester) {
+                $q->where('semester', $selectedSemester)
+                  ->orWhereNull('semester');
+            });
+        }
+
         $data = $query->paginate(20);
         $data->appends($request->all());
-        return view('dosen.bobot_assesment.index', compact('data', 'programs'));
+        return view('dosen.bobot_assesment.index', compact(
+            'data', 'programs', 'tahunAkademikList', 'selectedTahun', 'selectedSemester'
+        ));
     }
 
     public function create(Request $request)
@@ -61,7 +92,11 @@ class BobotAssesmentController extends Controller
         if ($request->filled('id_matkul')) {
             $selectedMatkul = Matkul::find($request->id_matkul);
         }
-        return view('dosen.bobot_assesment.create', compact('programs', 'selectedMatkul'));
+        $currentTa = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $selectedTahun = $request->get('tahun_akademik', $currentTa);
+        $selectedSemester = $request->get('semester', '');
+
+        return view('dosen.bobot_assesment.create', compact('programs', 'selectedMatkul', 'selectedTahun', 'selectedSemester'));
     }
 
     public function store(Request $request)
@@ -75,22 +110,38 @@ class BobotAssesmentController extends Controller
 
             $idMatkul = $request->id_matkul;
             $programId = $request->program_id;
+            $currentTa = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+            $currentSem = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+            $tahunAkademik = $request->input('tahun_akademik', $currentTa);
+            $semester = $request->input('semester', $currentSem);
+            if (empty($semester)) {
+                $semester = $currentSem;
+            }
 
             DB::beginTransaction();
             try {
-                // Delete existing bobot_assesment for this course (id_matkul)
+                // Delete existing bobot_assesment for this course (id_matkul) and selected tahun_akademik & semester
                 $assessmentIds = Assesment::where('id_matkul', $idMatkul)->pluck('id');
-                BobotAssesment::whereIn('id_assesment', $assessmentIds)->delete();
+                BobotAssesment::whereIn('id_assesment', $assessmentIds)
+                    ->where(function($q) use ($tahunAkademik) {
+                        $q->where('tahun_akademik', $tahunAkademik)->orWhereNull('tahun_akademik');
+                    })
+                    ->where(function($q) use ($semester) {
+                        $q->where('semester', $semester)->orWhereNull('semester');
+                    })
+                    ->delete();
 
                 // Save new mappings
                 foreach ($request->matrix as $assessmentId => $subCpmks) {
                     foreach ($subCpmks as $subCpmkId => $bobotValue) {
                         if ($bobotValue !== null && $bobotValue !== '' && (float)$bobotValue > 0) {
                             BobotAssesment::create([
-                                'id_assesment' => $assessmentId,
-                                'id_sub_cpmk' => $subCpmkId,
-                                'bobot' => (float)$bobotValue,
-                                'program_id' => $programId,
+                                'id_assesment'   => $assessmentId,
+                                'id_sub_cpmk'    => $subCpmkId,
+                                'bobot'          => (float)$bobotValue,
+                                'tahun_akademik' => $tahunAkademik,
+                                'semester'       => $semester,
+                                'program_id'     => $programId,
                             ]);
                         }
                     }
@@ -119,7 +170,14 @@ class BobotAssesmentController extends Controller
             'program_id' => 'required',
         ]);
 
-        $bobotAssesment = BobotAssesment::create($request->all());
+        $payload = $request->all();
+        if (empty($payload['tahun_akademik'])) {
+            $payload['tahun_akademik'] = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        }
+        if (empty($payload['semester'])) {
+            $payload['semester'] = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+        }
+        $bobotAssesment = BobotAssesment::create($payload);
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json(['success' => true, 'data' => $bobotAssesment, 'message' => 'Bobot Assesment berhasil disimpan!']);
@@ -160,12 +218,73 @@ class BobotAssesmentController extends Controller
         return redirect()->route('bobot_assesment.index')->with('success', 'Bobot Assesment berhasil dihapus.');
     }
 
+    public function copyBobot(Request $request)
+    {
+        $programId = $request->input('program_id');
+        $fromYear  = $request->input('from_tahun_akademik');
+        $toYear    = $request->input('to_tahun_akademik');
+
+        if (!$fromYear || !$toYear) {
+            return redirect()->back()->with('error', 'Parameter salin matriks bobot tidak lengkap.');
+        }
+
+        if ($fromYear === $toYear) {
+            return redirect()->back()->with('error', 'Tahun akademik sumber dan tujuan tidak boleh sama.');
+        }
+
+        $sourceData = BobotAssesment::where(function ($q) use ($fromYear) {
+            $q->where('tahun_akademik', $fromYear)
+              ->orWhereNull('tahun_akademik');
+        });
+
+        if ($programId) {
+            $sourceData->where('program_id', $programId);
+        }
+
+        $items = $sourceData->get();
+
+        if ($items->isEmpty()) {
+            return redirect()->back()->with('error', "Tidak ada data Bobot Assesment pada Tahun Akademik {$fromYear} untuk disalin.");
+        }
+
+        $copiedCount = 0;
+        foreach ($items as $src) {
+            BobotAssesment::updateOrCreate(
+                [
+                    'id_assesment'   => $src->id_assesment,
+                    'id_sub_cpmk'    => $src->id_sub_cpmk,
+                    'tahun_akademik' => $toYear,
+                ],
+                [
+                    'bobot'      => $src->bobot,
+                    'semester'   => $src->semester,
+                    'program_id' => $src->program_id,
+                ]
+            );
+            $copiedCount++;
+        }
+
+        return redirect()->route('bobot_assesment.index', [
+            'program_id' => $programId,
+            'tahun_akademik' => $toYear
+        ])->with('success', "Berhasil menyalin {$copiedCount} Bobot Assesment dari Tahun {$fromYear} ke Tahun {$toYear}.");
+    }
+
     public function getByMatkul($id_matkul)
     {
-        $data = BobotAssesment::with(['assesments', 'subcpmks.cpmks'])
+        $ta = request('tahun_akademik');
+        $query = BobotAssesment::with(['assesments', 'subcpmks.cpmks'])
             ->whereHas('assesments', function($q) use ($id_matkul) {
                 $q->where('id_matkul', $id_matkul);
-            })->get();
+            });
+
+        if ($ta) {
+            $query->where(function($q) use ($ta) {
+                $q->where('tahun_akademik', $ta)->orWhereNull('tahun_akademik');
+            });
+        }
+
+        $data = $query->get();
         return response()->json($data);
     }
 }
