@@ -80,6 +80,13 @@
                                 </div>
                             </a>
                         </li>
+                        <li class="nav-item d-none d-md-block ms-2">
+                            <a class="nav-link" href="{{ route('settings.index') }}" title="Pengaturan Tahun Akademik & Semester Aktif">
+                                <div class="badge badge-info px-3 py-2 font-weight-bold shadow-sm" style="background-color: #0288d1 !important; color: #ffffff !important; font-size: 12px; border-radius: 20px; cursor: pointer;">
+                                    <i class="fas fa-calendar-alt mr-1"></i> TA: {{ $aktifTahunAjaranGlobal ?? '2025/2026' }} (Sem. {{ $aktifSemesterGlobal ?? 'Ganjil' }})
+                                </div>
+                            </a>
+                        </li>
                         <li class="nav-item d-none d-md-block">
                             <a class="nav-link" href="javascript:void(0)">
                                 <div class="customize-input">

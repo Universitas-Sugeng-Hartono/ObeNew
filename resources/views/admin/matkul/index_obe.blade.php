@@ -36,6 +36,9 @@
                             </select>
                             <input type="text" name="search" class="form-control form-control-sm" placeholder="Cari Kode atau Nama MK..." value="{{ request('search') }}">
                             <button type="submit" class="btn btn-rounded btn-primary btn-sm">Cari</button>
+                            <span class="badge badge-secondary px-3 py-2 font-weight-bold text-dark bg-light border ml-1" style="border-radius: 8px; font-size: 12px;" title="Tahun Akademik & Semester Aktif">
+                                <i class="fas fa-calendar-check mr-1 text-info"></i> TA Aktif: {{ $aktifTahunAjaranGlobal ?? '2025/2026' }} ({{ $aktifSemesterGlobal ?? 'Ganjil' }})
+                            </span>
                         </form>
                     </div>
                     <div class="table-responsive">
@@ -65,7 +68,25 @@
                                         </span>
                                     </td>
                                     <td>{{ $item->prodis->NAMA_PRODI ?? 'Prodi tidak ditemukan' }}</td>
-                                    <td>{{ $item->kurikulums->NAMA_KURIKULUM ?? 'Kurikulum tidak ditemukan' }}</td>
+                                     <td>
+                                         <div class="d-flex align-items-center" style="gap: 5px;">
+                                             <select class="form-control form-control-sm select-matkul-kurikulum font-weight-bold text-dark border-secondary" data-matkul-id="{{ $item->id }}" style="min-width: 130px; font-size: 12px; border-radius: 6px;" {{ $item->is_locked ? 'disabled' : '' }}>
+                                                 <option value="">-- Pilih Kurikulum --</option>
+                                                 @if(isset($kurikulum))
+                                                     @foreach($kurikulum as $k)
+                                                         @if(!$item->id_prodi || $item->id_prodi == $k->ID_PRODI)
+                                                             <option value="{{ $k->id }}" {{ ($item->id_kurikulum == $k->id || $item->id_kurikulum == $k->ID_KURIKULUM) ? 'selected' : '' }}>
+                                                                 {{ $k->NAMA_KURIKULUM }}
+                                                             </option>
+                                                         @endif
+                                                     @endforeach
+                                                 @endif
+                                             </select>
+                                             <button type="button" class="btn btn-sm {{ $item->is_locked ? 'btn-danger' : 'btn-outline-secondary' }} btn-toggle-lock-kurikulum" data-matkul-id="{{ $item->id }}" title="{{ $item->is_locked ? 'Kurikulum dikunci (Klik untuk buka kunci)' : 'Klik untuk mengunci pilihan kurikulum' }}" style="padding: 3px 8px; border-radius: 6px;">
+                                                 <i class="fas {{ $item->is_locked ? 'fa-lock' : 'fa-unlock-alt' }}"></i>
+                                             </button>
+                                         </div>
+                                     </td>
                                     <td>
                                         <div class="d-flex flex-wrap" style="gap: 5px;">
                                             <button type="button" class="btn btn-sm btn-danger text-white btn-manage-cpmk" 
@@ -1255,7 +1276,7 @@ $(document).ready(function() {
 
         Promise.all([
             $.get(`/get-cpmk-by-matkul/${matkulId}`),
-            $.get(`/get-cpl-by-prodi/${prodiId}`),
+            $.get(`/get-cpl-by-prodi/${prodiId}?id_matkul=${matkulId}`),
             $.get(`/get-cpmkcpl-by-matkul/${matkulId}`)
         ]).then(([cpmks, cpls, existingWeights]) => {
             if (cpmks.length === 0) {
@@ -1873,6 +1894,111 @@ $(document).ready(function() {
             }
         };
         reader.readAsArrayBuffer(file);
+    });
+
+    $(document).on('change', '.select-matkul-kurikulum', function() {
+        const matkulId = $(this).data('matkul-id');
+        const kurId = $(this).val();
+        const $select = $(this);
+
+        $select.prop('disabled', true);
+
+        $.ajax({
+            url: '{{ route("matkul.update_kurikulum") }}',
+            type: 'POST',
+            data: {
+                _token: '{{ csrf_token() }}',
+                id: matkulId,
+                id_kurikulum: kurId
+            },
+            success: function(res) {
+                $select.prop('disabled', false);
+                if(res.success) {
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            toast: true,
+                            position: 'top-end',
+                            icon: 'success',
+                            title: res.message,
+                            showConfirmButton: false,
+                            timer: 2000
+                        });
+                    } else {
+                        alert(res.message);
+                    }
+                }
+            },
+            error: function(err) {
+                $select.prop('disabled', false);
+                let msg = 'Gagal mengupdate kurikulum mata kuliah.';
+                if (err.responseJSON && err.responseJSON.message) {
+                    msg = err.responseJSON.message;
+                }
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire('Gagal', msg, 'error');
+                } else {
+                    alert(msg);
+                }
+            }
+        });
+    });
+
+    $(document).on('click', '.btn-toggle-lock-kurikulum', function() {
+        const matkulId = $(this).data('matkul-id');
+        const $btn = $(this);
+        const $select = $btn.siblings('.select-matkul-kurikulum');
+
+        $btn.prop('disabled', true);
+
+        $.ajax({
+            url: '{{ route("matkul.toggle_lock_kurikulum") }}',
+            type: 'POST',
+            data: {
+                _token: '{{ csrf_token() }}',
+                id: matkulId
+            },
+            success: function(res) {
+                $btn.prop('disabled', false);
+                if (res.success) {
+                    if (res.is_locked) {
+                        $btn.removeClass('btn-outline-secondary').addClass('btn-danger');
+                        $btn.find('i').removeClass('fa-unlock-alt').addClass('fa-lock');
+                        $btn.attr('title', 'Kurikulum dikunci (Klik untuk buka kunci)');
+                        $select.prop('disabled', true);
+                    } else {
+                        $btn.removeClass('btn-danger').addClass('btn-outline-secondary');
+                        $btn.find('i').removeClass('fa-lock').addClass('fa-unlock-alt');
+                        $btn.attr('title', 'Klik untuk mengunci pilihan kurikulum');
+                        $select.prop('disabled', false);
+                    }
+
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            toast: true,
+                            position: 'top-end',
+                            icon: 'success',
+                            title: res.message,
+                            showConfirmButton: false,
+                            timer: 2000
+                        });
+                    } else {
+                        alert(res.message);
+                    }
+                }
+            },
+            error: function(err) {
+                $btn.prop('disabled', false);
+                let msg = 'Gagal mengubah status kunci kurikulum.';
+                if (err.responseJSON && err.responseJSON.message) {
+                    msg = err.responseJSON.message;
+                }
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire('Gagal', msg, 'error');
+                } else {
+                    alert(msg);
+                }
+            }
+        });
     });
 });
 </script>

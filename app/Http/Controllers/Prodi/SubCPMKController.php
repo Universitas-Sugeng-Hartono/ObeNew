@@ -31,7 +31,7 @@ class SubCPMKController extends Controller
         $selectedTahun = $request->get('tahun_akademik', $currentTa);
         $selectedSemester = $request->get('semester', '');
 
-        $query = SubCPMK::with(['cpmks', 'matkuls', 'prodis']);
+        $query = SubCPMK::with(['cpmks', 'matkuls', 'prodis', 'kurikulums']);
 
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
@@ -174,6 +174,11 @@ class SubCPMKController extends Controller
             $payload['semester'] = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
         }
 
+        $cpmk = CPMK::find($request->id_cpmk);
+        if ($cpmk) {
+            $payload['id_kurikulum'] = $cpmk->id_kurikulum;
+        }
+
         SubCPMK::create($payload);
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json(['success' => true, 'message' => 'Sub CPMK berhasil ditambahkan.']);
@@ -281,7 +286,13 @@ class SubCPMKController extends Controller
             }
         }
 
-        $subcpmk->update($request->all());
+        $payload = $request->all();
+        $cpmk = CPMK::find($request->id_cpmk);
+        if ($cpmk) {
+            $payload['id_kurikulum'] = $cpmk->id_kurikulum;
+        }
+
+        $subcpmk->update($payload);
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json(['success' => true, 'message' => 'Sub CPMK berhasil diperbarui.']);
         }

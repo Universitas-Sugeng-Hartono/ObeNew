@@ -11,8 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('matakuliah', function (Blueprint $table) {
-            $table->string('id_kurikulum')->nullable()->change();
+        Schema::table('hasil_cpl_mahasiswa', function (Blueprint $table) {
+            $table->unsignedBigInteger('program_id')->nullable()->after('tahun_akademik');
         });
     }
 
@@ -21,8 +21,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('matakuliah', function (Blueprint $table) {
-            $table->string('id_kurikulum')->nullable(false)->change();
+        Schema::table('hasil_cpl_mahasiswa', function (Blueprint $table) {
+            $table->dropColumn('program_id');
         });
     }
 };

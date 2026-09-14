@@ -48,15 +48,15 @@
                     </div>
 
                     <div class="table-responsive">
-                        <table class="table table-bordered table-hover align-middle">
-                            <thead class="bg-primary text-white">
+                        <table class="table table-bordered table-hover align-middle text-dark" style="color: #000;">
+                            <thead class="bg-light font-weight-bold text-dark" style="color: #000; border-bottom: 2px solid #ced4da;">
                                 <tr>
-                                    <th width="5%" class="text-center">No</th>
-                                    <th width="15%">NIM</th>
-                                    <th>Nama Mahasiswa</th>
-                                    <th width="20%">Program Studi</th>
-                                    <th width="10%" class="text-center">Angkatan</th>
-                                    <th width="15%" class="text-center">Aksi</th>
+                                    <th width="5%" class="text-center font-weight-bold" style="color: #000;">No</th>
+                                    <th width="15%" class="font-weight-bold" style="color: #000;">NIM</th>
+                                    <th class="font-weight-bold" style="color: #000;">Nama Mahasiswa</th>
+                                    <th width="20%" class="font-weight-bold" style="color: #000;">Program Studi</th>
+                                    <th width="10%" class="text-center font-weight-bold" style="color: #000;">Angkatan</th>
+                                    <th width="15%" class="text-center font-weight-bold" style="color: #000;">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>

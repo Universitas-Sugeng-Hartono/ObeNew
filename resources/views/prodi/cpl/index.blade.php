@@ -34,7 +34,7 @@
                 </div>
                 <form method="GET" action="{{ route('cpl.index') }}" class="form-inline">
                     <div class="input-group">
-                        <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 220px;" {{ isset($programs) && count($programs) == 1 ? 'disabled' : '' }}>
+                        <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 220px;" onchange="this.form.submit()" {{ isset($programs) && count($programs) == 1 ? 'disabled' : '' }}>
                             @if(!isset($programs) || count($programs) > 1)
                                 <option value="">- Pilih Prodi -</option>
                             @endif
@@ -46,11 +46,24 @@
                                 @endforeach
                             @endif
                         </select>
-                        <div class="input-group-append">
+                        <select name="id_kurikulum" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 180px;" onchange="this.form.submit()">
+                            <option value="">-- Semua Kurikulum --</option>
+                            @if(isset($kurikulums))
+                                @foreach($kurikulums as $kur)
+                                    <option value="{{ $kur->ID_KURIKULUM }}" {{ (isset($selectedKurikulum) && $selectedKurikulum == $kur->ID_KURIKULUM) ? 'selected' : '' }}>
+                                        {{ $kur->NAMA_KURIKULUM }}
+                                    </option>
+                                @endforeach
+                            @endif
+                        </select>
+                        <div class="input-group-append mr-2">
                             <button class="btn btn-primary btn-sm btn-rounded font-weight-bold px-3" type="submit">
-                                <i class="fas fa-search mr-1"></i> Search
+                                <i class="fas fa-search mr-1"></i> Filter
                             </button>
                         </div>
+                        <span class="badge badge-secondary px-3 py-2 font-weight-bold text-dark bg-light border" style="border-radius: 8px; font-size: 12px;" title="Tahun Akademik & Semester Aktif">
+                            <i class="fas fa-calendar-check mr-1 text-info"></i> TA Aktif: {{ $aktifTahunAjaranGlobal ?? '2025/2026' }} ({{ $aktifSemesterGlobal ?? 'Ganjil' }})
+                        </span>
                     </div>
                 </form>
             </div>
@@ -92,13 +105,14 @@
                         <div class="card-body p-0">
                             <div class="table-responsive">
                                 <table class="table table-hover table-striped mb-0 align-middle">
-                                    <thead class="bg-light">
+                                    <thead class="bg-light font-weight-bold text-dark" style="color: #000; border-bottom: 2px solid #ced4da;">
                                         <tr>
-                                            <th style="width: 70px;" class="text-center">No</th>
-                                            <th style="width: 140px;" class="text-center">Kode CPL</th>
-                                            <th>Deskripsi CPL</th>
+                                            <th style="width: 70px; color: #000;" class="text-center font-weight-bold">No</th>
+                                            <th style="width: 140px; color: #000;" class="text-center font-weight-bold">Kode CPL</th>
+                                            <th style="width: 150px; color: #000;" class="font-weight-bold">Kurikulum</th>
+                                            <th style="color: #000;" class="font-weight-bold">Deskripsi CPL</th>
                                             @if(session('siakad_user_role') != 5)
-                                            <th style="width: 160px;" class="text-center">Aksi</th>
+                                            <th style="width: 160px; color: #000;" class="text-center font-weight-bold">Aksi</th>
                                             @endif
                                         </tr>
                                     </thead>
@@ -111,6 +125,7 @@
                                                     {{ $item->kode_cpl }}
                                                 </strong>
                                             </td>
+                                            <td class="align-middle"><span class="font-weight-bold text-dark" style="font-size: 13px; color: #000 !important;">{{ $item->nama_kurikulum }}</span></td>
                                             <td class="align-middle font-weight-medium text-dark">{{ $item->deskripsi_cpl }}</td>
                                             @if(session('siakad_user_role') != 5)
                                             <td class="text-center align-middle">

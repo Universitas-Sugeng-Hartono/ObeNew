@@ -3,8 +3,8 @@
 <div class="page-breadcrumb">
     <div class="row">
         <div class="col-12">
-            <div class="d-flex align-items-center">
-                <h4 class="page-title">Daftar CPMK</h4>
+            <div class="d-flex align-items-center justify-content-between">
+                <h4 class="page-title text-dark font-weight-bold">Daftar CPMK</h4>
             </div>
         </div>
     </div>
@@ -13,66 +13,118 @@
 <div class="container-fluid">
     <div class="row">
         <div class="col-12">
-            <div class="card">
+            <div class="card shadow-sm border-0" style="border-radius: 12px;">
                 <div class="card-body">
-                    <h4 class="card-title">Data CPMK</h4>
-                    <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom" style="gap: 10px;">
                         <div>
-                            <a href="{{ route('cpmk.create', ['id_matkul' => request('id_matkul')]) }}" class="btn btn-rounded btn-primary btn-sm">Tambah CPMK</a>
+                            @if(session('siakad_user_role') != 5)
+                            <a href="{{ route('cpmk.create', ['id_matkul' => request('id_matkul')]) }}" class="btn btn-primary btn-rounded px-3 py-2 font-weight-bold shadow-sm" style="font-size: 13px;">
+                                <i class="fas fa-plus mr-1"></i> Tambah CPMK
+                            </a>
+                            @endif
                             @if(request('id_matkul'))
-                                <a href="/matkul?mode=obe" class="btn btn-rounded btn-outline-secondary btn-sm ml-2">🔙 Kembali ke Daftar Matkul OBE</a>
+                                <a href="/matkul?mode=obe" class="btn btn-rounded btn-outline-secondary btn-sm ml-2 font-weight-bold">🔙 Kembali ke Daftar Matkul OBE</a>
                             @endif
                         </div>
-                        <form method="GET" action="{{ route('cpmk.index') }}">
+                        <form method="GET" action="{{ route('cpmk.index') }}" class="form-inline">
                             @if(request('id_matkul'))
                                 <input type="hidden" name="id_matkul" value="{{ request('id_matkul') }}">
                             @endif
-                            <div class="row">
-                                 <div class="col-md-6">
-                                     <select name="program_id" class="form-control btn-sm" onchange="this.form.submit()">
-                                         @if(!isset($programs) || count($programs) > 1)
-                                             <option value="">- Pilih Prodi -</option>
-                                         @endif
-                                         @foreach ($programs as $prog)
-                                             <option value="{{ $prog->ID_PRODI }}" {{ request('program_id') == $prog->ID_PRODI ? 'selected' : '' }}>
-                                                 {{ $prog->NAMA_PRODI }}
-                                             </option>
-                                         @endforeach
-                                     </select>
-                                 </div>
-                                 <div class="col-md-2">
-                                     <button class="btn btn-rounded btn-primary btn-sm" type="submit">Search</button>
-                                 </div>
-                             </div>
-                         </form>
+                            <div class="input-group">
+                                @if(isset($programs) && count($programs) == 1)
+                                    <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+                                @endif
+                                <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 220px;" onchange="this.form.submit()" {{ isset($programs) && count($programs) == 1 ? 'disabled' : '' }}>
+                                    @if(!isset($programs) || count($programs) > 1)
+                                        <option value="">- Pilih Prodi -</option>
+                                    @endif
+                                    @if(isset($programs))
+                                        @foreach ($programs as $prog)
+                                            <option value="{{ $prog->ID_PRODI }}" {{ (request('program_id') == $prog->ID_PRODI || (isset($selectedProdi) && $selectedProdi == $prog->ID_PRODI)) ? 'selected' : '' }}>
+                                                {{ $prog->NAMA_PRODI }}
+                                            </option>
+                                        @endforeach
+                                    @endif
+                                </select>
+
+                                <select name="id_kurikulum" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 180px;" onchange="this.form.submit()">
+                                    <option value="">-- Semua Kurikulum --</option>
+                                    @if(isset($kurikulums))
+                                        @foreach($kurikulums as $kur)
+                                            <option value="{{ $kur->ID_KURIKULUM }}" {{ (isset($selectedKurikulum) && $selectedKurikulum == $kur->ID_KURIKULUM) ? 'selected' : '' }}>
+                                                {{ $kur->NAMA_KURIKULUM }}
+                                            </option>
+                                        @endforeach
+                                    @endif
+                                </select>
+
+                                <div class="input-group-append mr-2">
+                                    <button class="btn btn-primary btn-sm btn-rounded font-weight-bold px-3" type="submit">
+                                        <i class="fas fa-search mr-1"></i> Filter
+                                    </button>
+                                </div>
+                                <span class="badge badge-secondary px-3 py-2 font-weight-bold text-dark bg-light border" style="border-radius: 8px; font-size: 12px;" title="Tahun Akademik & Semester Aktif">
+                                    <i class="fas fa-calendar-check mr-1 text-info"></i> TA Aktif: {{ $aktifTahunAjaranGlobal ?? '2025/2026' }} ({{ $aktifSemesterGlobal ?? 'Ganjil' }})
+                                </span>
+                            </div>
+                        </form>
                     </div>
-                    <div class="table-responsive">
-                        <table class="table table-bordered">
-                            <tr class="bg-light">
-                                <th style="width: 50px;" class="text-center">No.</th>
-                                <th style="width: 140px;">Kode CPMK</th>
-                                <th>Deskripsi CPMK</th>
-                                <th style="width: 140px;" class="text-center">Aksi</th>
-                            </tr>
-                            @foreach ($data as $item)
-                            <tr>
-                                <td class="text-center font-weight-bold">{{ $loop->iteration + ($data->currentPage() - 1) * $data->perPage() }}</td>
-                                <td><strong class="text-primary">{{ $item->kode_cpmk ?? '-' }}</strong></td>
-                                <td>{{ $item->deskripsi }}</td>
-                                <td class="text-center">
-                                    <a href="{{ route('cpmk.edit', $item->id) }}"
-                                        class="btn btn-rounded btn-warning btn-sm">Edit</a>
-                                    <form action="{{ route('cpmk.destroy', $item->id) }}" method="POST"
-                                        style="display:inline;">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="btn btn-rounded btn-danger btn-sm"
-                                            onclick="return confirm('Hapus data ini?')">Hapus</button>
-                                    </form>
-                                </td>
-                            </tr>
-                            @endforeach
-                        </table>
-                    </div>
+
+                    @if($data->isEmpty())
+                        <div class="text-center py-5 text-muted">
+                            <i class="fas fa-folder-open fa-3x mb-3 text-secondary"></i>
+                            <p class="font-weight-bold mb-0">Belum ada data CPMK yang dikonfigurasi pada kurikulum / prodi ini.</p>
+                        </div>
+                    @else
+                        <div class="table-responsive" style="border: 1px solid #ced4da; border-radius: 8px;">
+                            <table class="table table-bordered text-dark mb-0" style="color: #000; font-size: 13px;">
+                                <thead style="background-color: #e2e6ea; color: #000;">
+                                    <tr class="font-weight-bold text-dark" style="color: #000; border-bottom: 2px solid #ced4da;">
+                                        <th style="width: 50px; color: #000;" class="text-center font-weight-bold">No.</th>
+                                        <th style="width: 140px; color: #000;" class="font-weight-bold">Kode CPMK</th>
+                                        <th style="width: 180px; color: #000;" class="font-weight-bold">Kurikulum</th>
+                                        <th style="color: #000;" class="font-weight-bold">Deskripsi CPMK</th>
+                                        @if(session('siakad_user_role') != 5)
+                                        <th style="width: 140px; color: #000;" class="text-center font-weight-bold">Aksi</th>
+                                        @endif
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($data as $item)
+                                    <tr>
+                                        <td class="text-center font-weight-bold text-dark align-middle">{{ $loop->iteration + ($data->currentPage() - 1) * $data->perPage() }}</td>
+                                        <td class="align-middle"><strong class="text-primary font-weight-bold">{{ $item->kode_cpmk ?? '-' }}</strong></td>
+                                        <td class="align-middle">
+                                            <span class="font-weight-bold text-dark" style="color: #000 !important;">
+                                                {{ $item->nama_kurikulum }}
+                                            </span>
+                                        </td>
+                                        <td class="align-middle font-weight-medium text-dark" style="color: #000 !important;">{{ $item->deskripsi }}</td>
+                                        @if(session('siakad_user_role') != 5)
+                                        <td class="text-center align-middle">
+                                            <a href="{{ route('cpmk.edit', $item->id) }}"
+                                                class="btn btn-rounded btn-warning btn-sm font-weight-bold text-dark px-3 py-1">Edit</a>
+                                            <form action="{{ route('cpmk.destroy', $item->id) }}" method="POST"
+                                                style="display:inline;">
+                                                @csrf @method('DELETE')
+                                                <button type="submit" class="btn btn-rounded btn-danger btn-sm font-weight-bold px-3 py-1"
+                                                    onclick="return confirm('Hapus data ini?')">Hapus</button>
+                                            </form>
+                                        </td>
+                                        @endif
+                                    </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {{-- Pagination Links --}}
+                        @if(method_exists($data, 'links'))
+                            <div class="d-flex justify-content-end mt-3">
+                                {{ $data->appends(request()->query())->links() }}
+                            </div>
+                        @endif
+                    @endif
                 </div>
             </div>
         </div>

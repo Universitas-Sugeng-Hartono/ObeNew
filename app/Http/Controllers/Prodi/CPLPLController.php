@@ -17,20 +17,16 @@ class CPLPLController extends Controller
 {
     public function index(Request $request)
     {
-        $userRole = session('siakad_user_role');
+        $userRole = (int)session('siakad_user_role');
         $token    = session('siakad_token');
         $dosenNip = session('siakad_user_nidn');
         $prodiId  = session('siakad_user_prodi_id');
 
         $selectedProdi = $request->get('program_id');
-        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+        if (in_array($userRole, [4, 7]) && $prodiId) {
             $selectedProdi = $prodiId;
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
-        } else {
-            $programs = Prodi::all();
-        }
-
-        if ($userRole == 5 && !$selectedProdi) {
+        } elseif ($userRole == 5) {
             $taughtMatkuls = [];
             if ($token) {
                 try {
@@ -61,18 +57,44 @@ class CPLPLController extends Controller
                 }
             }
 
+            $prodiIds = [];
             if (!empty($taughtMatkuls)) {
-                $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
-                if (!empty($prodiIds)) {
-                    $selectedProdi = reset($prodiIds);
-                }
+                $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->filter()->unique()->toArray();
             }
+            $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
+            if (!$selectedProdi || !in_array($selectedProdi, $prodiIds)) {
+                $selectedProdi = $programs->first()->ID_PRODI ?? null;
+            }
+        } else {
+            $programs = Prodi::all();
+            if (!$selectedProdi && $programs->isNotEmpty()) {
+                $selectedProdi = $programs->first()->ID_PRODI ?? null;
+            }
+        }
+
+        $kurikulums = \App\Models\Kurikulum::where('ID_PRODI', $selectedProdi)->get();
+        $selectedKurikulum = $request->get('id_kurikulum');
+        if (!$selectedKurikulum && $kurikulums->isNotEmpty()) {
+            $selectedKurikulum = $kurikulums->first()->ID_KURIKULUM;
+        }
+
+        $kurikulumObj = null;
+        if ($selectedKurikulum) {
+            $kurikulumObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $selectedKurikulum)
+                ->orWhere('id', $selectedKurikulum)
+                ->first();
         }
 
         // Get PL list
         $plQuery = PL::query();
         if ($selectedProdi) {
             $plQuery->where('program_id', $selectedProdi);
+        }
+        if ($kurikulumObj) {
+            $plQuery->where(function($q) use ($kurikulumObj) {
+                $q->where('id_kurikulum', $kurikulumObj->id)
+                  ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM);
+            });
         }
         $pls = $plQuery->orderBy('kode_pl')->get();
 
@@ -81,28 +103,41 @@ class CPLPLController extends Controller
         if ($selectedProdi) {
             $cplQuery->where('program_id', $selectedProdi);
         }
+        if ($kurikulumObj) {
+            $cplQuery->where(function($q) use ($kurikulumObj) {
+                $q->where('id_kurikulum', $kurikulumObj->id)
+                  ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM);
+            });
+        }
         $cpls = $cplQuery->orderBy('kode_cpl')->get();
 
         // Get Matrix mappings
-        $mappingsQuery = CPLPL::with('pls', 'cpls');
-        if ($selectedProdi) {
-            $mappingsQuery->where('program_id', $selectedProdi);
-        }
-        $auditData = $mappingsQuery->get();
-
+        $cplIds = $cpls->pluck('id')->toArray();
+        $plIds = $pls->pluck('id')->toArray();
+        $auditData = collect();
         $matrix = [];
         $plTotals = [];
-        foreach ($auditData as $m) {
-            $matrix[$m->id_cpl][$m->id_pl] = (float)$m->bobot;
-            if (!isset($plTotals[$m->id_pl])) {
-                $plTotals[$m->id_pl] = 0;
+
+        if (!empty($cplIds) && !empty($plIds)) {
+            $mappingsQuery = CPLPL::with('pls', 'cpls');
+            if ($selectedProdi) {
+                $mappingsQuery->where('program_id', $selectedProdi);
             }
-            $plTotals[$m->id_pl] += (float)$m->bobot;
+            $mappingsQuery->whereIn('id_cpl', $cplIds)->whereIn('id_pl', $plIds);
+            $auditData = $mappingsQuery->get();
+
+            foreach ($auditData as $m) {
+                $matrix[$m->id_cpl][$m->id_pl] = (float)$m->bobot;
+                if (!isset($plTotals[$m->id_pl])) {
+                    $plTotals[$m->id_pl] = 0;
+                }
+                $plTotals[$m->id_pl] += (float)$m->bobot;
+            }
         }
 
         $data = $pls;
 
-        return view('prodi.cplpl.index', compact('data', 'auditData', 'pls', 'cpls', 'matrix', 'plTotals', 'selectedProdi', 'programs'));
+        return view('prodi.cplpl.index', compact('data', 'auditData', 'pls', 'cpls', 'matrix', 'plTotals', 'selectedProdi', 'programs', 'kurikulums', 'selectedKurikulum'));
     }
 
     public function create()
@@ -143,12 +178,55 @@ class CPLPLController extends Controller
         $userRole  = session('siakad_user_role');
         $prodiId   = session('siakad_user_prodi_id');
         $programId = $request->input('program_id');
+        $idKurikulum = $request->input('id_kurikulum');
 
         if (in_array((int)$userRole, [4, 7]) && $prodiId && $programId != $prodiId) {
             abort(403, 'Anda hanya dapat mengelola matriks prodi Anda sendiri.');
         }
 
         $matrix = $request->input('matrix', []);
+
+        // Server-side validation: Max total bobot per PL <= 1.00
+        $plTotals = [];
+        foreach ($matrix as $cplId => $plWeights) {
+            foreach ($plWeights as $plId => $val) {
+                if ($val !== '' && $val !== null) {
+                    $bobotVal = (float)str_replace(',', '.', $val);
+                    if ($bobotVal > 0) {
+                        if (!isset($plTotals[$plId])) {
+                            $plTotals[$plId] = 0;
+                        }
+                        $plTotals[$plId] += $bobotVal;
+                    }
+                }
+            }
+        }
+
+        foreach ($plTotals as $plId => $total) {
+            $totalRounded = round($total, 4);
+            if ($totalRounded > 1.0001 && $totalRounded <= 100.001) {
+                $pl = PL::find($plId);
+                $kodePl = $pl ? ($pl->kode_pl ?? 'PL') : "PL ID {$plId}";
+                return redirect()->back()
+                    ->with('error', "Gagal menyimpan: Total akumulasi bobot untuk Profil Lulusan '{$kodePl}' adalah " . number_format($total, 2, ',', '.') . ", melebihi batas maksimal 1,00.")
+                    ->withInput();
+            } elseif ($totalRounded > 100.001) {
+                $pl = PL::find($plId);
+                $kodePl = $pl ? ($pl->kode_pl ?? 'PL') : "PL ID {$plId}";
+                return redirect()->back()
+                    ->with('error', "Gagal menyimpan: Total akumulasi bobot untuk Profil Lulusan '{$kodePl}' adalah " . number_format($total, 2, ',', '.') . "%, melebihi batas maksimal 100%.")
+                    ->withInput();
+            }
+        }
+
+        $kurikulumObj = null;
+        if ($idKurikulum) {
+            $kurikulumObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $idKurikulum)->orWhere('id', $idKurikulum)->first();
+        }
+        $kurikulumIdVal = $kurikulumObj ? $kurikulumObj->id : null;
+
+        $activeTa = $request->input('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $activeSem = $request->input('semester') ?: \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
 
         foreach ($matrix as $cplId => $plWeights) {
             foreach ($plWeights as $plId => $val) {
@@ -157,30 +235,39 @@ class CPLPLController extends Controller
                     if ($bobotVal > 0) {
                         CPLPL::updateOrCreate(
                             [
-                                'id_cpl'     => $cplId,
-                                'id_pl'      => $plId,
-                                'program_id' => $programId,
+                                'id_cpl'       => $cplId,
+                                'id_pl'        => $plId,
+                                'program_id'   => $programId,
+                                'id_kurikulum' => $kurikulumIdVal,
                             ],
                             [
-                                'bobot' => $bobotVal,
+                                'bobot'          => $bobotVal,
+                                'tahun_akademik' => $activeTa,
+                                'semester'       => $activeSem,
                             ]
                         );
                     } else {
-                        CPLPL::where('id_cpl', $cplId)
+                        $delQuery = CPLPL::where('id_cpl', $cplId)
                             ->where('id_pl', $plId)
-                            ->where('program_id', $programId)
-                            ->delete();
+                            ->where('program_id', $programId);
+                        if ($kurikulumIdVal) {
+                            $delQuery->where('id_kurikulum', $kurikulumIdVal);
+                        }
+                        $delQuery->delete();
                     }
                 } else {
-                    CPLPL::where('id_cpl', $cplId)
+                    $delQuery = CPLPL::where('id_cpl', $cplId)
                         ->where('id_pl', $plId)
-                        ->where('program_id', $programId)
-                        ->delete();
+                        ->where('program_id', $programId);
+                    if ($kurikulumIdVal) {
+                        $delQuery->where('id_kurikulum', $kurikulumIdVal);
+                    }
+                    $delQuery->delete();
                 }
             }
         }
 
-        return redirect()->route('cplpl.index', ['program_id' => $programId])
+        return redirect()->route('cplpl.index', array_filter(['program_id' => $programId, 'id_kurikulum' => $idKurikulum]))
             ->with('success', 'Matriks Pemetaan CPL ke Profil Lulusan (PL) berhasil disimpan.');
     }
 

@@ -14,7 +14,10 @@ return new class extends Migration
         Schema::create('pl', function (Blueprint $table) {
             $table->id();
             $table->string('kode_pl')->nullable();
-            $table->text('deskripsi')->nullable();
+            $table->unsignedBigInteger('id_kurikulum')->nullable();
+            $table->text('deskripsi_pl')->nullable();
+            $table->text('capaian_pl')->nullable();
+            $table->string('jenis_pl')->nullable();
             $table->unsignedBigInteger('program_id')->nullable();
             $table->timestamps();
         });

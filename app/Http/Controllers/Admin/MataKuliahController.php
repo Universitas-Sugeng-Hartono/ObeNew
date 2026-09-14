@@ -98,11 +98,13 @@ class MataKuliahController extends Controller
         $data = $query->orderBy('kode_mk')->orderBy('semester')->simplePaginate(15);
         $data->appends($request->all());
 
+        $kurikulum = Kurikulum::all();
+
         if ($request->query('mode') === 'obe') {
-            return view('admin.matkul.index_obe', compact('data', 'prodi'));
+            return view('admin.matkul.index_obe', compact('data', 'prodi', 'kurikulum'));
         }
 
-        return view('admin.matkul.index', compact('data', 'prodi'));
+        return view('admin.matkul.index', compact('data', 'prodi', 'kurikulum'));
     }
 
     public function syncFromAPI()
@@ -256,5 +258,66 @@ class MataKuliahController extends Controller
 
         $matkul->delete();
         return redirect()->route('matkul.index');
+    }
+
+    public function updateKurikulum(Request $request)
+    {
+        $request->validate([
+            'id' => 'required|exists:matakuliah,id',
+            'id_kurikulum' => 'nullable',
+        ]);
+
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
+        $matkul = Matkul::findOrFail($request->id);
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $matkul->id_prodi != $prodiId) {
+            return response()->json(['success' => false, 'message' => 'Anda tidak memiliki akses.'], 403);
+        }
+
+        if ($matkul->is_locked) {
+            return response()->json(['success' => false, 'message' => 'Kurikulum mata kuliah ini sedang dikunci. Silakan buka kunci terlebih dahulu untuk mengedit.'], 403);
+        }
+
+        $kurikulumIdVal = null;
+        if ($request->id_kurikulum) {
+            $kur = Kurikulum::where('ID_KURIKULUM', $request->id_kurikulum)->orWhere('id', $request->id_kurikulum)->first();
+            $kurikulumIdVal = $kur ? $kur->id : $request->id_kurikulum;
+        }
+
+        $matkul->id_kurikulum = $kurikulumIdVal;
+        $matkul->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kurikulum mata kuliah berhasil diperbarui.',
+            'id_kurikulum' => $kurikulumIdVal
+        ]);
+    }
+
+    public function toggleLockKurikulum(Request $request)
+    {
+        $request->validate([
+            'id' => 'required|exists:matakuliah,id',
+        ]);
+
+        $userRole = session('siakad_user_role');
+        $prodiId = session('siakad_user_prodi_id');
+
+        $matkul = Matkul::findOrFail($request->id);
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $matkul->id_prodi != $prodiId) {
+            return response()->json(['success' => false, 'message' => 'Anda tidak memiliki akses.'], 403);
+        }
+
+        $matkul->is_locked = !$matkul->is_locked;
+        $matkul->save();
+
+        $statusMsg = $matkul->is_locked ? 'Kurikulum mata kuliah berhasil dikunci.' : 'Kunci kurikulum mata kuliah berhasil dibuka.';
+
+        return response()->json([
+            'success' => true,
+            'message' => $statusMsg,
+            'is_locked' => (bool)$matkul->is_locked
+        ]);
     }
 }

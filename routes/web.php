@@ -49,6 +49,8 @@ Route::middleware('checkToken')->group(function () {
         Route::resource('mahasiswa', MahasiswaController::class)->except(['show']);
         Route::get('/api/dashboard-data', [MahasiswaController::class, 'getSiakadData']);
 
+        Route::post('/matkul/update-kurikulum', [MataKuliahController::class, 'updateKurikulum'])->name('matkul.update_kurikulum');
+        Route::post('/matkul/toggle-lock-kurikulum', [MataKuliahController::class, 'toggleLockKurikulum'])->name('matkul.toggle_lock_kurikulum');
         Route::resource('matkul', MataKuliahController::class)->except(['show']);
         Route::resource('pl', PLController::class);
         Route::resource('cpl', CPLController::class);

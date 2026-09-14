@@ -11,9 +11,9 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasColumn('matakuliah', 'semester')) {
+        if (Schema::hasTable('matakuliah') && !Schema::hasColumn('matakuliah', 'is_locked')) {
             Schema::table('matakuliah', function (Blueprint $table) {
-                $table->string('semester')->nullable()->after('sks');
+                $table->boolean('is_locked')->default(false)->after('id_kurikulum');
             });
         }
     }
@@ -23,9 +23,9 @@ return new class extends Migration
      */
     public function down(): void
     {
-        if (Schema::hasColumn('matakuliah', 'semester')) {
+        if (Schema::hasTable('matakuliah') && Schema::hasColumn('matakuliah', 'is_locked')) {
             Schema::table('matakuliah', function (Blueprint $table) {
-                $table->dropColumn('semester');
+                $table->dropColumn('is_locked');
             });
         }
     }

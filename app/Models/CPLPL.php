@@ -15,6 +15,9 @@ class CPLPL extends Model
         'id_cpl',
         'bobot',
         'program_id',
+        'id_kurikulum',
+        'tahun_akademik',
+        'semester',
     ];
 
     public function pls()

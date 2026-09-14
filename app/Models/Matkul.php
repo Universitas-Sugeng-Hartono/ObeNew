@@ -17,6 +17,7 @@ class Matkul extends Model
         'semester',
         'id_prodi',
         'id_kurikulum',
+        'is_locked',
     ];
 
     public function prodis()
@@ -37,7 +38,12 @@ class Matkul extends Model
     public static function syncTaughtCourses($siakadCourses)
     {
         if (empty($siakadCourses)) return;
+        
+        $syncedIds = [];
+        $syncedKodes = [];
+        
         foreach ($siakadCourses as $sc) {
+            $syncedKodes[] = $sc['code'];
             $semesters = !empty($sc['semester']) ? array_filter(array_map('trim', explode(',', $sc['semester']))) : [null];
             foreach ($semesters as $sem) {
                 $payload = [
@@ -48,13 +54,29 @@ class Matkul extends Model
                 if ($sem !== null && $sem !== '') {
                     $payload['semester'] = $sem;
                 }
-                self::updateOrCreate(
+                $record = self::updateOrCreate(
                     [
                         'kode_mk'  => $sc['code'],
                         'semester' => $sem,
                     ],
                     $payload
                 );
+                $syncedIds[] = $record->id;
+            }
+        }
+        
+        if (!empty($syncedKodes) && !empty($syncedIds)) {
+            $toDelete = self::whereIn('kode_mk', $syncedKodes)
+                ->whereNotIn('id', $syncedIds)
+                ->get();
+                
+            foreach ($toDelete as $matkul) {
+                $hasMatrix = \App\Models\MKCPMK::where('id_mk', $matkul->id)->exists();
+                $hasAssesment = \Illuminate\Support\Facades\DB::table('assesment')->where('id_matkul', $matkul->id)->exists();
+                
+                if (!$hasMatrix && !$hasAssesment) {
+                    $matkul->delete();
+                }
             }
         }
     }

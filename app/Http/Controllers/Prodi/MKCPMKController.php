@@ -48,6 +48,20 @@ class MKCPMKController extends Controller
         $selectedTahun = $request->get('tahun_akademik', $currentTa);
         $selectedSemester = $request->get('semester', $currentSemester);
 
+        // Kurikulum Selection
+        $kurikulums = \App\Models\Kurikulum::where('ID_PRODI', $selectedProdi)->get();
+        $selectedKurikulum = $request->get('id_kurikulum');
+        if (!$selectedKurikulum && $kurikulums->isNotEmpty()) {
+            $selectedKurikulum = $kurikulums->first()->ID_KURIKULUM;
+        }
+
+        $kurikulumObj = null;
+        if ($selectedKurikulum) {
+            $kurikulumObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $selectedKurikulum)
+                ->orWhere('id', $selectedKurikulum)
+                ->first();
+        }
+
         // Matkuls list
         $matkulQuery = Matkul::query();
         if ($userRole == 5) {
@@ -58,10 +72,16 @@ class MKCPMKController extends Controller
         }
         $matkuls = $matkulQuery->orderBy('kode_mk')->get();
 
-        // CPMK list for selected prodi
+        // CPMK list for selected prodi & kurikulum
         $cpmkQuery = CPMK::query();
         if ($selectedProdi) {
             $cpmkQuery->where('program_id', $selectedProdi);
+        }
+        if ($kurikulumObj) {
+            $cpmkQuery->where(function($q) use ($kurikulumObj) {
+                $q->where('id_kurikulum', $kurikulumObj->id)
+                  ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM);
+            });
         }
         $cpmks = $cpmkQuery->orderBy('kode_cpmk')->get();
 
@@ -76,6 +96,7 @@ class MKCPMKController extends Controller
 
         // Matrix mapping data from mk_cpmk table for selected tahun akademik and semester
         $matkulIds = $matkuls->pluck('id')->toArray();
+        $cpmkIds = $cpmks->pluck('id')->toArray();
         $mappingsQuery = MKCPMK::with('matkuls', 'cpmks');
         if ($selectedProdi) {
             $mappingsQuery->where('program_id', $selectedProdi);
@@ -84,6 +105,9 @@ class MKCPMKController extends Controller
             $mappingsQuery->whereIn('id_mk', $matkulIds);
         } else {
             $mappingsQuery->whereRaw('1 = 0');
+        }
+        if (!empty($cpmkIds)) {
+            $mappingsQuery->whereIn('id_cpmk', $cpmkIds);
         }
 
         if ($hasYearData) {
@@ -119,7 +143,8 @@ class MKCPMKController extends Controller
         return view('prodi.mkcpmk.index', compact(
             'matkuls', 'cpmks', 'auditData', 'matrix', 'cpmkTotals', 
             'selectedProdi', 'programs', 'tahunAkademikList', 
-            'selectedTahun', 'selectedSemester', 'currentTa', 'currentSemester', 'hasYearData'
+            'selectedTahun', 'selectedSemester', 'currentTa', 'currentSemester', 'hasYearData',
+            'kurikulums', 'selectedKurikulum'
         ));
     }
 

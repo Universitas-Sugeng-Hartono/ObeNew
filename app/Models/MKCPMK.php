@@ -15,6 +15,7 @@ class MKCPMK extends Model
         'id_mk',
         'bobot',
         'program_id',
+        'id_kurikulum',
         'tahun_akademik',
         'semester',
     ];

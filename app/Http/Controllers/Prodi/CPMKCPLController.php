@@ -37,6 +37,19 @@ class CPMKCPLController extends Controller
             $selectedProdi = $request->program_id;
         }
 
+        $kurikulums = \App\Models\Kurikulum::where('ID_PRODI', $selectedProdi)->get();
+        $selectedKurikulum = $request->get('id_kurikulum');
+        if (!$selectedKurikulum && $kurikulums->isNotEmpty()) {
+            $selectedKurikulum = $kurikulums->first()->ID_KURIKULUM;
+        }
+
+        $kurikulumObj = null;
+        if ($selectedKurikulum) {
+            $kurikulumObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $selectedKurikulum)
+                ->orWhere('id', $selectedKurikulum)
+                ->first();
+        }
+
         $matkulQuery = Matkul::where('id_prodi', $selectedProdi);
         if ($userRole == 5) {
             $matkulQuery->whereIn('kode_mk', $taughtMatkuls);
@@ -44,23 +57,42 @@ class CPMKCPLController extends Controller
         $matkuls = $matkulQuery->get();
         $selectedMatkulId = $request->get('id_matkul');
 
-        $cpls = CPL::where('program_id', $selectedProdi)->get();
+        $cplQuery = CPL::where('program_id', $selectedProdi);
+        if ($kurikulumObj) {
+            $cplQuery->where(function($q) use ($kurikulumObj) {
+                $q->where('id_kurikulum', $kurikulumObj->id)
+                  ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM);
+            });
+        }
+        $cpls = $cplQuery->get();
 
-        $cpmks = collect();
+        $cpmkQuery = CPMK::where('program_id', $selectedProdi);
+        if ($kurikulumObj) {
+            $cpmkQuery->where(function($q) use ($kurikulumObj) {
+                $q->where('id_kurikulum', $kurikulumObj->id)
+                  ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM);
+            });
+        }
+
         if ($selectedMatkulId) {
             $cpmkIdsFromMatrix = \App\Models\MKCPMK::where('id_mk', $selectedMatkulId)->pluck('id_cpmk');
             $directCpmkIds = CPMK::where('id_cpmk', $selectedMatkulId)->pluck('id');
             $allCpmkIds = $cpmkIdsFromMatrix->merge($directCpmkIds)->unique()->toArray();
-
-            $cpmks = CPMK::whereIn('id', $allCpmkIds)->get();
-        } else {
-            $cpmks = CPMK::where('program_id', $selectedProdi)->get();
+            $cpmkQuery->whereIn('id', $allCpmkIds);
         }
+        $cpmks = $cpmkQuery->get();
 
         $cpmkIds = $cpmks->pluck('id')->toArray();
-        $rawMappings = CPMKCPL::where('program_id', $selectedProdi)
-            ->whereIn('id_cpmk', $cpmkIds)
-            ->get();
+        $rawMappingsQuery = CPMKCPL::where('program_id', $selectedProdi)
+            ->whereIn('id_cpmk', $cpmkIds);
+        if ($kurikulumObj) {
+            $rawMappingsQuery->where(function($q) use ($kurikulumObj) {
+                $q->where('id_kurikulum', $kurikulumObj->id)
+                  ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM)
+                  ->orWhereNull('id_kurikulum');
+            });
+        }
+        $rawMappings = $rawMappingsQuery->get();
 
         $matrix = [];
         $cplTotals = [];
@@ -73,9 +105,24 @@ class CPMKCPLController extends Controller
             $cplTotals[$m->id_cpl] += (float)$m->bobot;
         }
 
-        $allProdiCpmks = CPMK::where('program_id', $selectedProdi)->get();
+        $allProdiCpmks = CPMK::where('program_id', $selectedProdi);
+        if ($kurikulumObj) {
+            $allProdiCpmks->where(function($q) use ($kurikulumObj) {
+                $q->where('id_kurikulum', $kurikulumObj->id)
+                  ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM);
+            });
+        }
+        $allProdiCpmks = $allProdiCpmks->get();
 
-        $allRawMappings = CPMKCPL::where('program_id', $selectedProdi)->get();
+        $allRawMappingsQuery = CPMKCPL::where('program_id', $selectedProdi);
+        if ($kurikulumObj) {
+            $allRawMappingsQuery->where(function($q) use ($kurikulumObj) {
+                $q->where('id_kurikulum', $kurikulumObj->id)
+                  ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM)
+                  ->orWhereNull('id_kurikulum');
+            });
+        }
+        $allRawMappings = $allRawMappingsQuery->get();
         $prodiMatrix = [];
         foreach ($allRawMappings as $m) {
             $prodiMatrix[$m->id_cpmk][$m->id_cpl] = (float)$m->bobot;
@@ -89,7 +136,8 @@ class CPMKCPLController extends Controller
 
         return view('prodi.cpmkcpl.index', compact(
             'data', 'programs', 'selectedProdi', 'matkuls', 'selectedMatkulId', 
-            'cpls', 'cpmks', 'matrix', 'cplTotals', 'allProdiCpmks', 'prodiMatrix'
+            'cpls', 'cpmks', 'matrix', 'cplTotals', 'allProdiCpmks', 'prodiMatrix',
+            'kurikulums', 'selectedKurikulum'
         ));
     }
 
@@ -121,7 +169,29 @@ class CPMKCPLController extends Controller
 
     public function getCPLByProdi($id)
     {
-        $cpl = CPL::where('program_id', $id)->get();
+        $query = CPL::where('program_id', $id);
+
+        $matkulId = request('id_matkul');
+        $idKurikulum = request('id_kurikulum');
+
+        if ($matkulId) {
+            $matkul = Matkul::find($matkulId);
+            if ($matkul && $matkul->id_kurikulum) {
+                $idKurikulum = $matkul->id_kurikulum;
+            }
+        }
+
+        if ($idKurikulum) {
+            $kurObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $idKurikulum)->orWhere('id', $idKurikulum)->first();
+            $kurId = $kurObj ? $kurObj->id : $idKurikulum;
+            $query->where(function($q) use ($kurId, $idKurikulum) {
+                $q->where('id_kurikulum', $kurId)
+                  ->orWhere('id_kurikulum', $idKurikulum)
+                  ->orWhereNull('id_kurikulum');
+            });
+        }
+
+        $cpl = $query->get();
         return response()->json($cpl);
     }
 
@@ -145,7 +215,18 @@ class CPMKCPLController extends Controller
         }
 
         if ($cpmks->isEmpty()) {
-            $cpmks = CPMK::where('program_id', $program_id)->get();
+            $matkul = Matkul::find($id_cpmk);
+            $cpmkQuery = CPMK::where('program_id', $program_id);
+            if ($matkul && $matkul->id_kurikulum) {
+                $kurObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $matkul->id_kurikulum)->orWhere('id', $matkul->id_kurikulum)->first();
+                $kurId = $kurObj ? $kurObj->id : $matkul->id_kurikulum;
+                $cpmkQuery->where(function($q) use ($kurId, $matkul) {
+                    $q->where('id_kurikulum', $kurId)
+                      ->orWhere('id_kurikulum', $matkul->id_kurikulum)
+                      ->orWhereNull('id_kurikulum');
+                });
+            }
+            $cpmks = $cpmkQuery->get();
         }
 
         return response()->json($cpmks->values());
@@ -159,12 +240,33 @@ class CPMKCPLController extends Controller
         $allCpmkIds = $cpmkIds->merge($directCpmkIds)->unique()->toArray();
 
         if (empty($allCpmkIds) && $matkul) {
-            $allCpmkIds = \App\Models\CPMK::where('program_id', $matkul->id_prodi)->pluck('id')->toArray();
+            $cpmkQuery = \App\Models\CPMK::where('program_id', $matkul->id_prodi);
+            if ($matkul->id_kurikulum) {
+                $kurObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $matkul->id_kurikulum)->orWhere('id', $matkul->id_kurikulum)->first();
+                $kurId = $kurObj ? $kurObj->id : $matkul->id_kurikulum;
+                $cpmkQuery->where(function($q) use ($kurId, $matkul) {
+                    $q->where('id_kurikulum', $kurId)
+                      ->orWhere('id_kurikulum', $matkul->id_kurikulum)
+                      ->orWhereNull('id_kurikulum');
+                });
+            }
+            $allCpmkIds = $cpmkQuery->pluck('id')->toArray();
         }
 
-        $data = CPMKCPL::with(['cpmks', 'cpls'])
-            ->whereIn('id_cpmk', $allCpmkIds)
-            ->get();
+        $query = CPMKCPL::with(['cpmks', 'cpls'])
+            ->whereIn('id_cpmk', $allCpmkIds);
+
+        if ($matkul && $matkul->id_kurikulum) {
+            $kurObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $matkul->id_kurikulum)->orWhere('id', $matkul->id_kurikulum)->first();
+            $kurId = $kurObj ? $kurObj->id : $matkul->id_kurikulum;
+            $query->where(function($q) use ($kurId, $matkul) {
+                $q->where('id_kurikulum', $kurId)
+                  ->orWhere('id_kurikulum', $matkul->id_kurikulum)
+                  ->orWhereNull('id_kurikulum');
+            });
+        }
+
+        $data = $query->get();
 
         return response()->json($data);
     }
@@ -197,6 +299,13 @@ class CPMKCPLController extends Controller
 
             $idMatkul = $request->id_matkul;
             $programId = $request->program_id;
+            $idKurikulum = $request->input('id_kurikulum');
+
+            $kurikulumObj = null;
+            if ($idKurikulum) {
+                $kurikulumObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $idKurikulum)->orWhere('id', $idKurikulum)->first();
+            }
+            $kurikulumIdVal = $kurikulumObj ? $kurikulumObj->id : null;
 
             \DB::beginTransaction();
             try {
@@ -208,13 +317,34 @@ class CPMKCPLController extends Controller
                 }
 
                 if (!empty($allCpmkIds)) {
-                    CPMKCPL::whereIn('id_cpmk', $allCpmkIds)->delete();
-                    Statistik::whereIn('id_cpmk', $allCpmkIds)->delete();
+                    $delQuery = CPMKCPL::whereIn('id_cpmk', $allCpmkIds);
+                    if ($kurikulumIdVal) {
+                        $delQuery->where(function($q) use ($kurikulumIdVal, $idKurikulum) {
+                            $q->where('id_kurikulum', $kurikulumIdVal);
+                            if ($idKurikulum) $q->orWhere('id_kurikulum', $idKurikulum);
+                        });
+                    }
+                    $delQuery->delete();
+
+                    $statQuery = Statistik::whereIn('id_cpmk', $allCpmkIds);
+                    $statQuery->delete();
                 } else if (!empty($request->matrix)) {
                     $keys = array_keys($request->matrix);
-                    CPMKCPL::whereIn('id_cpmk', $keys)->delete();
-                    Statistik::whereIn('id_cpmk', $keys)->delete();
+                    $delQuery = CPMKCPL::whereIn('id_cpmk', $keys);
+                    if ($kurikulumIdVal) {
+                        $delQuery->where(function($q) use ($kurikulumIdVal, $idKurikulum) {
+                            $q->where('id_kurikulum', $kurikulumIdVal);
+                            if ($idKurikulum) $q->orWhere('id_kurikulum', $idKurikulum);
+                        });
+                    }
+                    $delQuery->delete();
+
+                    $statQuery = Statistik::whereIn('id_cpmk', $keys);
+                    $statQuery->delete();
                 }
+
+                $activeTa = $request->input('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+                $activeSem = $request->input('semester') ?: \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
 
                 // Save new mappings from matrix
                 foreach ($request->matrix as $cpmkId => $cpls) {
@@ -229,6 +359,9 @@ class CPMKCPLController extends Controller
                                     'id_cpl' => $cplId,
                                     'bobot' => $parsedBobot,
                                     'program_id' => $programId,
+                                    'id_kurikulum' => $kurikulumIdVal,
+                                    'tahun_akademik' => $activeTa,
+                                    'semester' => $activeSem,
                                 ]);
 
                                 Statistik::create([
@@ -237,6 +370,8 @@ class CPMKCPLController extends Controller
                                     'rata_rata_cpmk' => $parsedBobot,
                                     'rata_rata_cpl' => 0,
                                     'program_id' => $programId,
+                                    'tahun_akademik' => $activeTa,
+                                    'semester' => $activeSem,
                                 ]);
                             }
                         }
@@ -260,6 +395,15 @@ class CPMKCPLController extends Controller
                 'bulk' => 'required|array',
             ]);
 
+            $idKurikulumBulk = $request->input('id_kurikulum');
+            $kurikulumObjBulk = null;
+            if ($idKurikulumBulk) {
+                $kurikulumObjBulk = \App\Models\Kurikulum::where('ID_KURIKULUM', $idKurikulumBulk)->orWhere('id', $idKurikulumBulk)->first();
+            }
+            $kurikulumIdValBulk = $kurikulumObjBulk ? $kurikulumObjBulk->id : null;
+            $activeTa = $request->input('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+            $activeSem = $request->input('semester') ?: \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+
             foreach ($request->bulk as $row) {
                 // Find CPMK by code and id_cpmk (which is the matkul ID)
                 $cpmk = CPMK::where('id_cpmk', $request->input('id_matkul'))
@@ -276,9 +420,12 @@ class CPMKCPLController extends Controller
                             'id_cpmk' => $cpmk->id,
                             'id_cpl' => $cpl->id,
                             'program_id' => $request->input('program_id'),
+                            'id_kurikulum' => $kurikulumIdValBulk,
                         ],
                         [
-                            'bobot' => $row['bobot']
+                            'bobot' => $row['bobot'],
+                            'tahun_akademik' => $activeTa,
+                            'semester' => $activeSem,
                         ]
                     );
 
@@ -290,7 +437,9 @@ class CPMKCPLController extends Controller
                         ],
                         [
                             'rata_rata_cpmk' => $row['bobot'],
-                            'rata_rata_cpl' => 0
+                            'rata_rata_cpl' => 0,
+                            'tahun_akademik' => $activeTa,
+                            'semester' => $activeSem,
                         ]
                     );
                 }
@@ -299,7 +448,15 @@ class CPMKCPLController extends Controller
             return response()->json(['success' => true, 'message' => 'Bulk CPMK-CPL berhasil diimport!']);
         }
 
-        $cpmkcpl = CPMKCPL::create($request->all());
+        $saveData = $request->all();
+        if ($request->filled('id_kurikulum')) {
+            $kurikulumObjSingle = \App\Models\Kurikulum::where('ID_KURIKULUM', $request->id_kurikulum)->orWhere('id', $request->id_kurikulum)->first();
+            $saveData['id_kurikulum'] = $kurikulumObjSingle ? $kurikulumObjSingle->id : $request->id_kurikulum;
+        }
+        $saveData['tahun_akademik'] = $request->input('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $saveData['semester'] = $request->input('semester') ?: \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+
+        $cpmkcpl = CPMKCPL::create($saveData);
         Statistik::create([
             'id_cpmk' => $request->input('id_cpmk'),
             'id_cpl' => $request->input('id_cpl'),

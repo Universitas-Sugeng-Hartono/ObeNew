@@ -58,16 +58,16 @@
                         </form>
                     </div>
                     <div class="table-responsive">
-                        <table class="table table-bordered">
-                            <thead>
+                        <table class="table table-bordered text-dark" style="color: #000;">
+                            <thead class="bg-light font-weight-bold text-dark" style="color: #000; border-bottom: 2px solid #ced4da;">
                                 <tr>
-                                    <th>Program Studi</th>
-                                    <th>Mata Kuliah</th>
-                                    <th class="text-center" width="8%">Semester</th>
-                                    <th>Sub CPMK Target</th>
-                                    <th>Digunakan Untuk Ujian</th>
-                                    <th>Bobot ke Sub CPMK (%)</th>
-                                    <th>Aksi</th>
+                                    <th style="color: #000;" class="font-weight-bold">Program Studi</th>
+                                    <th style="color: #000;" class="font-weight-bold">Mata Kuliah</th>
+                                    <th class="text-center font-weight-bold" width="8%" style="color: #000;">Semester</th>
+                                    <th style="color: #000;" class="font-weight-bold">Sub CPMK Target</th>
+                                    <th style="color: #000;" class="font-weight-bold">Digunakan Untuk Ujian</th>
+                                    <th style="color: #000;" class="font-weight-bold">Bobot ke Sub CPMK (%)</th>
+                                    <th style="color: #000;" class="font-weight-bold">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>

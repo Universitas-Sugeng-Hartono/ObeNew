@@ -14,15 +14,15 @@ class CPMKController extends Controller
     public function index(Request $request)
     {
         $token = session('siakad_token');
-        $userRole = session('siakad_user_role');
+        $userRole = (int)session('siakad_user_role');
         $dosenNip = session('siakad_user_nidn');
         $prodiId = session('siakad_user_prodi_id');
 
-        $query = CPMK::with('matkuls');
-        
-        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+        $selectedProdi = $request->get('program_id');
+
+        if (in_array($userRole, [4, 7]) && $prodiId) {
+            $selectedProdi = $prodiId;
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
-            $query->where('program_id', $prodiId);
         } elseif ($userRole == 5) {
             $taughtMatkuls = $this->getTaughtMatkulCodes();
             $prodiIds = [];
@@ -30,21 +30,50 @@ class CPMKController extends Controller
                 $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->filter()->unique()->toArray();
             }
             $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
-            if ($request->filled('program_id')) {
-                $query->where('program_id', $request->program_id);
-            } elseif (!empty($prodiIds)) {
-                $query->whereIn('program_id', $prodiIds);
+            if (!$selectedProdi || !in_array($selectedProdi, $prodiIds)) {
+                $selectedProdi = $programs->first()->ID_PRODI ?? null;
             }
         } else {
             $programs = Prodi::all();
-            if ($request->filled('program_id')) {
-                $query->where('program_id', $request->program_id);
+            if (!$selectedProdi && $programs->isNotEmpty()) {
+                $selectedProdi = $programs->first()->ID_PRODI ?? null;
             }
+        }
+
+        $kurikulums = \App\Models\Kurikulum::where('ID_PRODI', $selectedProdi)->get();
+        if ($kurikulums->isEmpty()) {
+            $kurikulums = \App\Models\Kurikulum::all();
+        }
+
+        $selectedKurikulum = $request->get('id_kurikulum');
+        if (!$selectedKurikulum && $kurikulums->isNotEmpty()) {
+            $selectedKurikulum = $kurikulums->first()->ID_KURIKULUM;
+        }
+
+        $kurikulumObj = null;
+        if ($selectedKurikulum) {
+            $kurikulumObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $selectedKurikulum)
+                ->orWhere('id', $selectedKurikulum)
+                ->first();
+        }
+
+        $query = CPMK::with(['kurikulums', 'matkuls']);
+
+        if ($selectedProdi) {
+            $query->where('program_id', $selectedProdi);
+        }
+
+        if ($kurikulumObj) {
+            $query->where(function($q) use ($kurikulumObj) {
+                $q->where('id_kurikulum', $kurikulumObj->id)
+                  ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM);
+            });
         }
 
         $data = $query->paginate(20);
         $data->appends($request->all());
-        return view('prodi.cpmk.index', compact('data', 'programs'));
+
+        return view('prodi.cpmk.index', compact('data', 'programs', 'selectedProdi', 'kurikulums', 'selectedKurikulum'));
     }
 
     public function create(Request $request)
@@ -68,7 +97,12 @@ class CPMKController extends Controller
             $programs = Prodi::all();
         }
 
-        return view('prodi.cpmk.create', compact('programs'));
+        $kurikulums = \App\Models\Kurikulum::whereIn('ID_PRODI', $programs->pluck('ID_PRODI'))->get();
+        if ($kurikulums->isEmpty()) {
+            $kurikulums = \App\Models\Kurikulum::all();
+        }
+
+        return view('prodi.cpmk.create', compact('programs', 'kurikulums'));
     }
 
     public function getMatkulByProdi($id)
@@ -211,7 +245,8 @@ class CPMKController extends Controller
             'id_cpmk' => 'nullable',
             'kode_cpmk' => 'required|string|max:50',
             'deskripsi' => 'required|string',
-            'program_id' => 'required'
+            'program_id' => 'required',
+            'id_kurikulum' => 'required'
         ]);
 
         if ($userRole == 5 && $request->filled('id_cpmk')) {
@@ -224,7 +259,11 @@ class CPMKController extends Controller
             }
         }
 
-        $cpmk = CPMK::create($request->all());
+        $saveData = $request->all();
+        $saveData['tahun_akademik'] = $request->input('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $saveData['semester'] = $request->input('semester') ?: \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+
+        $cpmk = CPMK::create($saveData);
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json(['success' => true, 'data' => $cpmk, 'message' => 'CPMK berhasil disimpan!']);
         }
@@ -265,7 +304,13 @@ class CPMKController extends Controller
             $programs = Prodi::all();
         }
         $matkul = Matkul::all();
-        return view('prodi.cpmk.edit', compact('matkul', 'cpmk', 'programs'));
+
+        $kurikulums = \App\Models\Kurikulum::whereIn('ID_PRODI', $programs->pluck('ID_PRODI'))->get();
+        if ($kurikulums->isEmpty()) {
+            $kurikulums = \App\Models\Kurikulum::all();
+        }
+
+        return view('prodi.cpmk.edit', compact('matkul', 'cpmk', 'programs', 'kurikulums'));
     }
 
     public function update(Request $request, $id)
@@ -274,6 +319,7 @@ class CPMKController extends Controller
             'id_cpmk' => 'nullable',
             'kode_cpmk' => 'required|string|max:50',
             'deskripsi' => 'required|string',
+            'id_kurikulum' => 'required'
         ]);
 
         $cpmk = CPMK::findOrFail($id);

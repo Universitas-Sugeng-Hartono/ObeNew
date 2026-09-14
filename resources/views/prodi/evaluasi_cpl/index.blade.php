@@ -122,6 +122,20 @@
                         @endif
                     </div>
 
+                    <div class="col-lg-2 col-md-6 mb-2 mb-lg-0">
+                        <label class="font-weight-bold mb-1 text-dark small"><i class="fas fa-book text-success mr-1"></i> Kurikulum:</label>
+                        <select name="id_kurikulum" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 shadow-sm" style="border-radius: 8px;" onchange="this.form.submit()">
+                            <option value="">-- Semua Kurikulum --</option>
+                            @if(isset($kurikulums))
+                                @foreach($kurikulums as $kur)
+                                    <option value="{{ $kur->ID_KURIKULUM }}" {{ (isset($selectedKurikulum) && $selectedKurikulum == $kur->ID_KURIKULUM) ? 'selected' : '' }}>
+                                        {{ $kur->NAMA_KURIKULUM }}
+                                    </option>
+                                @endforeach
+                            @endif
+                        </select>
+                    </div>
+
                     <div class="col-lg-3 col-md-6 mb-2 mb-lg-0">
                         <label class="font-weight-bold mb-1 text-dark small"><i class="fas fa-calendar text-info mr-1"></i> Tahun Akademik MK:</label>
                         <select name="tahun_akademik" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 shadow-sm" style="border-radius: 8px;" onchange="this.form.submit()">
@@ -233,16 +247,16 @@
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-bordered text-center align-middle mb-0" style="font-size: 13.5px;">
-                            <thead class="bg-primary text-white font-weight-bold">
-                                <tr>
-                                    <th style="width: 50px;">No</th>
-                                    <th style="width: 130px;">KODE_CP</th>
-                                    <th class="text-left" style="min-width: 280px;">Deskripsi Capaian Lulusan</th>
+                        <table class="table table-bordered text-center align-middle mb-0 text-dark" style="font-size: 13.5px; color: #000;">
+                            <thead style="background-color: #e2e6ea; color: #000;" class="font-weight-bold">
+                                <tr style="color: #000;">
+                                    <th style="width: 50px; color: #000;" class="font-weight-bold">No</th>
+                                    <th style="width: 130px; color: #000;" class="font-weight-bold">KODE_CP</th>
+                                    <th class="text-left font-weight-bold" style="min-width: 280px; color: #000;">Deskripsi Capaian Lulusan</th>
                                     @foreach($years as $yr)
-                                        <th style="min-width: 85px;">{{ $yr }}</th>
+                                        <th style="min-width: 85px; color: #000;" class="font-weight-bold">{{ $yr }}</th>
                                     @endforeach
-                                    <th class="bg-dark text-white" style="min-width: 100px;">Rata-rata</th>
+                                    <th style="min-width: 100px; color: #000; background-color: #ced4da;" class="font-weight-bold">Rata-rata</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -310,24 +324,24 @@
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-bordered text-center align-middle mb-0" style="font-size: 13.5px;">
-                            <thead class="bg-secondary text-white font-weight-bold">
+                        <table class="table table-bordered text-center align-middle mb-0 text-dark" style="font-size: 13.5px; color: #000;">
+                            <thead style="background-color: #e2e6ea; color: #000;" class="font-weight-bold">
                                 @php
                                     $s1Label = !empty($siklus1Years) ? (min($siklus1Years) == max($siklus1Years) ? min($siklus1Years) : min($siklus1Years).'-'.max($siklus1Years)) : '-';
                                     $s2Label = !empty($siklus2Years) ? (min($siklus2Years) == max($siklus2Years) ? min($siklus2Years) : min($siklus2Years).'-'.max($siklus2Years)) : '-';
                                 @endphp
-                                <tr>
-                                    <th rowspan="2" style="width: 50px; vertical-align: middle;">No</th>
-                                    <th rowspan="2" style="width: 140px; vertical-align: middle;">KODE_CP</th>
-                                    <th colspan="2" class="bg-primary text-white">SIKLUS 1 ({{ $s1Label }})</th>
-                                    <th colspan="2" class="bg-info text-white">SIKLUS 2 ({{ $s2Label }})</th>
-                                    <th rowspan="2" style="width: 140px; vertical-align: middle;" class="bg-dark text-white">Tindakan Final</th>
+                                <tr style="color: #000;">
+                                    <th rowspan="2" style="width: 50px; vertical-align: middle; color: #000;" class="font-weight-bold">No</th>
+                                    <th rowspan="2" style="width: 140px; vertical-align: middle; color: #000;" class="font-weight-bold">KODE_CP</th>
+                                    <th colspan="2" style="color: #000; background-color: #b8daff;" class="font-weight-bold">SIKLUS 1 ({{ $s1Label }})</th>
+                                    <th colspan="2" style="color: #000; background-color: #bee5eb;" class="font-weight-bold">SIKLUS 2 ({{ $s2Label }})</th>
+                                    <th rowspan="2" style="width: 140px; vertical-align: middle; color: #000; background-color: #d6d8d9;" class="font-weight-bold">Tindakan Final</th>
                                 </tr>
-                                <tr class="bg-light text-dark font-weight-bold">
-                                    <th style="min-width: 130px;">Nilai Rata-rata</th>
-                                    <th style="min-width: 110px;">Tindakan</th>
-                                    <th style="min-width: 130px;">Nilai Rata-rata</th>
-                                    <th style="min-width: 110px;">Tindakan</th>
+                                <tr style="background-color: #f8f9fa; color: #000;" class="font-weight-bold">
+                                    <th style="min-width: 130px; color: #000;" class="font-weight-bold">Nilai Rata-rata</th>
+                                    <th style="min-width: 110px; color: #000;" class="font-weight-bold">Tindakan</th>
+                                    <th style="min-width: 130px; color: #000;" class="font-weight-bold">Nilai Rata-rata</th>
+                                    <th style="min-width: 110px; color: #000;" class="font-weight-bold">Tindakan</th>
                                 </tr>
                             </thead>
                             <tbody>

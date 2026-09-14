@@ -52,14 +52,14 @@
                         </form>
                     </div>
                     <div class="table-responsive">
-                        <table class="table table-bordered table-striped align-middle">
-                            <thead class="bg-light">
+                        <table class="table table-bordered table-striped align-middle text-dark" style="color: #000;">
+                            <thead class="bg-light font-weight-bold text-dark" style="color: #000; border-bottom: 2px solid #ced4da;">
                                 <tr>
-                                    <th width="8%" class="text-center">No.</th>
-                                    <th>Program Studi</th>
-                                    <th>Mata Kuliah</th>
-                                    <th class="text-center" width="20%">Jumlah Sub-CPMK</th>
-                                    <th class="text-center" width="22%">Aksi</th>
+                                    <th width="8%" class="text-center font-weight-bold" style="color: #000;">No.</th>
+                                    <th class="font-weight-bold" style="color: #000;">Program Studi</th>
+                                    <th class="font-weight-bold" style="color: #000;">Mata Kuliah</th>
+                                    <th class="text-center font-weight-bold" width="20%" style="color: #000;">Jumlah Sub-CPMK</th>
+                                    <th class="text-center font-weight-bold" width="22%" style="color: #000;">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -139,8 +139,9 @@
                     <table class="table table-bordered table-striped text-center align-middle mb-0" style="font-size: 13px;">
                         <thead class="bg-light">
                             <tr>
-                                <th width="20%" class="text-left">CPMK Induk</th>
-                                <th width="22%" class="text-left">Kode Sub-CPMK</th>
+                                <th width="15%" class="text-left">CPMK Induk</th>
+                                <th width="15%" class="text-left">Kode Sub-CPMK</th>
+                                <th width="15%" class="text-left">Kurikulum</th>
                                 <th class="text-left">Deskripsi Sub-CPMK</th>
                                 <th width="22%" class="text-center">Aksi</th>
                             </tr>
@@ -179,12 +180,14 @@ $(document).ready(function() {
             const cpmkKode = item.cpmks ? item.cpmks.kode_cpmk : '-';
             const subCpmkCode = item.kode_sub_cpmk || '-';
             const subCpmkDesc = item.deskripsi || '-';
+            const kurikulum = item.kurikulums ? item.kurikulums.NAMA_KURIKULUM : '-';
             const itemId = item.id;
 
             tableRows += `
                 <tr>
                     <td class="text-left"><span class="badge bg-danger text-white font-weight-bold px-2 py-1">${cpmkKode}</span></td>
                     <td class="text-left"><strong class="text-primary">${subCpmkCode}</strong></td>
+                    <td class="text-left"><span class="badge badge-info">${kurikulum}</span></td>
                     <td class="text-left">${subCpmkDesc}</td>
                     <td class="text-center align-middle">
                         <a href="/subcpmk/${itemId}/edit" class="btn btn-rounded btn-warning btn-xs px-2 py-1 font-weight-bold mr-1" style="font-size: 11px;"><i class="fas fa-edit"></i> Edit</a>

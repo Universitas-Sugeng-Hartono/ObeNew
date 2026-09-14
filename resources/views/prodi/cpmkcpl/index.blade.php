@@ -361,6 +361,21 @@ $(document).ready(function() {
                         @else
                             <input type="hidden" name="program_id" value="{{ $selectedProdi ?? '' }}">
                         @endif
+
+                        <label class="font-weight-bold ml-2 mr-2 mb-0 text-dark">Kurikulum:</label>
+                        <select name="id_kurikulum" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0" style="border-radius: 8px; min-width: 180px;" onchange="this.form.submit()">
+                            <option value="">-- Semua Kurikulum --</option>
+                            @if(isset($kurikulums))
+                                @foreach($kurikulums as $kur)
+                                    <option value="{{ $kur->ID_KURIKULUM }}" {{ (isset($selectedKurikulum) && $selectedKurikulum == $kur->ID_KURIKULUM) ? 'selected' : '' }}>
+                                        {{ $kur->NAMA_KURIKULUM }}
+                                    </option>
+                                @endforeach
+                            @endif
+                        </select>
+                        <span class="badge badge-secondary px-3 py-2 font-weight-bold text-dark bg-light border ml-2" style="border-radius: 8px; font-size: 12px;" title="Tahun Akademik & Semester Aktif">
+                            <i class="fas fa-calendar-check mr-1 text-info"></i> TA Aktif: {{ $aktifTahunAjaranGlobal ?? '2025/2026' }} ({{ $aktifSemesterGlobal ?? 'Ganjil' }})
+                        </span>
                     </div>
 
                     <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
@@ -410,28 +425,29 @@ $(document).ready(function() {
                     @csrf
                     <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
                     <input type="hidden" name="id_matkul" value="{{ $selectedMatkulId }}">
+                    <input type="hidden" name="id_kurikulum" value="{{ $selectedKurikulum }}">
 
-                    <div class="table-responsive" style="border: 1px solid #dee2e6; border-radius: 8px; overflow-x: auto; max-height: 65vh;">
-                        <table class="table table-bordered text-center align-middle mb-0" id="tblBobotCPLMatrix" style="font-size: 13px;">
+                    <div class="table-responsive" style="border: 1px solid #ced4da; border-radius: 8px; overflow-x: auto; max-height: 65vh;">
+                        <table class="table table-bordered text-center align-middle mb-0" id="tblBobotCPLMatrix" style="font-size: 13px; color: #000;">
                             <thead style="position: sticky; top: 0; z-index: 10;">
-                                <tr class="bg-info text-white font-weight-bold">
-                                    <th rowspan="2" style="width: 45px; vertical-align: middle;" class="bg-info text-white">No</th>
-                                    <th rowspan="2" style="width: 120px; vertical-align: middle;" class="bg-info text-white">Kode CPMK</th>
-                                    <th rowspan="2" style="min-width: 250px; vertical-align: middle;" class="text-left bg-info text-white">Deskripsi CPMK</th>
-                                    <th colspan="{{ max(1, $cpls->count()) }}" class="text-center py-2 bg-info text-white" style="font-size: 14px; border-left: 2px solid #fff;">
-                                        <i class="fas fa-list-ol mr-1"></i> Daftar Capaian Pembelajaran Lulusan (CPL)
+                                <tr style="background-color: #17a2b8 !important; color: #000 !important;" class="font-weight-bold">
+                                    <th rowspan="2" style="width: 45px; vertical-align: middle; color: #000; background-color: #17a2b8; border: 1px solid #117a8b;" class="font-weight-bold">No</th>
+                                    <th rowspan="2" style="width: 120px; vertical-align: middle; color: #000; background-color: #17a2b8; border: 1px solid #117a8b;" class="font-weight-bold">Kode CPMK</th>
+                                    <th rowspan="2" style="min-width: 250px; vertical-align: middle; color: #000; background-color: #17a2b8; border: 1px solid #117a8b;" class="text-left font-weight-bold">Deskripsi CPMK</th>
+                                    <th colspan="{{ max(1, $cpls->count()) }}" class="text-center py-2 font-weight-bold" style="font-size: 14px; color: #000; background-color: #17a2b8; border: 1px solid #117a8b;">
+                                        <i class="fas fa-list-ol mr-1 text-dark"></i> Daftar Capaian Pembelajaran Lulusan (CPL)
                                     </th>
                                 </tr>
-                                <tr class="bg-light text-dark font-weight-bold border-bottom">
+                                <tr style="background-color: #f8f9fa; color: #000;" class="font-weight-bold border-bottom">
                                     @forelse($cpls as $cpl)
                                         @php
                                             $cplCode = $cpl->kode_cpl ?: $cpl->id_pl;
                                         @endphp
-                                        <th class="text-center py-2 bg-light text-dark cpl-header-col" style="min-width: 90px;" title="{{ $cpl->deskripsi_cpl }}" data-cpl-id="{{ $cpl->id }}">
-                                            <span class="d-block font-weight-bold">{{ $cplCode }}</span>
+                                        <th class="text-center py-2 cpl-header-col" style="min-width: 90px; color: #000; background-color: #f8f9fa; border: 1px solid #ced4da;" title="{{ $cpl->deskripsi_cpl }}" data-cpl-id="{{ $cpl->id }}">
+                                            <span class="d-block font-weight-bold" style="color: #000;">{{ $cplCode }}</span>
                                         </th>
                                     @empty
-                                        <th class="text-center py-2 text-muted">Belum Ada CPL</th>
+                                        <th class="text-center py-2 text-muted" style="color: #000;">Belum Ada CPL</th>
                                     @endforelse
                                 </tr>
                             </thead>

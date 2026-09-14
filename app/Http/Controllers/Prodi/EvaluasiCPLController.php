@@ -35,6 +35,19 @@ class EvaluasiCPLController extends Controller
         $selectedCplId         = $request->get('id_cpl', 'all');
         $selectedMkId          = $request->get('id_matkul', 'all');
 
+        $kurikulums = \App\Models\Kurikulum::where('ID_PRODI', $selectedProdi)->get();
+        $selectedKurikulum = $request->get('id_kurikulum');
+        if (!$selectedKurikulum && $kurikulums->isNotEmpty()) {
+            $selectedKurikulum = $kurikulums->first()->ID_KURIKULUM;
+        }
+
+        $kurikulumObj = null;
+        if ($selectedKurikulum) {
+            $kurikulumObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $selectedKurikulum)
+                ->orWhere('id', $selectedKurikulum)
+                ->first();
+        }
+
         // Active Tab Persistence Logic
         $activeTab = $request->get('active_tab');
         if (!$activeTab) {
@@ -51,7 +64,15 @@ class EvaluasiCPLController extends Controller
             }
         }
 
-        $cpls = CPL::where('program_id', $selectedProdi)->get();
+        $cplQuery = CPL::where('program_id', $selectedProdi);
+        if ($kurikulumObj) {
+            $cplQuery->where(function($q) use ($kurikulumObj) {
+                $q->where('id_kurikulum', $kurikulumObj->id)
+                  ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM);
+            });
+        }
+        $cpls = $cplQuery->get();
+
         $matkulsQuery = Matkul::where('id_prodi', $selectedProdi);
         
         // Filter Mata Kuliah berdasarkan jenis semester jika kolom semester ada di tabel matakuliah
@@ -390,7 +411,7 @@ class EvaluasiCPLController extends Controller
             'students', 'selectedNim', 'selectedStudent', 'studentRadarLabels', 'studentRadarData',
             'dosens', 'selectedNip', 'selectedDosen', 'dosenMkDistribution', 'dosenRadarLabels', 'dosenRadarData',
             'standarMinimum', 'skalaMode', 'selectedTahunAkademik', 'selectedSemester', 'selectedAngkatan',
-            'tahunAkademikList', 'activeTab'
+            'tahunAkademikList', 'activeTab', 'kurikulums', 'selectedKurikulum'
         ));
     }
 }

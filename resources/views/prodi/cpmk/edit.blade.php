@@ -30,6 +30,18 @@
                         @method('PUT')
 
                         <div class="form-group mb-3">
+                            <label class="font-weight-bold">Kurikulum <span class="text-danger">*</span></label>
+                            <select name="id_kurikulum" class="form-control" required>
+                                <option value="">Pilih Kurikulum</option>
+                                @foreach ($kurikulums as $kurikulum)
+                                    <option value="{{ $kurikulum->id }}" {{ $cpmk->id_kurikulum == $kurikulum->id ? 'selected' : '' }}>
+                                        {{ $kurikulum->NAMA_KURIKULUM }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="form-group mb-3">
                             <label class="font-weight-bold">Kode CPMK <span class="text-danger">*</span></label>
                             <input type="text" name="kode_cpmk" value="{{ $cpmk->kode_cpmk }}" class="form-control" placeholder="Contoh: CPMK-01" required>
                         </div>

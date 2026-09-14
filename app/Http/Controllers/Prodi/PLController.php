@@ -66,9 +66,25 @@ class PLController extends Controller
         if ($request->has('search') && !empty($request->search)) {
             $query->where('jenis_pl', 'like', '%' . $request->search . '%');
         }
+
+        $selectedProdi = $request->get('program_id', $prodiId);
+        $kurikulums = \App\Models\Kurikulum::when($selectedProdi, function($q) use ($selectedProdi) {
+            $q->where('ID_PRODI', $selectedProdi);
+        })->get();
+
+        $selectedKurikulum = $request->get('id_kurikulum');
+        if ($selectedKurikulum) {
+            $kur = \App\Models\Kurikulum::where('ID_KURIKULUM', $selectedKurikulum)->orWhere('id', $selectedKurikulum)->first();
+            if ($kur) {
+                $query->where(function($q) use ($kur) {
+                    $q->where('id_kurikulum', $kur->id)->orWhere('id_kurikulum', $kur->ID_KURIKULUM);
+                });
+            }
+        }
+
         $data = $query->get();
 
-        return view('prodi.pl.index', compact('data'));
+        return view('prodi.pl.index', compact('data', 'kurikulums', 'selectedKurikulum'));
     }
 
     public function create()
@@ -110,7 +126,11 @@ class PLController extends Controller
             'id_kurikulum' => 'required'
         ]);
 
-        PL::create($request->all());
+        $saveData = $request->all();
+        $saveData['tahun_akademik'] = $request->input('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $saveData['semester'] = $request->input('semester') ?: \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+
+        PL::create($saveData);
         return redirect()->route('pl.index')->with('success', 'Data PL berhasil ditambahkan');
     }
 

@@ -16,7 +16,9 @@ class PL extends Model
         'deskripsi_pl',
         'capaian_pl',
         'jenis_pl',
-        'program_id'
+        'program_id',
+        'tahun_akademik',
+        'semester',
     ];
 
     public function kurikulums()

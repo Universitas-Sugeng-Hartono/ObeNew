@@ -37,6 +37,16 @@
                                 @endforeach
                             @endif
                         </select>
+                        <select name="id_kurikulum" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 170px;" onchange="this.form.submit()">
+                            <option value="">-- Semua Kurikulum --</option>
+                            @if(isset($kurikulums))
+                                @foreach($kurikulums as $kur)
+                                    <option value="{{ $kur->ID_KURIKULUM }}" {{ (isset($selectedKurikulum) && $selectedKurikulum == $kur->ID_KURIKULUM) ? 'selected' : '' }}>
+                                        {{ $kur->NAMA_KURIKULUM }}
+                                    </option>
+                                @endforeach
+                            @endif
+                        </select>
                         <select name="tahun_akademik" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 150px;" onchange="this.form.submit()">
                             @if(isset($tahunAkademikList))
                                 @foreach($tahunAkademikList as $ta)
@@ -95,34 +105,35 @@
                     @csrf
                     <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
                     <input type="hidden" name="tahun_akademik" value="{{ $selectedTahun }}">
+                    <input type="hidden" name="id_kurikulum" value="{{ $selectedKurikulum }}">
 
-                    <div class="table-responsive" style="border: 1px solid #dee2e6; border-radius: 8px; overflow-x: auto; max-height: 70vh;">
-                        <table class="table table-bordered text-center align-middle mb-0" style="font-size: 13px;">
+                    <div class="table-responsive" style="border: 1px solid #ced4da; border-radius: 8px; overflow-x: auto; max-height: 70vh;">
+                        <table class="table table-bordered text-center align-middle mb-0" style="font-size: 13px; color: #000;">
                             <thead style="position: sticky; top: 0; z-index: 10;">
                                 {{-- Baris 1 Header Matriks --}}
-                                <tr class="bg-warning text-dark font-weight-bold" style="background-color: #ffc107 !important; color: #212529 !important;">
-                                    <th rowspan="2" style="width: 45px; vertical-align: middle;" class="bg-warning">No</th>
-                                    <th rowspan="2" style="width: 110px; vertical-align: middle;" class="bg-warning">Kode MK</th>
-                                    <th rowspan="2" style="min-width: 260px; vertical-align: middle;" class="text-left bg-warning">Nama Mata Kuliah</th>
-                                    <th rowspan="2" style="width: 55px; vertical-align: middle;" class="bg-warning">SKS</th>
-                                    <th rowspan="2" style="width: 80px; vertical-align: middle;" class="bg-warning">Semester</th>
-                                    <th colspan="{{ max(1, count($cpmks)) }}" class="text-center py-2 bg-warning" style="font-size: 14px; border-left: 2px solid #333;">
-                                        <i class="fas fa-list-ol mr-1"></i> CPMK (Capaian Pembelajaran Mata Kuliah)
+                                <tr style="background-color: #ffc107 !important; color: #000 !important;" class="font-weight-bold">
+                                    <th rowspan="2" style="width: 45px; vertical-align: middle; color: #000; background-color: #ffc107; border: 1px solid #d39e00;" class="font-weight-bold">No</th>
+                                    <th rowspan="2" style="width: 110px; vertical-align: middle; color: #000; background-color: #ffc107; border: 1px solid #d39e00;" class="font-weight-bold">Kode MK</th>
+                                    <th rowspan="2" style="min-width: 260px; vertical-align: middle; color: #000; background-color: #ffc107; border: 1px solid #d39e00;" class="text-left font-weight-bold">Nama Mata Kuliah</th>
+                                    <th rowspan="2" style="width: 55px; vertical-align: middle; color: #000; background-color: #ffc107; border: 1px solid #d39e00;" class="font-weight-bold">SKS</th>
+                                    <th rowspan="2" style="width: 80px; vertical-align: middle; color: #000; background-color: #ffc107; border: 1px solid #d39e00;" class="font-weight-bold">Semester</th>
+                                    <th colspan="{{ max(1, count($cpmks)) }}" class="text-center py-2 font-weight-bold" style="font-size: 14px; color: #000; background-color: #ffc107; border: 1px solid #d39e00;">
+                                        <i class="fas fa-list-ol mr-1 text-dark"></i> CPMK (Capaian Pembelajaran Mata Kuliah)
                                     </th>
                                 </tr>
                                 {{-- Baris 2 Header Kolom Masing-Masing CPMK --}}
-                                <tr class="bg-light text-dark font-weight-bold border-bottom">
+                                <tr style="background-color: #f8f9fa; color: #000;" class="font-weight-bold border-bottom">
                                     @forelse($cpmks as $cpmk)
                                         @php
                                             $cId = is_array($cpmk) ? $cpmk['id'] : $cpmk->id;
                                             $cKode = is_array($cpmk) ? ($cpmk['kode_cpmk'] ?? '') : ($cpmk->kode_cpmk ?? '');
                                             $cDesk = is_array($cpmk) ? ($cpmk['deskripsi'] ?? '') : ($cpmk->deskripsi ?? '');
                                         @endphp
-                                        <th class="text-center py-2 bg-light text-dark" style="min-width: 90px;" title="{{ $cDesk }}">
-                                            <span class="d-block font-weight-bold">{{ $cKode }}</span>
+                                        <th class="text-center py-2" style="min-width: 90px; color: #000; background-color: #f8f9fa; border: 1px solid #ced4da;" title="{{ $cDesk }}">
+                                            <span class="d-block font-weight-bold" style="color: #000;">{{ $cKode }}</span>
                                         </th>
                                     @empty
-                                        <th class="text-center py-2 text-muted">Belum Ada CPMK</th>
+                                        <th class="text-center py-2 text-muted" style="color: #000;">Belum Ada CPMK</th>
                                     @endforelse
                                 </tr>
                             </thead>

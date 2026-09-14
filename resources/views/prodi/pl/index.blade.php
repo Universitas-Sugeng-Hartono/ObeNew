@@ -16,31 +16,44 @@
             <div class="card">
                 <div class="card-body">
                     <h4 class="card-title">Data PL</h4>
-                    <div class="d-flex justify-content-between mb-3">
-                        @if(session('siakad_user_role') != 5)
-                        <a href="{{ route('pl.create') }}" class="btn btn-rounded btn-primary btn-sm">Tambah PL</a>
-                        @else
-                        <div></div>
-                        @endif
-                        <form action="{{ route('pl.index') }}" method="GET" class="d-flex">
-                            <input type="text" name="search" class="form-control form-control-sm me-2 btn-rounded"
+                    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3" style="gap: 10px;">
+                        <div>
+                            @if(session('siakad_user_role') != 5)
+                            <a href="{{ route('pl.create') }}" class="btn btn-rounded btn-primary btn-sm">Tambah PL</a>
+                            @endif
+                        </div>
+                        <form action="{{ route('pl.index') }}" method="GET" class="d-flex align-items-center" style="gap: 8px;">
+                            <select name="id_kurikulum" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0" style="border-radius: 8px; min-width: 180px;" onchange="this.form.submit()">
+                                <option value="">-- Semua Kurikulum --</option>
+                                @if(isset($kurikulums))
+                                    @foreach($kurikulums as $kur)
+                                        <option value="{{ $kur->ID_KURIKULUM }}" {{ (isset($selectedKurikulum) && $selectedKurikulum == $kur->ID_KURIKULUM) ? 'selected' : '' }}>
+                                            {{ $kur->NAMA_KURIKULUM }}
+                                        </option>
+                                    @endforeach
+                                @endif
+                            </select>
+                            <input type="text" name="search" class="form-control form-control-sm btn-rounded"
                                 placeholder="Cari jenis PL..." value="{{ request('search') }}">
                             <button type="submit" class="btn btn-rounded btn-sm btn-outline-secondary">Cari</button>
+                            <span class="badge badge-secondary px-3 py-2 font-weight-bold text-dark bg-light border" style="border-radius: 8px; font-size: 12px;" title="Tahun Akademik & Semester Aktif">
+                                <i class="fas fa-calendar-check mr-1 text-info"></i> TA Aktif: {{ $aktifTahunAjaranGlobal ?? '2025/2026' }} ({{ $aktifSemesterGlobal ?? 'Ganjil' }})
+                            </span>
                         </form>
                     </div>
                     <div class="table-responsive">
-                        <table class="table table-bordered">
-                            <thead>
+                        <table class="table table-bordered text-dark" style="color: #000;">
+                            <thead class="bg-light text-dark font-weight-bold" style="color: #000; border-bottom: 2px solid #ced4da;">
                                 <tr>
-                                    <th>ID</th>
-                                    <th>Kode PL</th>
-                                    <th>Jenis PL</th>
-                                    <th>Prodi</th>
-                                    <th>Deskripsi PL</th>
-                                    <th>Capaian PL</th>
-                                    <th>ID Kurikulum</th>
+                                    <th style="color: #000;" class="font-weight-bold">ID</th>
+                                    <th style="color: #000;" class="font-weight-bold">Kode PL</th>
+                                    <th style="color: #000;" class="font-weight-bold">Jenis PL</th>
+                                    <th style="color: #000;" class="font-weight-bold">Prodi</th>
+                                    <th style="color: #000;" class="font-weight-bold">Deskripsi PL</th>
+                                    <th style="color: #000;" class="font-weight-bold">Capaian PL</th>
+                                    <th style="color: #000;" class="font-weight-bold">ID Kurikulum</th>
                                     @if(session('siakad_user_role') != 5)
-                                    <th>Aksi</th>
+                                    <th style="color: #000;" class="font-weight-bold">Aksi</th>
                                     @endif
                                 </tr>
                             </thead>

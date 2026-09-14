@@ -11,8 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('cpmk_cpl', function (Blueprint $table) {
-            $table->decimal('bobot', 8, 2)->nullable()->after('id_cpl');
+        Schema::table('statistik_cpl_cpmk', function (Blueprint $table) {
+            $table->unsignedBigInteger('program_id')->nullable()->after('rata_rata_cpl');
         });
     }
 
@@ -21,8 +21,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('cpmk_cpl', function (Blueprint $table) {
-            $table->dropColumn('bobot');
+        Schema::table('statistik_cpl_cpmk', function (Blueprint $table) {
+            $table->dropColumn('program_id');
         });
     }
 };

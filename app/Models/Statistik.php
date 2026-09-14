@@ -16,6 +16,8 @@ class Statistik extends Model
         'rata_rata_cpmk',
         'rata_rata_cpl',
         'program_id',
+        'tahun_akademik',
+        'semester',
     ];
 
     public function cpmks()

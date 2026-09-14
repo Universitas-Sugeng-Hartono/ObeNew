@@ -45,8 +45,27 @@ class CPLController extends Controller
             }
         }
 
-        $data = $query->paginate(20);
-        return view('prodi.cpl.index', compact('data', 'programs'));
+        $selectedProdi = $request->get('program_id');
+        if (!$selectedProdi && isset($programs) && $programs->count() == 1) {
+            $selectedProdi = $programs->first()->ID_PRODI;
+        }
+
+        $kurikulums = \App\Models\Kurikulum::when($selectedProdi, function($q) use ($selectedProdi) {
+            $q->where('ID_PRODI', $selectedProdi);
+        })->get();
+
+        $selectedKurikulum = $request->get('id_kurikulum');
+        if ($selectedKurikulum) {
+            $kur = \App\Models\Kurikulum::where('ID_KURIKULUM', $selectedKurikulum)->orWhere('id', $selectedKurikulum)->first();
+            if ($kur) {
+                $query->where(function($q) use ($kur) {
+                    $q->where('id_kurikulum', $kur->id)->orWhere('id_kurikulum', $kur->ID_KURIKULUM);
+                });
+            }
+        }
+
+        $data = $query->paginate(20)->appends($request->all());
+        return view('prodi.cpl.index', compact('data', 'programs', 'kurikulums', 'selectedKurikulum', 'selectedProdi'));
     }
 
     public function create()
@@ -93,7 +112,15 @@ class CPLController extends Controller
             'deskripsi_cpl' => 'required|string'
         ]);
 
-        CPL::create($request->all());
+        $data = $request->all();
+        $pl = PL::find($request->id_pl);
+        if ($pl) {
+            $data['id_kurikulum'] = $pl->id_kurikulum;
+        }
+        $data['tahun_akademik'] = $request->input('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $data['semester'] = $request->input('semester') ?: \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+
+        CPL::create($data);
         return redirect()->route('cpl.index')->with('success', 'Data CPL berhasil ditambahkan');
     }
 
@@ -143,7 +170,13 @@ class CPLController extends Controller
             'deskripsi_cpl' => 'required|string'
         ]);
 
-        $cpl->update($request->all());
+        $data = $request->all();
+        $pl = PL::find($request->id_pl);
+        if ($pl) {
+            $data['id_kurikulum'] = $pl->id_kurikulum;
+        }
+
+        $cpl->update($data);
         return redirect()->route('cpl.index')->with('success', 'Data CPL berhasil diupdate');
     }
 

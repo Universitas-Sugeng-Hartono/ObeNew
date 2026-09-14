@@ -15,6 +15,7 @@ class SubCPMK extends Model
         'deskripsi',
         'id_cpmk',
         'id_matkul',
+        'id_kurikulum',
         'tahun_akademik',
         'semester',
         'program_id',
@@ -28,6 +29,11 @@ class SubCPMK extends Model
     public function matkuls()
     {
         return $this->belongsTo(Matkul::class, 'id_matkul');
+    }
+
+    public function kurikulums()
+    {
+        return $this->belongsTo(Kurikulum::class, 'id_kurikulum', 'id');
     }
 
     public function prodis()
