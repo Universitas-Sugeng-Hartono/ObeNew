@@ -25,9 +25,30 @@ class DashboardController extends Controller
         if ($response->successful()) {
             $datas = $response->json();
 
-            // Khusus Admin Prodi (Role 4/7), sesuaikan Jumlah Mata Kuliah di Dashboard ke Prodi miliknya saja
+            // Sesuaikan Jumlah Mata Kuliah & Dosen di Dashboard dari data OBE & SIAKAD
             if (in_array((int)$userRole, [4, 7]) && $prodiId) {
-                $datas['data']['jml_matkul'] = Matkul::where('id_prodi', $prodiId)->count();
+                if (empty($datas['data']['jml_matkul'])) {
+                    $datas['data']['jml_matkul'] = Matkul::where('id_prodi', $prodiId)->count();
+                }
+                if (empty($datas['data']['jml_dosen'])) {
+                    try {
+                        $datas['data']['jml_dosen'] = \Illuminate\Support\Facades\DB::table('acc_tess_new.lecture')->where('id_prodi', $prodiId)->count();
+                    } catch (\Exception $e) {}
+                }
+            } elseif ((int)$userRole == 5) {
+                // Khusus Dosen (Role 5), hitung mata kuliah yang diampu saja
+                $taughtKodes = Matkul::getTaughtMatkulCodes();
+                if (!empty($taughtKodes)) {
+                    $datas['data']['jml_matkul'] = Matkul::whereIn('kode_mk', $taughtKodes)->count();
+                }
+                // Jika $taughtKodes kosong, biarkan dari response SIAKAD API
+            } else {
+                $datas['data']['jml_matkul'] = Matkul::count();
+                if (empty($datas['data']['jml_dosen'])) {
+                    try {
+                        $datas['data']['jml_dosen'] = \Illuminate\Support\Facades\DB::table('acc_tess_new.lecture')->count();
+                    } catch (\Exception $e) {}
+                }
             }
 
             return view('layout.app', compact('datas'));

@@ -38,13 +38,13 @@ class EvaluasiCPLController extends Controller
         $kurikulums = \App\Models\Kurikulum::where('ID_PRODI', $selectedProdi)->get();
         $selectedKurikulum = $request->get('id_kurikulum');
         if (!$selectedKurikulum && $kurikulums->isNotEmpty()) {
-            $selectedKurikulum = $kurikulums->first()->ID_KURIKULUM;
+            $selectedKurikulum = $kurikulums->first()->id;
         }
 
         $kurikulumObj = null;
         if ($selectedKurikulum) {
-            $kurikulumObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $selectedKurikulum)
-                ->orWhere('id', $selectedKurikulum)
+            $kurikulumObj = \App\Models\Kurikulum::where('id', $selectedKurikulum)
+                ->orWhere('ID_KURIKULUM', $selectedKurikulum)
                 ->first();
         }
 

@@ -367,7 +367,7 @@ $(document).ready(function() {
                             <option value="">-- Semua Kurikulum --</option>
                             @if(isset($kurikulums))
                                 @foreach($kurikulums as $kur)
-                                    <option value="{{ $kur->ID_KURIKULUM }}" {{ (isset($selectedKurikulum) && $selectedKurikulum == $kur->ID_KURIKULUM) ? 'selected' : '' }}>
+                                    <option value="{{ $kur->id }}" {{ (isset($selectedKurikulum) && ($selectedKurikulum == $kur->id || $selectedKurikulum == $kur->ID_KURIKULUM)) ? 'selected' : '' }}>
                                         {{ $kur->NAMA_KURIKULUM }}
                                     </option>
                                 @endforeach

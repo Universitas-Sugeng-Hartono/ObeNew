@@ -31,6 +31,15 @@
                         <select name="id_pl" id="id_pl" class="form-control mb-3">
                             <option value="">Pilih PL</option>
                         </select>
+                        <label>Kurikulum</label>
+                        <select id="id_kurikulum" name="id_kurikulum" class="form-control mb-3">
+                            <option value="">Pilih Kurikulum (Opsional, bawaan dari PL)</option>
+                            @if(isset($kurikulums))
+                                @foreach ($kurikulums as $kur)
+                                    <option value="{{ $kur->id }}">{{ $kur->NAMA_KURIKULUM }}</option>
+                                @endforeach
+                            @endif
+                        </select>
                         <label>Kode CPL</label>
                         <input type="text" name="kode_cpl" class="form-control mb-3" placeholder="Contoh: CPL-1">
                         <label>Deskripsi CPL</label>

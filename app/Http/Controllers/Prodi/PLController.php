@@ -74,7 +74,7 @@ class PLController extends Controller
 
         $selectedKurikulum = $request->get('id_kurikulum');
         if ($selectedKurikulum) {
-            $kur = \App\Models\Kurikulum::where('ID_KURIKULUM', $selectedKurikulum)->orWhere('id', $selectedKurikulum)->first();
+            $kur = \App\Models\Kurikulum::where('id', $selectedKurikulum)->orWhere('ID_KURIKULUM', $selectedKurikulum)->first();
             if ($kur) {
                 $query->where(function($q) use ($kur) {
                     $q->where('id_kurikulum', $kur->id)->orWhere('id_kurikulum', $kur->ID_KURIKULUM);

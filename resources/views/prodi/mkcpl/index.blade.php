@@ -76,8 +76,8 @@
                                 style="border-radius:8px; min-width:175px;" onchange="this.form.submit()">
                             <option value="">– Semua Kurikulum –</option>
                             @foreach($kurikulums as $kur)
-                                <option value="{{ $kur->ID_KURIKULUM }}"
-                                    {{ $selectedKurikulum == $kur->ID_KURIKULUM ? 'selected' : '' }}>
+                                <option value="{{ $kur->id }}"
+                                    {{ (isset($selectedKurikulum) && ($selectedKurikulum == $kur->id || $selectedKurikulum == $kur->ID_KURIKULUM)) ? 'selected' : '' }}>
                                     {{ $kur->NAMA_KURIKULUM }}
                                 </option>
                             @endforeach
@@ -449,7 +449,7 @@
                         <select name="id_kurikulum_sumber" class="form-control" required>
                             <option value="">– Pilih Kurikulum Sumber –</option>
                             @foreach($kurikulums as $kur)
-                                <option value="{{ $kur->ID_KURIKULUM }}">{{ $kur->NAMA_KURIKULUM }}</option>
+                                <option value="{{ $kur->id }}">{{ $kur->NAMA_KURIKULUM }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -458,8 +458,8 @@
                         <select name="id_kurikulum_tujuan" class="form-control" required>
                             <option value="">– Pilih Kurikulum Tujuan –</option>
                             @foreach($kurikulums as $kur)
-                                <option value="{{ $kur->ID_KURIKULUM }}"
-                                    {{ $selectedKurikulum == $kur->ID_KURIKULUM ? 'selected' : '' }}>
+                                <option value="{{ $kur->id }}"
+                                    {{ (isset($selectedKurikulum) && ($selectedKurikulum == $kur->id || $selectedKurikulum == $kur->ID_KURIKULUM)) ? 'selected' : '' }}>
                                     {{ $kur->NAMA_KURIKULUM }}
                                 </option>
                             @endforeach

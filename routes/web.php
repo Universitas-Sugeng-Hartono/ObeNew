@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\{SiakadController, DashboardController, LoginController};
 use App\Http\Controllers\Admin\{ProdiController, KurikulumController, DosenController, DosenMatkulController, MahasiswaController, MataKuliahController, SettingController, SkalaNilaiController};
-use App\Http\Controllers\Prodi\{PLController, CPLController, CPLPLController, CPMKController, CPMKCPLController, MKCPMKController, MKCPLController, SubCPMKController, EvaluasiCPLController};
+use App\Http\Controllers\Prodi\{PLController, CPLController, CPLPLController, CPMKController, CPMKCPLController, MKCPMKController, MKCPLController, SubCPMKController, EvaluasiCPLController, KurikulumMatkulController};
 use App\Http\Controllers\Dosen\{AssesmentController, BobotAssesmentController, NilaiAssesmentController, NilaiController, HasilController, StatistikController};
 
 
@@ -54,6 +54,17 @@ Route::middleware('checkToken')->group(function () {
         Route::resource('matkul', MataKuliahController::class)->except(['show']);
         Route::resource('pl', PLController::class);
         Route::resource('cpl', CPLController::class);
+
+        // Pengelompokan Kurikulum - Daftar MK Resmi per Kurikulum
+        Route::post('/kurikulum-matkul/store-manual', [KurikulumMatkulController::class, 'storeManual'])->name('kurikulum-matkul.store_manual');
+        Route::post('/kurikulum-matkul/auto-import', [KurikulumMatkulController::class, 'autoImport'])->name('kurikulum-matkul.auto_import');
+        Route::post('/kurikulum-matkul/auto-align', [KurikulumMatkulController::class, 'autoAlignSemesters'])->name('kurikulum-matkul.auto_align');
+        Route::post('/kurikulum-matkul/reset', [KurikulumMatkulController::class, 'reset'])->name('kurikulum-matkul.reset');
+        Route::post('/kurikulum-matkul/bulk-delete', [KurikulumMatkulController::class, 'bulkDelete'])->name('kurikulum-matkul.bulk_delete');
+        Route::post('/kurikulum-matkul/quick-semester', [KurikulumMatkulController::class, 'quickUpdateSemester'])->name('kurikulum-matkul.quick_semester');
+        Route::post('/kurikulum-matkul/quick-jenis', [KurikulumMatkulController::class, 'quickUpdateJenis'])->name('kurikulum-matkul.quick_jenis');
+        Route::post('/kurikulum-matkul/quick-status', [KurikulumMatkulController::class, 'quickUpdateStatus'])->name('kurikulum-matkul.quick_status');
+        Route::resource('kurikulum-matkul', KurikulumMatkulController::class)->except(['show', 'edit', 'create']);
         Route::post('/cplpl/matrix', [CPLPLController::class, 'storeMatrix'])->name('cplpl.store_matrix');
         Route::resource('cplpl', CPLPLController::class);
 

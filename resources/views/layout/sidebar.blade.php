@@ -72,7 +72,10 @@
                             Prodi</span></a>
                 </li>
                 <li class="sidebar-item"><a href="/kurikulum" class="sidebar-link"><span class="hide-menu">
-                            kurikulum</span></a>
+                            Kurikulum</span></a>
+                </li>
+                <li class="sidebar-item"><a href="/kurikulum-matkul" class="sidebar-link"><span class="hide-menu">
+                            Pengelompokan MK Kurikulum</span></a>
                 </li>
                 <li class="sidebar-item"><a href="/matkul" class="sidebar-link"><span class="hide-menu">
                             Mata Kuliah</span></a>

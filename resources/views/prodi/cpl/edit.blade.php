@@ -46,6 +46,18 @@
                             @endforeach
                         </select>
 
+                        <label>Kurikulum</label>
+                        <select id="id_kurikulum" name="id_kurikulum" class="form-control mb-3">
+                            <option value="">Pilih Kurikulum (Opsional, bawaan dari PL)</option>
+                            @if(isset($kurikulums))
+                                @foreach ($kurikulums as $kur)
+                                    <option value="{{ $kur->id }}" {{ ($cpl->id_kurikulum == $kur->id || $cpl->id_kurikulum == $kur->ID_KURIKULUM) ? 'selected' : '' }}>
+                                        {{ $kur->NAMA_KURIKULUM }}
+                                    </option>
+                                @endforeach
+                            @endif
+                        </select>
+
                         <div class="form-group">
                             <button type="submit" class="btn btn-rounded btn-primary mb-3">Ubah</button>
                             <a href="{{ route('cpl.index') }}" class="btn btn-rounded btn-secondary mb-3">Kembali</a>

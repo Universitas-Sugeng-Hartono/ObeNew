@@ -47,16 +47,14 @@ class Matkul extends Model
             $semesters = !empty($sc['semester']) ? array_filter(array_map('trim', explode(',', $sc['semester']))) : [null];
             foreach ($semesters as $sem) {
                 $payload = [
-                    'nama_mk'  => $sc['name'],
                     'sks'      => $sc['sks'] ?? 0,
-                    'id_prodi' => $sc['id_prodi'] ?? null,
+                    'semester' => $sem,
                 ];
-                if ($sem !== null && $sem !== '') {
-                    $payload['semester'] = $sem;
-                }
                 $record = self::updateOrCreate(
                     [
-                        'kode_mk'  => $sc['code'],
+                        'kode_mk'  => trim($sc['code']),
+                        'nama_mk'  => trim($sc['name']),
+                        'id_prodi' => $sc['id_prodi'] ?? null,
                         'semester' => $sem,
                     ],
                     $payload

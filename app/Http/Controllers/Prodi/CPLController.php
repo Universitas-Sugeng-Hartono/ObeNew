@@ -56,7 +56,7 @@ class CPLController extends Controller
 
         $selectedKurikulum = $request->get('id_kurikulum');
         if ($selectedKurikulum) {
-            $kur = \App\Models\Kurikulum::where('ID_KURIKULUM', $selectedKurikulum)->orWhere('id', $selectedKurikulum)->first();
+            $kur = \App\Models\Kurikulum::where('id', $selectedKurikulum)->orWhere('ID_KURIKULUM', $selectedKurikulum)->first();
             if ($kur) {
                 $query->where(function($q) use ($kur) {
                     $q->where('id_kurikulum', $kur->id)->orWhere('id_kurikulum', $kur->ID_KURIKULUM);
@@ -80,11 +80,13 @@ class CPLController extends Controller
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
             $pl = PL::where('program_id', $prodiId)->get();
+            $kurikulums = \App\Models\Kurikulum::where('ID_PRODI', $prodiId)->get();
         } else {
             $programs = Prodi::all();
             $pl = PL::all();
+            $kurikulums = \App\Models\Kurikulum::all();
         }
-        return view('prodi.cpl.create', compact('pl', 'programs'));
+        return view('prodi.cpl.create', compact('pl', 'programs', 'kurikulums'));
     }
 
     public function getPLByProgram($program_id)
@@ -114,7 +116,9 @@ class CPLController extends Controller
 
         $data = $request->all();
         $pl = PL::find($request->id_pl);
-        if ($pl) {
+        if ($request->filled('id_kurikulum')) {
+            $data['id_kurikulum'] = $request->id_kurikulum;
+        } elseif ($pl) {
             $data['id_kurikulum'] = $pl->id_kurikulum;
         }
         $data['tahun_akademik'] = $request->input('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
@@ -145,7 +149,8 @@ class CPLController extends Controller
             $programs = Prodi::all();
         }
         $pl = PL::where('program_id', $cpl->program_id)->get();
-        return view('prodi.cpl.edit', compact('cpl', 'programs', 'pl'));
+        $kurikulums = \App\Models\Kurikulum::where('ID_PRODI', $cpl->program_id)->get();
+        return view('prodi.cpl.edit', compact('cpl', 'programs', 'pl', 'kurikulums'));
     }
 
     public function update(Request $request, $id)
@@ -172,7 +177,9 @@ class CPLController extends Controller
 
         $data = $request->all();
         $pl = PL::find($request->id_pl);
-        if ($pl) {
+        if ($request->filled('id_kurikulum')) {
+            $data['id_kurikulum'] = $request->id_kurikulum;
+        } elseif ($pl) {
             $data['id_kurikulum'] = $pl->id_kurikulum;
         }
 

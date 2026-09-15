@@ -51,26 +51,47 @@ class MKCPMKController extends Controller
         // Kurikulum Selection
         $kurikulums = \App\Models\Kurikulum::where('ID_PRODI', $selectedProdi)->get();
         $selectedKurikulum = $request->get('id_kurikulum');
-        if (!$selectedKurikulum && $kurikulums->isNotEmpty()) {
-            $selectedKurikulum = $kurikulums->first()->ID_KURIKULUM;
+        if ($selectedKurikulum === null && $kurikulums->isNotEmpty()) {
+            $kurWithCpmk = CPMK::where('program_id', $selectedProdi)
+                ->whereNotNull('id_kurikulum')
+                ->pluck('id_kurikulum')
+                ->first();
+            if ($kurWithCpmk) {
+                $kurObjTemp = \App\Models\Kurikulum::where('id', $kurWithCpmk)->orWhere('ID_KURIKULUM', $kurWithCpmk)->first();
+                $selectedKurikulum = $kurObjTemp ? $kurObjTemp->id : $kurikulums->first()->id;
+            } else {
+                $selectedKurikulum = $kurikulums->first()->id;
+            }
         }
 
         $kurikulumObj = null;
         if ($selectedKurikulum) {
-            $kurikulumObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $selectedKurikulum)
-                ->orWhere('id', $selectedKurikulum)
+            $kurikulumObj = \App\Models\Kurikulum::where('id', $selectedKurikulum)
+                ->orWhere('ID_KURIKULUM', $selectedKurikulum)
                 ->first();
         }
 
-        // Matkuls list
-        $matkulQuery = Matkul::query();
-        if ($userRole == 5) {
-            $matkulQuery->whereIn('kode_mk', $taughtMatkuls);
+        // Matkuls list (utamakan dari KurikulumMatkul)
+        $matkuls = collect();
+        if ($kurikulumObj && $selectedProdi) {
+            $kmQuery = \App\Models\KurikulumMatkul::where('id_kurikulum', $kurikulumObj->id)
+                ->where('id_prodi', $selectedProdi);
+            if ($userRole == 5 && !empty($taughtMatkuls)) {
+                $kmQuery->whereIn('kode_mk', $taughtMatkuls);
+            }
+            $matkuls = $kmQuery->orderBy('semester')->orderBy('kode_mk')->get();
         }
-        if ($selectedProdi) {
-            $matkulQuery->where('id_prodi', $selectedProdi);
+
+        if ($matkuls->isEmpty()) {
+            $matkulQuery = Matkul::query();
+            if ($userRole == 5) {
+                $matkulQuery->whereIn('kode_mk', $taughtMatkuls);
+            }
+            if ($selectedProdi) {
+                $matkulQuery->where('id_prodi', $selectedProdi);
+            }
+            $matkuls = $matkulQuery->orderBy('semester')->orderBy('nama_mk')->get();
         }
-        $matkuls = $matkulQuery->orderBy('kode_mk')->get();
 
         // CPMK list for selected prodi & kurikulum
         $cpmkQuery = CPMK::query();
@@ -96,13 +117,16 @@ class MKCPMKController extends Controller
 
         // Matrix mapping data from mk_cpmk table for selected tahun akademik and semester
         $matkulIds = $matkuls->pluck('id')->toArray();
+        $matkulSiakadIds = $matkuls->pluck('id_matkul')->filter()->toArray();
+        $allMkIds = array_unique(array_merge($matkulIds, $matkulSiakadIds));
         $cpmkIds = $cpmks->pluck('id')->toArray();
+
         $mappingsQuery = MKCPMK::with('matkuls', 'cpmks');
         if ($selectedProdi) {
             $mappingsQuery->where('program_id', $selectedProdi);
         }
-        if (!empty($matkulIds)) {
-            $mappingsQuery->whereIn('id_mk', $matkulIds);
+        if (!empty($allMkIds)) {
+            $mappingsQuery->whereIn('id_mk', $allMkIds);
         } else {
             $mappingsQuery->whereRaw('1 = 0');
         }
@@ -128,6 +152,16 @@ class MKCPMKController extends Controller
         $matrix = [];
         foreach ($auditData as $m) {
             $matrix[$m->id_mk][$m->id_cpmk] = (float)$m->bobot;
+        }
+
+        // Map weights to $mk->id if saved under id_matkul
+        foreach ($matkuls as $mk) {
+            foreach ($cpmks as $cpmk) {
+                $b = $matrix[$mk->id][$cpmk->id] ?? ($mk->id_matkul ? ($matrix[$mk->id_matkul][$cpmk->id] ?? null) : null);
+                if ($b !== null) {
+                    $matrix[$mk->id][$cpmk->id] = (float)$b;
+                }
+            }
         }
 
         $cpmkTotals = [];
@@ -300,8 +334,18 @@ class MKCPMKController extends Controller
         return view('prodi.mkcpmk.create', compact('matkul', 'cpmk', 'programs'));
     }
 
-    public function getMatkulssByProdi($id)
+    public function getMatkulssByProdi(Request $request, $id)
     {
+        $idKurikulum = $request->get('id_kurikulum');
+        if ($idKurikulum) {
+            $kur = \App\Models\Kurikulum::where('id', $idKurikulum)->orWhere('ID_KURIKULUM', $idKurikulum)->first();
+            if ($kur) {
+                $kms = \App\Models\KurikulumMatkul::where('id_kurikulum', $kur->id)->where('id_prodi', $id)->orderBy('semester')->orderBy('kode_mk')->get();
+                if ($kms->isNotEmpty()) {
+                    return response()->json($kms);
+                }
+            }
+        }
         $matkul = Matkul::where('id_prodi', $id)->get();
         return response()->json($matkul);
     }

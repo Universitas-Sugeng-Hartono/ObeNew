@@ -46,13 +46,13 @@ class MKCPLController extends Controller
         $kurikulums = Kurikulum::where('ID_PRODI', $selectedProdi)->get();
         $selectedKurikulum = $request->get('id_kurikulum');
         if (!$selectedKurikulum && $kurikulums->isNotEmpty()) {
-            $selectedKurikulum = $kurikulums->first()->ID_KURIKULUM;
+            $selectedKurikulum = $kurikulums->first()->id;
         }
 
         $kurikulumObj = null;
         if ($selectedKurikulum) {
-            $kurikulumObj = Kurikulum::where('ID_KURIKULUM', $selectedKurikulum)
-                ->orWhere('id', $selectedKurikulum)
+            $kurikulumObj = Kurikulum::where('id', $selectedKurikulum)
+                ->orWhere('ID_KURIKULUM', $selectedKurikulum)
                 ->first();
         }
 
@@ -66,16 +66,27 @@ class MKCPLController extends Controller
         }
         $cpls = $cplQuery->orderBy('kode_cpl')->get();
 
-        // Mata Kuliah untuk prodi ini
-        $matkulQuery = Matkul::where('id_prodi', $selectedProdi);
+        // Mata Kuliah untuk prodi dan kurikulum ini (utamakan dari KurikulumMatkul)
+        $matkuls = collect();
         if ($kurikulumObj) {
-            $matkulQuery->where(function ($q) use ($kurikulumObj) {
-                $q->where('id_kurikulum', $kurikulumObj->id)
-                  ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM)
-                  ->orWhereNull('id_kurikulum');
-            });
+            $matkuls = \App\Models\KurikulumMatkul::where('id_kurikulum', $kurikulumObj->id)
+                ->where('id_prodi', $selectedProdi)
+                ->orderBy('semester')
+                ->orderBy('kode_mk')
+                ->get();
         }
-        $matkuls = $matkulQuery->orderBy('semester')->orderBy('nama_mk')->get();
+
+        if ($matkuls->isEmpty()) {
+            $matkulQuery = Matkul::where('id_prodi', $selectedProdi);
+            if ($kurikulumObj) {
+                $matkulQuery->where(function ($q) use ($kurikulumObj) {
+                    $q->where('id_kurikulum', $kurikulumObj->id)
+                      ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM)
+                      ->orWhereNull('id_kurikulum');
+                });
+            }
+            $matkuls = $matkulQuery->orderBy('semester')->orderBy('nama_mk')->get();
+        }
 
         // Bangun matriks: $matrix[id_mk][id_cpl] = bobot
         $matrix   = [];
@@ -83,10 +94,12 @@ class MKCPLController extends Controller
 
         $cplIds = $cpls->pluck('id')->toArray();
         $mkIds  = $matkuls->pluck('id')->toArray();
+        $matkulSiakadIds = $matkuls->pluck('id_matkul')->filter()->toArray();
+        $allMkIds = array_unique(array_merge($mkIds, $matkulSiakadIds));
 
-        if (!empty($cplIds) && !empty($mkIds)) {
+        if (!empty($cplIds) && !empty($allMkIds)) {
             $mkCplQuery = MKCPL::where('program_id', $selectedProdi)
-                ->whereIn('id_mk', $mkIds)
+                ->whereIn('id_mk', $allMkIds)
                 ->whereIn('id_cpl', $cplIds);
             if ($kurikulumObj) {
                 $mkCplQuery->where(function ($q) use ($kurikulumObj) {
@@ -98,7 +111,18 @@ class MKCPLController extends Controller
 
             foreach ($mappings as $m) {
                 $matrix[$m->id_mk][$m->id_cpl] = (float) $m->bobot;
-                $mkTotals[$m->id_mk] = ($mkTotals[$m->id_mk] ?? 0) + (float) $m->bobot;
+            }
+
+            foreach ($matkuls as $mk) {
+                $mkTotal = 0;
+                foreach ($cpls as $cpl) {
+                    $b = $matrix[$mk->id][$cpl->id] ?? ($mk->id_matkul ? ($matrix[$mk->id_matkul][$cpl->id] ?? null) : null);
+                    if ($b !== null) {
+                        $matrix[$mk->id][$cpl->id] = (float) $b;
+                        $mkTotal += (float) $b;
+                    }
+                }
+                $mkTotals[$mk->id] = $mkTotal;
             }
         }
 
@@ -203,7 +227,7 @@ class MKCPLController extends Controller
         $kurikulumObj    = null;
         $kurikulumIdVal  = null;
         if ($idKurikulum) {
-            $kurikulumObj   = Kurikulum::where('ID_KURIKULUM', $idKurikulum)->orWhere('id', $idKurikulum)->first();
+            $kurikulumObj   = Kurikulum::where('id', $idKurikulum)->orWhere('ID_KURIKULUM', $idKurikulum)->first();
             $kurikulumIdVal = $kurikulumObj ? $kurikulumObj->id : null;
         }
 
@@ -286,8 +310,8 @@ class MKCPLController extends Controller
         $activeTa          = Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
         $activeSem         = Setting::getByKey('aktif_semester', 'Ganjil');
 
-        $sumberObj = Kurikulum::where('ID_KURIKULUM', $kurikulumSumber)->orWhere('id', $kurikulumSumber)->first();
-        $tujuanObj = Kurikulum::where('ID_KURIKULUM', $kurikulumTujuan)->orWhere('id', $kurikulumTujuan)->first();
+        $sumberObj = Kurikulum::where('id', $kurikulumSumber)->orWhere('ID_KURIKULUM', $kurikulumSumber)->first();
+        $tujuanObj = Kurikulum::where('id', $kurikulumTujuan)->orWhere('ID_KURIKULUM', $kurikulumTujuan)->first();
 
         if (!$sumberObj || !$tujuanObj) {
             return redirect()->back()->with('error', 'Kurikulum sumber atau tujuan tidak ditemukan.');
@@ -339,6 +363,21 @@ class MKCPLController extends Controller
             return response()->json([]);
         }
 
+        $idKurikulum = $request->get('id_kurikulum');
+        if ($idKurikulum) {
+            $kur = Kurikulum::where('id', $idKurikulum)->orWhere('ID_KURIKULUM', $idKurikulum)->first();
+            if ($kur) {
+                $kms = \App\Models\KurikulumMatkul::where('id_kurikulum', $kur->id)
+                    ->where('id_prodi', $programId)
+                    ->orderBy('semester')
+                    ->orderBy('kode_mk')
+                    ->get(['id', 'kode_mk', 'nama_mk', 'sks', 'semester']);
+                if ($kms->isNotEmpty()) {
+                    return response()->json($kms);
+                }
+            }
+        }
+
         $matkuls = Matkul::where('id_prodi', $programId)
             ->orderBy('semester')
             ->orderBy('nama_mk')
@@ -362,7 +401,7 @@ class MKCPLController extends Controller
             ->whereIn('id_cpl', $cplIds);
 
         if ($kurikulumId) {
-            $kur = Kurikulum::where('ID_KURIKULUM', $kurikulumId)->orWhere('id', $kurikulumId)->first();
+            $kur = Kurikulum::where('id', $kurikulumId)->orWhere('ID_KURIKULUM', $kurikulumId)->first();
             if ($kur) {
                 $query->where(function ($q) use ($kur) {
                     $q->where('id_kurikulum', $kur->id)

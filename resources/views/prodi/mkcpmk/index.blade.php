@@ -19,9 +19,15 @@
                     <button type="button" class="btn btn-primary btn-rounded px-3 py-2 font-weight-bold shadow-sm" style="font-size: 13px;" data-toggle="modal" data-target="#modalTambahCPMK">
                         <i class="fas fa-plus mr-1"></i> Tambah Master CPMK
                     </button>
-                    <button type="button" class="btn btn-success btn-rounded px-3 py-2 font-weight-bold shadow-sm" style="font-size: 13px;" onclick="toggleEditMode()">
-                        <i class="fas fa-edit mr-1"></i> Mode Edit Matriks Bobot
-                    </button>
+                    @if(count($cpmks) > 0 && count($matkuls) > 0)
+                        <button type="button" class="btn btn-success btn-rounded px-3 py-2 font-weight-bold shadow-sm" style="font-size: 13px;" onclick="toggleEditMode()">
+                            <i class="fas fa-edit mr-1"></i> Mode Edit Matriks Bobot
+                        </button>
+                    @else
+                        <button type="button" class="btn btn-secondary btn-rounded px-3 py-2 font-weight-bold shadow-sm" style="font-size: 13px;" onclick="alert('Belum ada data CPMK untuk kurikulum ini. Silakan tambahkan CPMK terlebih dahulu melalui tombol \'Tambah Master CPMK\' atau salin dari kurikulum lain.')">
+                            <i class="fas fa-edit mr-1"></i> Mode Edit Matriks Bobot
+                        </button>
+                    @endif
                     <button type="button" class="btn btn-info btn-rounded px-3 py-2 font-weight-bold shadow-sm" style="font-size: 13px;" data-toggle="modal" data-target="#modalSalinMatriks">
                         <i class="fas fa-copy mr-1"></i> Salin Matriks
                     </button>
@@ -41,7 +47,7 @@
                             <option value="">-- Semua Kurikulum --</option>
                             @if(isset($kurikulums))
                                 @foreach($kurikulums as $kur)
-                                    <option value="{{ $kur->ID_KURIKULUM }}" {{ (isset($selectedKurikulum) && $selectedKurikulum == $kur->ID_KURIKULUM) ? 'selected' : '' }}>
+                                    <option value="{{ $kur->id }}" {{ (isset($selectedKurikulum) && ($selectedKurikulum == $kur->id || $selectedKurikulum == $kur->ID_KURIKULUM)) ? 'selected' : '' }}>
                                         {{ $kur->NAMA_KURIKULUM }}
                                     </option>
                                 @endforeach
@@ -90,6 +96,18 @@
                     </div>
                     <button type="button" class="btn btn-sm btn-warning font-weight-bold shadow-sm mt-2 mt-sm-0" data-toggle="modal" data-target="#modalSalinMatriks">
                         <i class="fas fa-copy mr-1"></i> Salin dari Tahun Lain
+                    </button>
+                </div>
+            @endif
+
+            @if(count($cpmks) == 0 && count($matkuls) > 0)
+                <div class="alert alert-info border-left border-info shadow-sm font-weight-bold d-flex align-items-center justify-content-between flex-wrap mb-3" role="alert" style="border-left-width: 5px !important; border-radius: 8px;">
+                    <div>
+                        <i class="fas fa-info-circle fa-lg mr-2 text-info"></i>
+                        Belum ada CPMK yang dikonfigurasi untuk <u>{{ $kurikulumObj->NAMA_KURIKULUM ?? 'kurikulum ini' }}</u>.
+                    </div>
+                    <button type="button" class="btn btn-sm btn-primary font-weight-bold shadow-sm mt-2 mt-sm-0" data-toggle="modal" data-target="#modalTambahCPMK">
+                        <i class="fas fa-plus mr-1"></i> Tambah Master CPMK
                     </button>
                 </div>
             @endif
