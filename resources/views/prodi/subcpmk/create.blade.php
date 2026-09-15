@@ -54,8 +54,13 @@
                             </select>
                         </div>
                         <div class="form-group mb-3">
-                            <label class="font-weight-bold">Kode Sub CPMK (Misal: Sub-CPMK-1)</label>
+                            <label class="font-weight-bold">Kode Sub CPMK (Misal: Sub-CPMK-1.1)</label>
                             <input type="text" name="kode_sub_cpmk" class="form-control" placeholder="Contoh: Sub-CPMK-1.1" required>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label class="font-weight-bold">Bobot Sub-CPMK terhadap CPMK Induk (%)</label>
+                            <input type="number" step="0.01" min="0" max="100" name="bobot" class="form-control" placeholder="Default: 20%, 25%, 25%, atau 30% (auto jika dikosongkan)">
+                            <small class="text-muted">Kosongkan untuk memakai pola standar OBE: Sub1 = 20%, Sub2 = 25%, Sub3 = 25%, Sub4 = 30%.</small>
                         </div>
                         <div class="form-group mb-3">
                             <label class="font-weight-bold">Deskripsi Sub CPMK</label>

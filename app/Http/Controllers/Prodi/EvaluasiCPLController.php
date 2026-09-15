@@ -219,6 +219,67 @@ class EvaluasiCPLController extends Controller
             ];
         }
 
+        // 2b. Evaluasi CPL tiap Siklus Semester (Ganjil vs Genap & Semester 1-8)
+        $studentNims = $students->pluck('nim');
+        $siklusSemesterMatrix = [];
+
+        foreach ($cpls as $cpl) {
+            $cpmkQuerySem = CPMKCPL::where('id_cpl', $cpl->id);
+            if ($kurikulumObj) {
+                $cpmkQuerySem->where(function($q) use ($kurikulumObj) {
+                    $q->where('id_kurikulum', $kurikulumObj->id)
+                      ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM)
+                      ->orWhereNull('id_kurikulum');
+                });
+            }
+            $cpmkIdsSem = $cpmkQuerySem->pluck('id_cpmk');
+
+            $semBreakdown = [];
+            $ganjilScores = [];
+            $genapScores  = [];
+
+            for ($s = 1; $s <= 8; $s++) {
+                $mksInSem = Matkul::where('id_prodi', $selectedProdi)
+                    ->where('semester', $s)
+                    ->pluck('id');
+
+                $assIdsSem = Assesment::whereIn('id_matkul', $mksInSem)->pluck('id');
+                $avgSem = NilaiAssesment::whereIn('id_assesment', $assIdsSem)
+                    ->whereIn('nim', $studentNims)
+                    ->whereNotNull('nilai')
+                    ->avg('nilai');
+
+                $valSem = $avgSem !== null ? round((float)$avgSem, 2) : null;
+                $semBreakdown[$s] = $valSem;
+
+                if ($valSem !== null) {
+                    if ($s % 2 != 0) {
+                        $ganjilScores[] = $valSem;
+                    } else {
+                        $genapScores[]  = $valSem;
+                    }
+                }
+            }
+
+            $avgGanjil = !empty($ganjilScores) ? round(array_sum($ganjilScores) / count($ganjilScores), 2) : null;
+            $avgGenap  = !empty($genapScores)  ? round(array_sum($genapScores) / count($genapScores), 2)   : null;
+
+            $getSemStatus = function($val) {
+                if ($val === null) return ['status' => '-', 'label' => 'Belum Ada Data', 'badge' => 'badge-secondary'];
+                if ($val < 70) return ['status' => 'P', 'label' => 'P (Priority - Perbaikan)', 'badge' => 'badge-danger'];
+                if ($val < 80) return ['status' => 'I', 'label' => 'I (Improvement - Peningkatan)', 'badge' => 'badge-warning'];
+                return ['status' => 'M', 'label' => 'M (Maintained - Dipertahankan)', 'badge' => 'badge-success'];
+            };
+
+            $siklusSemesterMatrix[$cpl->id] = [
+                'ganjil'        => $avgGanjil,
+                'genap'         => $avgGenap,
+                'status_ganjil' => $getSemStatus($avgGanjil),
+                'status_genap'  => $getSemStatus($avgGenap),
+                'semesters'     => $semBreakdown,
+            ];
+        }
+
         // 3. Analisis Berdasarkan Mata Kuliah (Data Riil Sebaran Mahasiswa Per MK)
         $selectedMkId = $request->get('id_matkul', $matkuls->first()->id ?? null);
         $selectedMk = Matkul::find($selectedMkId);
@@ -401,15 +462,66 @@ class EvaluasiCPLController extends Controller
             }
         }
 
+        // 7. Evaluasi Ketercapaian Profil Lulusan (PL - Layer 1)
+        $pls = \App\Models\PL::where('program_id', $selectedProdi)->get();
+        $plAttainment = [];
+
+        foreach ($pls as $pl) {
+            $plCplQuery = \App\Models\CPLPL::where('id_pl', $pl->id);
+            if ($kurikulumObj) {
+                $plCplQuery->where(function($q) use ($kurikulumObj) {
+                    $q->where('id_kurikulum', $kurikulumObj->id)
+                      ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM)
+                      ->orWhereNull('id_kurikulum');
+                });
+            }
+            $mappings = $plCplQuery->get();
+
+            $totalPlScore = 0;
+            $totalPlWeight = 0;
+
+            foreach ($mappings as $m) {
+                $cplId = $m->id_cpl;
+                $weight = (float)$m->bobot;
+                if ($weight > 1 && $weight <= 100) $weight = $weight / 100;
+
+                // Ambil rata-rata skor CPL ini dari tahunanAvgPerCpl
+                $cplAvg = $tahunanAvgPerCpl[$cplId] ?? null;
+                if ($cplAvg !== null && $weight > 0) {
+                    $totalPlScore += ($cplAvg * $weight);
+                    $totalPlWeight += $weight;
+                }
+            }
+
+            $plScore100 = $totalPlWeight > 0 ? round($totalPlScore / $totalPlWeight, 2) : null;
+            $plScore4   = $plScore100 !== null ? round($plScore100 / 25, 2) : null;
+            $targetMin  = $skalaMode === '4' ? 2.80 : 70.0;
+            $currentScore = $skalaMode === '4' ? $plScore4 : $plScore100;
+
+            $statusPl = ($currentScore !== null)
+                ? ($currentScore >= $targetMin ? 'Tercapai' : 'Perlu Peningkatan')
+                : 'Belum Ada Data';
+
+            $plAttainment[$pl->id] = [
+                'kode_pl'      => $pl->kode_pl,
+                'deskripsi_pl' => $pl->deskripsi_pl,
+                'score_100'    => $plScore100,
+                'score_4'      => $plScore4,
+                'status'       => $statusPl,
+                'weight_sum'   => round($totalPlWeight * 100, 1),
+            ];
+        }
+
         $standarMinimum = $skalaMode === '4' ? 2.80 : 70.0;
 
         return view('prodi.evaluasi_cpl.index', compact(
             'programs', 'selectedProdi', 'cpls', 'years', 'tahunanMatrix', 
-            'tahunanAvgPerCpl', 'siklus1Years', 'siklus2Years', 'siklusMatrix', 
+            'tahunanAvgPerCpl', 'siklus1Years', 'siklus2Years', 'siklusMatrix', 'siklusSemesterMatrix',
             'matkuls', 'mkDistribution', 'overallSebaran', 'selectedMk', 'selectedMkId', 
             'selectedCpl', 'selectedCplId', 'radarCpmkLabels', 'radarCpmkData', 
             'students', 'selectedNim', 'selectedStudent', 'studentRadarLabels', 'studentRadarData',
             'dosens', 'selectedNip', 'selectedDosen', 'dosenMkDistribution', 'dosenRadarLabels', 'dosenRadarData',
+            'pls', 'plAttainment',
             'standarMinimum', 'skalaMode', 'selectedTahunAkademik', 'selectedSemester', 'selectedAngkatan',
             'tahunAkademikList', 'activeTab', 'kurikulums', 'selectedKurikulum'
         ));

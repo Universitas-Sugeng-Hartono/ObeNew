@@ -17,6 +17,11 @@
                 <li class="sidebar-item"><a href="/cplpl" class="sidebar-link"><span class="hide-menu">
                             {{ $menuNum++ }}. CPL PL Matrix</span></a>
                 </li>
+                @if(session('siakad_user_role') != 5)
+                <li class="sidebar-item"><a href="/mkcpl" class="sidebar-link"><span class="hide-menu">
+                            {{ $menuNum++ }}. MK–CPL Matrix</span></a>
+                </li>
+                @endif
                 <li class="sidebar-item"><a href="/cpmk" class="sidebar-link"><span class="hide-menu">
                             {{ $menuNum++ }}. CPMK</span></a>
                 </li>
@@ -25,6 +30,7 @@
                             {{ $menuNum++ }}. CPL CPMK Matrix</span></a>
                 </li>
                 @endif
+
                 <li class="sidebar-item"><a href="/matkul?mode=obe" class="sidebar-link"><span class="hide-menu">
                             {{ $menuNum++ }}. {{ session('siakad_user_role') == 5 ? 'Mata Kuliah diampu' : 'Setting Kurikulum Mata Kuliah' }}</span></a>
                 </li>

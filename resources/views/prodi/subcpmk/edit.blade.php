@@ -48,6 +48,15 @@
                             <input type="text" name="kode_sub_cpmk" class="form-control" value="{{ $subcpmk->kode_sub_cpmk }}" required>
                         </div>
                         <div class="form-group mb-3">
+                            <label class="font-weight-bold">Bobot Sub-CPMK terhadap CPMK Induk (%)</label>
+                            @php
+                                $bVal = $subcpmk->bobot !== null ? (float)$subcpmk->bobot : null;
+                                if ($bVal !== null && $bVal <= 1) $bVal = $bVal * 100;
+                            @endphp
+                            <input type="number" step="0.01" min="0" max="100" name="bobot" class="form-control" value="{{ $bVal !== null ? number_format($bVal, 0) : '' }}" placeholder="Contoh: 20%, 25%, 30%">
+                            <small class="text-muted">Kosongkan untuk memakai pola standar OBE (20%, 25%, 25%, 30%).</small>
+                        </div>
+                        <div class="form-group mb-3">
                             <label>Deskripsi Sub CPMK</label>
                             <textarea name="deskripsi" class="form-control" rows="3" required>{{ $subcpmk->deskripsi }}</textarea>
                         </div>

@@ -78,12 +78,57 @@
                 </div>
             @endif
 
+            @if(session('warning'))
+                <div class="alert alert-warning alert-dismissible fade show font-weight-bold" role="alert" style="border-radius: 8px;">
+                    <i class="fas fa-exclamation-circle mr-1"></i> {{ session('warning') }}
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            @endif
+
             @if(session('error'))
                 <div class="alert alert-danger alert-dismissible fade show font-weight-bold" role="alert" style="border-radius: 8px;">
                     <i class="fas fa-exclamation-triangle mr-1"></i> {{ session('error') }}
                     <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                         <span aria-hidden="true">&times;</span>
                     </button>
+                </div>
+            @endif
+
+            {{-- ── FIX: Ringkasan Status PL ────────────────────────────────────── --}}
+            @if(!$pls->isEmpty() && !$cpls->isEmpty())
+                @php
+                    $plLengkap  = collect($plTotals)->filter(fn($t) => abs($t - 1.0) < 0.001)->count();
+                    $plBelum    = $pls->count() - $plLengkap;
+                    $plKosong   = collect($pls)->filter(fn($pl) => !isset($plTotals[$pl->id]) || $plTotals[$pl->id] == 0)->count();
+                @endphp
+                <div class="d-flex align-items-center mb-3" style="gap:10px; flex-wrap:wrap;">
+                    <span class="badge badge-pill px-3 py-2"
+                          style="background:#e9f5e9; color:#155724; font-size:12.5px; border:1px solid #c3e6cb;">
+                        <i class="fas fa-check-circle mr-1"></i> {{ $plLengkap }} PL sudah 100%
+                    </span>
+                    @if($plBelum > 0)
+                    <span class="badge badge-pill px-3 py-2"
+                          style="background:#fff3cd; color:#856404; font-size:12.5px; border:1px solid #ffeeba;">
+                        <i class="fas fa-exclamation-circle mr-1"></i> {{ $plBelum }} PL belum lengkap
+                    </span>
+                    @endif
+                    @if($plKosong > 0)
+                    <span class="badge badge-pill px-3 py-2"
+                          style="background:#f8d7da; color:#721c24; font-size:12.5px; border:1px solid #f5c6cb;">
+                        <i class="fas fa-times-circle mr-1"></i> {{ $plKosong }} PL belum diisi sama sekali
+                    </span>
+                    @endif
+                    <span class="badge badge-pill px-3 py-2"
+                          style="background:#d1ecf1; color:#0c5460; font-size:12.5px; border:1px solid #bee5eb;">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Total: {{ $pls->count() }} PL, {{ $cpls->count() }} CPL
+                    </span>
+                    <small class="text-muted ml-1">
+                        <i class="fas fa-lightbulb text-warning"></i>
+                        Input format: desimal <code>0.25</code> atau persen <code>25</code> (auto-konversi)
+                    </small>
                 </div>
             @endif
 
@@ -168,29 +213,28 @@
                                     </td>
                                     @foreach($pls as $plIndex => $pl)
                                         @php
+                                            // FIX: Selalu gunakan skala desimal (0–1) untuk konsistensi
                                             $total = (float)($plTotals[$pl->id] ?? 0);
-                                            $formattedTotal = number_format($total, 2, ',', '.');
+                                            // Nilai sudah dinormalisasi ke desimal di controller
+                                            $totalPct = round($total * 100, 1); // tampilkan sebagai %
+                                            $formattedTotal = number_format($totalPct, 1, ',', '.') . '%';
 
                                             if ($total == 0) {
-                                                $badgeBg = '#6c757d'; // Grey
+                                                $badgeBg    = '#6c757d'; // Abu-abu: belum diisi
                                                 $badgeColor = '#ffffff';
-                                                $badgeTitle = 'Belum ada bobot (0,00)';
-                                            } elseif (abs($total - 1.0) < 0.001 || abs($total - 100) < 0.1) {
-                                                $badgeBg = '#28a745'; // Green
+                                                $badgeTitle = 'Belum ada bobot (0%)';
+                                            } elseif (abs($total - 1.0) < 0.001) {
+                                                $badgeBg    = '#28a745'; // Hijau: tepat 100%
                                                 $badgeColor = '#ffffff';
-                                                $badgeTitle = 'Sesuai / Ideal (1,00 / 100%)';
-                                            } elseif ($total > 1.0001 && $total < 99.9) {
-                                                $badgeBg = '#dc3545'; // Red
+                                                $badgeTitle = 'Sesuai standar OBE (100%)';
+                                            } elseif ($total > 1.0001) {
+                                                $badgeBg    = '#dc3545'; // Merah: melebihi 100%
                                                 $badgeColor = '#ffffff';
-                                                $badgeTitle = 'Melebihi batas (Maksimal 1,00)';
-                                            } elseif ($total > 100.001) {
-                                                $badgeBg = '#dc3545'; // Red
-                                                $badgeColor = '#ffffff';
-                                                $badgeTitle = 'Melebihi batas (Maksimal 100%)';
+                                                $badgeTitle = 'Melebihi batas maksimal 100%!';
                                             } else {
-                                                $badgeBg = '#ffc107'; // Yellow
-                                                $badgeColor = '#111111';
-                                                $badgeTitle = 'Belum mencapai 1,00 / 100%';
+                                                $badgeBg    = '#fd7e14'; // Oranye: belum lengkap
+                                                $badgeColor = '#ffffff';
+                                                $badgeTitle = "Belum mencapai 100% (baru {$totalPct}%)";
                                             }
                                         @endphp
                                         <td class="text-center align-middle py-2 bg-dark col-total-pl" data-pl-id="{{ $pl->id }}" data-pl-idx="{{ $plIndex }}">
@@ -225,22 +269,23 @@ function toggleEditMode() {
         $('.view-mode').removeClass('d-none');
         $('.view-mode-btn').removeClass('d-none');
         $('.edit-mode-input').addClass('d-none');
-        $('.edit-mode-action').addClass('d-none').removeClass('d-flex');
-    }
-}
-
 document.addEventListener('DOMContentLoaded', function() {
+
+    /**
+     * FIX: Hitung total bobot per kolom PL
+     * Mendukung input desimal (0.25) DAN persen (25) secara otomatis.
+     * Tampilkan selalu dalam format persen untuk konsistensi UX.
+     */
     function calculatePlTotals() {
         const numPlCols = $('#tblCplPlMatrix thead tr:last th.pl-header-col').length;
         if (!numPlCols) return;
 
         for (let colIdx = 0; colIdx < numPlCols; colIdx++) {
-            let colTotal = 0;
-            let isDecimalMode = false;
+            let colTotalDecimal = 0; // selalu simpan dalam desimal (0–1)
             let hasValue = false;
 
             $('#tblCplPlMatrix tbody tr').each(function() {
-                const $cell = $(this).find('td.cell-bobot').eq(colIdx);
+                const $cell  = $(this).find('td.cell-bobot').eq(colIdx);
                 const $input = $cell.find('.input-matrix-bobot');
                 let valStr = '';
 
@@ -254,48 +299,36 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
 
                 if (valStr !== '' && valStr !== '-') {
-                    const val = parseFloat(valStr.replace(',', '.')) || 0;
-                    if (val > 0 && val <= 1) isDecimalMode = true;
-                    colTotal += val;
+                    let val = parseFloat(valStr.replace(',', '.')) || 0;
+                    // Auto-normalize: jika input persen (> 1 dan <= 100), bagi 100
+                    if (val > 1 && val <= 100) val = val / 100;
+                    colTotalDecimal += val;
                     hasValue = true;
                 }
             });
 
-            colTotal = Math.round(colTotal * 10000) / 10000;
+            colTotalDecimal = Math.round(colTotalDecimal * 10000) / 10000;
+            const colTotalPct = Math.round(colTotalDecimal * 1000) / 10; // persen dengan 1 desimal
 
             const $totalCell = $('#tblCplPlMatrix tfoot td.col-total-pl').eq(colIdx);
-            const $badge = $totalCell.find('.col-total-badge');
+            const $badge     = $totalCell.find('.col-total-badge');
 
             if ($badge.length) {
-                const formatted = colTotal.toFixed(2).replace('.', ',');
-                $badge.text(formatted);
+                $badge.text(colTotalPct.toFixed(1).replace('.', ',') + '%');
 
-                let badgeBg = '#6c757d';
-                let badgeColor = '#ffffff';
-                let badgeTitle = 'Belum ada bobot (0,00)';
+                let badgeBg = '#6c757d', badgeColor = '#ffffff', badgeTitle = 'Belum ada bobot (0%)';
 
-                const isIdeal = Math.abs(colTotal - 1.0) < 0.001 || Math.abs(colTotal - 100) < 0.1;
-                const targetVal = isDecimalMode ? 1.0 : 100;
-
-                if (!hasValue || colTotal === 0) {
-                    badgeBg = '#6c757d';
-                    badgeColor = '#ffffff';
-                    badgeTitle = 'Belum ada bobot (0,00)';
-                } else if (isIdeal) {
-                    badgeBg = '#28a745'; // Green
-                    badgeColor = '#ffffff';
-                    badgeTitle = 'Sesuai / Ideal (1,00 / 100%)';
-                } else if (colTotal > targetVal) {
-                    badgeBg = '#dc3545'; // Red
-                    badgeColor = '#ffffff';
-                    badgeTitle = 'Melebihi batas maksimal (Maksimal 1,00 / 100%)';
+                if (!hasValue || colTotalDecimal === 0) {
+                    badgeBg = '#6c757d'; badgeColor = '#ffffff'; badgeTitle = 'Belum ada bobot (0%)';
+                } else if (Math.abs(colTotalDecimal - 1.0) < 0.001) {
+                    badgeBg = '#28a745'; badgeColor = '#ffffff'; badgeTitle = 'Sesuai standar OBE (100%)';
+                } else if (colTotalDecimal > 1.0001) {
+                    badgeBg = '#dc3545'; badgeColor = '#ffffff'; badgeTitle = 'Melebihi batas maksimal 100%!';
                 } else {
-                    badgeBg = '#ffc107'; // Yellow
-                    badgeColor = '#111111';
-                    badgeTitle = 'Belum mencapai 1,00 / 100%';
+                    badgeBg = '#fd7e14'; badgeColor = '#ffffff'; badgeTitle = `Belum mencapai 100% (baru ${colTotalPct.toFixed(1)}%)`;
                 }
 
-                $badge.attr('style', `background-color: ${badgeBg} !important; color: ${badgeColor} !important; font-size: 13px; border-radius: 6px; padding: 4px 10px;`);
+                $badge.attr('style', `background-color:${badgeBg}!important; color:${badgeColor}!important; font-size:13px; border-radius:6px; padding:4px 10px;`);
                 $badge.attr('title', badgeTitle);
             }
         }
@@ -305,36 +338,32 @@ document.addEventListener('DOMContentLoaded', function() {
         calculatePlTotals();
     });
 
+    // FIX: Validasi submit — auto-normalize sebelum cek
     $('#formCplPlMatrix').on('submit', function(e) {
         const numPlCols = $('#tblCplPlMatrix thead tr:last th.pl-header-col').length;
-        let hasError = false;
-        let errorMessage = '';
+        let hasError = false, errorMessage = '';
 
         for (let colIdx = 0; colIdx < numPlCols; colIdx++) {
-            let colTotal = 0;
+            let colTotalDecimal = 0;
             const $plHeader = $('#tblCplPlMatrix thead tr:last th.pl-header-col').eq(colIdx);
             const plKode = $plHeader.find('span').text().trim() || `PL Kolom ${colIdx + 1}`;
 
             $('#tblCplPlMatrix tbody tr').each(function() {
-                const $cell = $(this).find('td.cell-bobot').eq(colIdx);
+                const $cell  = $(this).find('td.cell-bobot').eq(colIdx);
                 const $input = $cell.find('.input-matrix-bobot');
                 let valStr = $input.length ? $input.val() : $.trim($cell.find('.view-mode').text()).replace(',', '.');
-
                 if (valStr !== '' && valStr !== '-') {
-                    const val = parseFloat(valStr.replace(',', '.')) || 0;
-                    colTotal += val;
+                    let val = parseFloat(valStr.replace(',', '.')) || 0;
+                    if (val > 1 && val <= 100) val = val / 100; // normalize
+                    colTotalDecimal += val;
                 }
             });
 
-            colTotal = Math.round(colTotal * 10000) / 10000;
+            colTotalDecimal = Math.round(colTotalDecimal * 10000) / 10000;
 
-            if (colTotal > 1.0001 && colTotal <= 100.001) {
+            if (colTotalDecimal > 1.0001) {
                 hasError = true;
-                errorMessage = `Total akumulasi bobot untuk Profil Lulusan '${plKode}' adalah ${colTotal.toFixed(2).replace('.', ',')}. Total bobot per PL TIDAK BOLEH melebihi 1,00. Silakan periksa kembali!`;
-                break;
-            } else if (colTotal > 100.001) {
-                hasError = true;
-                errorMessage = `Total akumulasi bobot untuk Profil Lulusan '${plKode}' adalah ${colTotal.toFixed(2).replace('.', ',')}%. Total bobot per PL TIDAK BOLEH melebihi 100%. Silakan periksa kembali!`;
+                errorMessage = `Total bobot untuk Profil Lulusan '${plKode}' adalah ${(colTotalDecimal * 100).toFixed(1)}%. Total per PL TIDAK BOLEH melebihi 100%!`;
                 break;
             }
         }

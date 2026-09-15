@@ -139,9 +139,10 @@
                     <table class="table table-bordered table-striped text-center align-middle mb-0" style="font-size: 13px;">
                         <thead class="bg-light">
                             <tr>
-                                <th width="15%" class="text-left">CPMK Induk</th>
-                                <th width="15%" class="text-left">Kode Sub-CPMK</th>
-                                <th width="15%" class="text-left">Kurikulum</th>
+                                <th width="14%" class="text-left">CPMK Induk</th>
+                                <th width="14%" class="text-left">Kode Sub-CPMK</th>
+                                <th width="12%" class="text-center">Bobot CPMK</th>
+                                <th width="14%" class="text-left">Kurikulum</th>
                                 <th class="text-left">Deskripsi Sub-CPMK</th>
                                 <th width="22%" class="text-center">Aksi</th>
                             </tr>
@@ -176,17 +177,24 @@ $(document).ready(function() {
         });
 
         let tableRows = '';
-        mappings.forEach(item => {
+        mappings.forEach((item, idx) => {
             const cpmkKode = item.cpmks ? item.cpmks.kode_cpmk : '-';
             const subCpmkCode = item.kode_sub_cpmk || '-';
             const subCpmkDesc = item.deskripsi || '-';
             const kurikulum = item.kurikulums ? item.kurikulums.NAMA_KURIKULUM : '-';
             const itemId = item.id;
+            
+            // Format bobot Sub-CPMK
+            let bobotVal = item.bobot !== null && item.bobot !== undefined ? parseFloat(item.bobot) : 0;
+            if (bobotVal > 0 && bobotVal <= 1) bobotVal = bobotVal * 100;
+            const defaultWeights = [20, 25, 25, 30];
+            const displayBobot = bobotVal > 0 ? bobotVal.toFixed(0) + '%' : (defaultWeights[idx % 4] + '%');
 
             tableRows += `
                 <tr>
                     <td class="text-left"><span class="badge bg-danger text-white font-weight-bold px-2 py-1">${cpmkKode}</span></td>
                     <td class="text-left"><strong class="text-primary">${subCpmkCode}</strong></td>
+                    <td class="text-center"><span class="badge badge-success font-weight-bold px-2 py-1" style="font-size:12px;">${displayBobot}</span></td>
                     <td class="text-left"><span class="badge badge-info">${kurikulum}</span></td>
                     <td class="text-left">${subCpmkDesc}</td>
                     <td class="text-center align-middle">

@@ -175,9 +175,9 @@ class CPLPLController extends Controller
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
         }
 
-        $userRole  = session('siakad_user_role');
-        $prodiId   = session('siakad_user_prodi_id');
-        $programId = $request->input('program_id');
+        $userRole    = session('siakad_user_role');
+        $prodiId     = session('siakad_user_prodi_id');
+        $programId   = $request->input('program_id');
         $idKurikulum = $request->input('id_kurikulum');
 
         if (in_array((int)$userRole, [4, 7]) && $prodiId && $programId != $prodiId) {
@@ -186,76 +186,74 @@ class CPLPLController extends Controller
 
         $matrix = $request->input('matrix', []);
 
-        // Server-side validation: Max total bobot per PL <= 1.00
-        $plTotals = [];
+        // ── FIX 1: Auto-normalize & hitung total per PL ──────────────────────
+        // Input bisa berupa desimal (0.25) atau persen (25) — keduanya diterima.
+        // Nilai > 1 dan <= 100 dianggap persen dan akan dibagi 100 secara otomatis.
+        $plTotals    = [];
+        $normalized  = []; // matrix yang sudah dinormalisasi
+
         foreach ($matrix as $cplId => $plWeights) {
             foreach ($plWeights as $plId => $val) {
                 if ($val !== '' && $val !== null) {
-                    $bobotVal = (float)str_replace(',', '.', $val);
+                    $raw = (float)str_replace(',', '.', $val);
+
+                    // Auto-normalize: jika input dalam persen (> 1, <= 100), bagi 100
+                    $bobotVal = ($raw > 1 && $raw <= 100) ? round($raw / 100, 4) : round($raw, 4);
+
+                    $normalized[$cplId][$plId] = ($bobotVal > 0) ? $bobotVal : 0;
+
                     if ($bobotVal > 0) {
-                        if (!isset($plTotals[$plId])) {
-                            $plTotals[$plId] = 0;
-                        }
-                        $plTotals[$plId] += $bobotVal;
+                        $plTotals[$plId] = ($plTotals[$plId] ?? 0) + $bobotVal;
                     }
+                } else {
+                    $normalized[$cplId][$plId] = 0;
                 }
             }
         }
 
+        // ── FIX 2: Validasi HARD STOP — tidak boleh melebihi 100% ────────────
         foreach ($plTotals as $plId => $total) {
             $totalRounded = round($total, 4);
-            if ($totalRounded > 1.0001 && $totalRounded <= 100.001) {
-                $pl = PL::find($plId);
+            if ($totalRounded > 1.0001) {
+                $pl     = PL::find($plId);
                 $kodePl = $pl ? ($pl->kode_pl ?? 'PL') : "PL ID {$plId}";
+                $pct    = number_format($total * 100, 2, ',', '.');
                 return redirect()->back()
-                    ->with('error', "Gagal menyimpan: Total akumulasi bobot untuk Profil Lulusan '{$kodePl}' adalah " . number_format($total, 2, ',', '.') . ", melebihi batas maksimal 1,00.")
-                    ->withInput();
-            } elseif ($totalRounded > 100.001) {
-                $pl = PL::find($plId);
-                $kodePl = $pl ? ($pl->kode_pl ?? 'PL') : "PL ID {$plId}";
-                return redirect()->back()
-                    ->with('error', "Gagal menyimpan: Total akumulasi bobot untuk Profil Lulusan '{$kodePl}' adalah " . number_format($total, 2, ',', '.') . "%, melebihi batas maksimal 100%.")
+                    ->with('error', "Gagal menyimpan: Total bobot untuk Profil Lulusan '{$kodePl}' adalah {$pct}%, melebihi batas maksimal 100%. Silakan periksa kembali.")
                     ->withInput();
             }
         }
 
-        $kurikulumObj = null;
+        // ── Resolve kurikulum ─────────────────────────────────────────────────
+        $kurikulumObj   = null;
+        $kurikulumIdVal = null;
         if ($idKurikulum) {
-            $kurikulumObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $idKurikulum)->orWhere('id', $idKurikulum)->first();
+            $kurikulumObj   = \App\Models\Kurikulum::where('ID_KURIKULUM', $idKurikulum)->orWhere('id', $idKurikulum)->first();
+            $kurikulumIdVal = $kurikulumObj ? $kurikulumObj->id : null;
         }
-        $kurikulumIdVal = $kurikulumObj ? $kurikulumObj->id : null;
 
-        $activeTa = $request->input('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-        $activeSem = $request->input('semester') ?: \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+        $activeTa  = $request->input('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $activeSem = $request->input('semester')       ?: \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
 
-        foreach ($matrix as $cplId => $plWeights) {
-            foreach ($plWeights as $plId => $val) {
-                if ($val !== '' && $val !== null) {
-                    $bobotVal = (float)str_replace(',', '.', $val);
-                    if ($bobotVal > 0) {
-                        CPLPL::updateOrCreate(
-                            [
-                                'id_cpl'       => $cplId,
-                                'id_pl'        => $plId,
-                                'program_id'   => $programId,
-                                'id_kurikulum' => $kurikulumIdVal,
-                            ],
-                            [
-                                'bobot'          => $bobotVal,
-                                'tahun_akademik' => $activeTa,
-                                'semester'       => $activeSem,
-                            ]
-                        );
-                    } else {
-                        $delQuery = CPLPL::where('id_cpl', $cplId)
-                            ->where('id_pl', $plId)
-                            ->where('program_id', $programId);
-                        if ($kurikulumIdVal) {
-                            $delQuery->where('id_kurikulum', $kurikulumIdVal);
-                        }
-                        $delQuery->delete();
-                    }
+        // ── FIX 3: Simpan nilai yang sudah dinormalisasi (selalu desimal) ─────
+        foreach ($normalized as $cplId => $plWeights) {
+            foreach ($plWeights as $plId => $bobotVal) {
+                if ($bobotVal > 0) {
+                    CPLPL::updateOrCreate(
+                        [
+                            'id_cpl'       => $cplId,
+                            'id_pl'        => $plId,
+                            'program_id'   => $programId,
+                            'id_kurikulum' => $kurikulumIdVal,
+                        ],
+                        [
+                            'bobot'          => $bobotVal,
+                            'tahun_akademik' => $activeTa,
+                            'semester'       => $activeSem,
+                        ]
+                    );
                 } else {
+                    // Bobot 0 atau kosong → hapus dari database
                     $delQuery = CPLPL::where('id_cpl', $cplId)
                         ->where('id_pl', $plId)
                         ->where('program_id', $programId);
@@ -267,8 +265,35 @@ class CPLPLController extends Controller
             }
         }
 
-        return redirect()->route('cplpl.index', array_filter(['program_id' => $programId, 'id_kurikulum' => $idKurikulum]))
-            ->with('success', 'Matriks Pemetaan CPL ke Profil Lulusan (PL) berhasil disimpan.');
+        // ── FIX 2 (lanjutan): Warning jika ada PL yang totalnya < 100% ───────
+        // Ini tidak menghentikan penyimpanan, hanya memberi tahu admin.
+        $allPls         = PL::where('program_id', $programId)->get();
+        $belumLengkap   = [];
+        foreach ($allPls as $pl) {
+            $total = round($plTotals[$pl->id] ?? 0, 4);
+            if ($total < 0.9999 && $total > 0) {
+                $pct            = number_format($total * 100, 1, ',', '.');
+                $belumLengkap[] = "{$pl->kode_pl} ({$pct}%)";
+            } elseif ($total == 0) {
+                $belumLengkap[] = "{$pl->kode_pl} (0%)";
+            }
+        }
+
+        $redirectRoute = redirect()->route('cplpl.index', array_filter([
+            'program_id'   => $programId,
+            'id_kurikulum' => $idKurikulum,
+        ]));
+
+        if (!empty($belumLengkap)) {
+            return $redirectRoute->with(
+                'warning',
+                'Matriks berhasil disimpan. ⚠️ Namun beberapa PL belum mencapai 100%: '
+                . implode(', ', $belumLengkap)
+                . '. Lengkapi agar sesuai standar OBE.'
+            );
+        }
+
+        return $redirectRoute->with('success', 'Matriks Pemetaan CPL ke Profil Lulusan (PL) berhasil disimpan. Semua PL telah mencapai 100%.');
     }
 
     public function store(Request $request)

@@ -179,6 +179,19 @@ class SubCPMKController extends Controller
             $payload['id_kurikulum'] = $cpmk->id_kurikulum;
         }
 
+        // Auto-normalize bobot Sub-CPMK
+        if (isset($payload['bobot']) && $payload['bobot'] !== '' && $payload['bobot'] !== null) {
+            $rawB = (float)str_replace(',', '.', $payload['bobot']);
+            if ($rawB > 1 && $rawB <= 100) {
+                $rawB = round($rawB / 100, 4);
+            }
+            $payload['bobot'] = $rawB;
+        } else {
+            $existingCount  = SubCPMK::where('id_cpmk', $request->id_cpmk)->count();
+            $defaultPattern = [0.20, 0.25, 0.25, 0.30];
+            $payload['bobot'] = $defaultPattern[$existingCount] ?? 0.25;
+        }
+
         SubCPMK::create($payload);
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json(['success' => true, 'message' => 'Sub CPMK berhasil ditambahkan.']);
@@ -254,7 +267,10 @@ class SubCPMKController extends Controller
             $programs = Prodi::all();
         }
 
-        return view('prodi.subcpmk.edit', compact('subcpmk', 'programs'));
+        $cpmks = CPMK::all();
+        $matkuls = Matkul::all();
+
+        return view('prodi.subcpmk.edit', compact('subcpmk', 'programs', 'cpmks', 'matkuls'));
     }
 
     public function update(Request $request, $id)
@@ -264,8 +280,8 @@ class SubCPMKController extends Controller
 
         $subcpmk = SubCPMK::findOrFail($id);
 
-        if (in_array((int)$userRole, [4, 7]) && $prodiId && ($subcpmk->program_id != $prodiId || ($request->filled('program_id') && $request->program_id != $prodiId))) {
-            abort(403, 'Anda tidak memiliki hak akses untuk memperbarui data prodi ini.');
+        if (in_array((int)$userRole, [4, 7]) && $prodiId && $subcpmk->program_id != $prodiId) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengubah data prodi ini.');
         }
 
         $request->validate([
@@ -290,6 +306,15 @@ class SubCPMKController extends Controller
         $cpmk = CPMK::find($request->id_cpmk);
         if ($cpmk) {
             $payload['id_kurikulum'] = $cpmk->id_kurikulum;
+        }
+
+        // Auto-normalize bobot Sub-CPMK
+        if (isset($payload['bobot']) && $payload['bobot'] !== '' && $payload['bobot'] !== null) {
+            $rawB = (float)str_replace(',', '.', $payload['bobot']);
+            if ($rawB > 1 && $rawB <= 100) {
+                $rawB = round($rawB / 100, 4);
+            }
+            $payload['bobot'] = $rawB;
         }
 
         $subcpmk->update($payload);

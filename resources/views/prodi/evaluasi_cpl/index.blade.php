@@ -232,6 +232,11 @@
                 <i class="fas fa-file-invoice mr-1"></i> Dokumen CP Mahasiswa
             </a>
         </li>
+        <li class="nav-item">
+            <a class="nav-link {{ $activeTab == 'evaluasi-pl' ? 'active' : '' }}" id="tab-evaluasi-pl" data-toggle="tab" href="#evaluasi-pl" role="tab">
+                <i class="fas fa-briefcase mr-1"></i> Evaluasi Profil Lulusan (PL)
+            </a>
+        </li>
     </ul>
 
     <div class="tab-content" id="evaluasiTabContent">
@@ -309,18 +314,111 @@
             </div>
         </div>
 
-        {{-- PAGE 27: TAB 2 - EVALUASI CP TIAP SIKLUS --}}
+        {{-- PAGE 27: TAB 2 - EVALUASI CP TIAP SIKLUS (SEMESTER & TAHUN) --}}
         <div class="tab-pane fade {{ $activeTab == 'siklus' ? 'show active' : '' }}" id="siklus" role="tabpanel">
+            
+            {{-- SECTION 1: SIKLUS TIAP SEMESTER (GANJIL vs GENAP & SEMESTER 1-8) --}}
             <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
                 <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
                     <span class="text-primary font-weight-bold" style="font-size: 16px;">
-                        <i class="fas fa-sync-alt mr-2"></i> Evaluasi CP tiap Siklus & Tindakan Evaluasi
+                        <i class="fas fa-sync-alt mr-2"></i> Evaluasi CP tiap Siklus Semester (Ganjil vs Genap & Semester 1 - 8)
                     </span>
                     <div style="font-size: 12px;" class="d-flex align-items-center gap-2">
-                        <span class="badge badge-priority-p px-2 py-1">P (Priority): Prioritas Perbaikan</span>
-                        <span class="badge badge-improvement-i px-2 py-1 ml-1">I (Improvement): Perlu Peningkatan</span>
-                        <span class="badge badge-maintained-m px-2 py-1 ml-1">M (Maintained): Dipertahankan</span>
+                        <span class="badge badge-priority-p px-2 py-1">P (Priority): Perbaikan (<70)</span>
+                        <span class="badge badge-improvement-i px-2 py-1 ml-1">I (Improvement): Peningkatan (70-79)</span>
+                        <span class="badge badge-maintained-m px-2 py-1 ml-1">M (Maintained): Dipertahankan (≥80)</span>
                     </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-bordered text-center align-middle mb-0 text-dark" style="font-size: 13px; color: #000;">
+                            <thead style="background-color: #e2e6ea; color: #000;" class="font-weight-bold">
+                                <tr>
+                                    <th rowspan="2" style="width: 40px; vertical-align: middle;">No</th>
+                                    <th rowspan="2" style="width: 110px; vertical-align: middle;">KODE CP</th>
+                                    <th colspan="2" style="background-color: #b8daff; vertical-align: middle;">SIKLUS GANJIL</th>
+                                    <th colspan="2" style="background-color: #bee5eb; vertical-align: middle;">SIKLUS GENAP</th>
+                                    <th colspan="8" style="background-color: #d6d8d9; vertical-align: middle;">BREAKDOWN PER SEMESTER</th>
+                                </tr>
+                                <tr style="background-color: #f8f9fa;">
+                                    <th style="min-width: 90px; background-color: #d6e9fc;">Nilai</th>
+                                    <th style="min-width: 80px; background-color: #d6e9fc;">Tindakan</th>
+                                    <th style="min-width: 90px; background-color: #d1ecf1;">Nilai</th>
+                                    <th style="min-width: 80px; background-color: #d1ecf1;">Tindakan</th>
+                                    <th style="min-width: 55px;">Sem 1</th>
+                                    <th style="min-width: 55px;">Sem 2</th>
+                                    <th style="min-width: 55px;">Sem 3</th>
+                                    <th style="min-width: 55px;">Sem 4</th>
+                                    <th style="min-width: 55px;">Sem 5</th>
+                                    <th style="min-width: 55px;">Sem 6</th>
+                                    <th style="min-width: 55px;">Sem 7</th>
+                                    <th style="min-width: 55px;">Sem 8</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($cpls as $index => $cpl)
+                                    @php
+                                        $cplCode = $cpl->kode_cpl ?: 'CP-' . ($index + 1);
+                                        $semData = $siklusSemesterMatrix[$cpl->id] ?? [];
+                                        
+                                        $valGanjil100 = $semData['ganjil'] ?? null;
+                                        $valGenap100  = $semData['genap'] ?? null;
+
+                                        $valGanjilDisp = ($valGanjil100 !== null) ? ($skalaMode == '4' ? number_format($valGanjil100 / 25, 2) : number_format($valGanjil100, 1)) : '-';
+                                        $valGenapDisp  = ($valGenap100 !== null)  ? ($skalaMode == '4' ? number_format($valGenap100 / 25, 2)  : number_format($valGenap100, 1))  : '-';
+
+                                        $stGanjil = $semData['status_ganjil'] ?? ['status' => '-', 'badge' => 'badge-secondary'];
+                                        $stGenap  = $semData['status_genap'] ?? ['status' => '-', 'badge' => 'badge-secondary'];
+                                    @endphp
+                                    <tr>
+                                        <td class="font-weight-bold bg-light">{{ $index + 1 }}</td>
+                                        <td class="font-weight-bold text-primary">{{ $cplCode }}</td>
+                                        
+                                        {{-- Ganjil --}}
+                                        <td class="font-weight-bold">{{ $valGanjilDisp }}</td>
+                                        <td>
+                                            <span class="badge {{ $stGanjil['badge'] }} px-2 py-1" style="font-size: 11px;">
+                                                {{ $stGanjil['status'] }}
+                                            </span>
+                                        </td>
+
+                                        {{-- Genap --}}
+                                        <td class="font-weight-bold">{{ $valGenapDisp }}</td>
+                                        <td>
+                                            <span class="badge {{ $stGenap['badge'] }} px-2 py-1" style="font-size: 11px;">
+                                                {{ $stGenap['status'] }}
+                                            </span>
+                                        </td>
+
+                                        {{-- Semester 1 - 8 Breakdown --}}
+                                        @for($s = 1; $s <= 8; $s++)
+                                            @php
+                                                $sVal100 = $semData['semesters'][$s] ?? null;
+                                                $sValDisp = ($sVal100 !== null) ? ($skalaMode == '4' ? number_format($sVal100 / 25, 2) : number_format($sVal100, 1)) : '-';
+                                                $bgSem = ($s % 2 != 0) ? '#f4f8ff' : '#ffffff';
+                                            @endphp
+                                            <td style="background-color: {{ $bgSem }}; font-size: 12px;" class="{{ $sVal100 !== null ? 'font-weight-bold' : 'text-muted' }}">
+                                                {{ $sValDisp }}
+                                            </td>
+                                        @endfor
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="14" class="py-4 text-muted font-weight-bold">Belum ada data CPL.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            {{-- SECTION 2: SIKLUS TIAP TAHUN AKADEMIK / ANGKATAN --}}
+            <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
+                <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
+                    <span class="text-secondary font-weight-bold" style="font-size: 15px;">
+                        <i class="fas fa-calendar-alt mr-2"></i> Evaluasi CP tiap Siklus Multi-Tahun
+                    </span>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
@@ -349,17 +447,17 @@
                                     @php
                                         $cplCode = $cpl->kode_cpl ?: 'CP-' . ($index + 1);
                                         $sData = $siklusMatrix[$cpl->id] ?? [];
-                                        $val1_100 = $sData['siklus1'] ?? 75;
-                                        $val2_100 = $sData['siklus2'] ?? 80;
+                                        $val1_100 = $sData['siklus1'] ?? null;
+                                        $val2_100 = $sData['siklus2'] ?? null;
 
-                                        $val1_disp = $skalaMode == '4' ? number_format($val1_100 / 25, 2) : number_format($val1_100, 1);
-                                        $val2_disp = $skalaMode == '4' ? number_format($val2_100 / 25, 2) : number_format($val2_100, 1);
+                                        $val1_disp = ($val1_100 !== null) ? ($skalaMode == '4' ? number_format($val1_100 / 25, 2) : number_format($val1_100, 1)) : '-';
+                                        $val2_disp = ($val2_100 !== null) ? ($skalaMode == '4' ? number_format($val2_100 / 25, 2) : number_format($val2_100, 1)) : '-';
 
-                                        $st1 = $val1_100 < 70 ? 'P' : ($val1_100 < 80 ? 'I' : 'M');
-                                        $st2 = $val2_100 < 70 ? 'P' : ($val2_100 < 80 ? 'I' : 'M');
+                                        $st1 = ($val1_100 === null) ? '-' : ($val1_100 < 70 ? 'P' : ($val1_100 < 80 ? 'I' : 'M'));
+                                        $st2 = ($val2_100 === null) ? '-' : ($val2_100 < 70 ? 'P' : ($val2_100 < 80 ? 'I' : 'M'));
 
-                                        $c1 = $st1 == 'P' ? '#dc3545' : ($st1 == 'I' ? '#fd7e14' : '#28a745');
-                                        $c2 = $st2 == 'P' ? '#dc3545' : ($st2 == 'I' ? '#fd7e14' : '#28a745');
+                                        $c1 = $st1 == 'P' ? '#dc3545' : ($st1 == 'I' ? '#fd7e14' : ($st1 == 'M' ? '#28a745' : '#6c757d'));
+                                        $c2 = $st2 == 'P' ? '#dc3545' : ($st2 == 'I' ? '#fd7e14' : ($st2 == 'M' ? '#28a745' : '#6c757d'));
                                     @endphp
                                     <tr>
                                         <td class="font-weight-bold bg-light">{{ $index + 1 }}</td>
@@ -372,7 +470,7 @@
                                         <td class="font-weight-bold" style="color: {{ $c2 }};">{{ $st2 }}</td>
 
                                         <td class="font-weight-bold">
-                                            <span class="badge {{ $sData['badge_class'] ?? 'badge-success' }} px-3 py-2" style="font-size: 13px;">
+                                            <span class="badge {{ $sData['badge_class'] ?? 'badge-secondary' }} px-3 py-2" style="font-size: 13px;">
                                                 {{ $st2 }}
                                             </span>
                                         </td>
@@ -743,6 +841,75 @@
                         </div>
                     </div>
                 @endif
+            </div>
+        </div>
+
+        {{-- TAB 8 - EVALUASI PROFIL LULUSAN (PL - LAYER 1) --}}
+        <div class="tab-pane fade {{ $activeTab == 'evaluasi-pl' ? 'show active' : '' }}" id="evaluasi-pl" role="tabpanel">
+            <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
+                <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
+                    <span class="text-primary font-weight-bold" style="font-size: 16px;">
+                        <i class="fas fa-briefcase mr-2"></i> Evaluasi Ketercapaian Profil Lulusan (PL)
+                    </span>
+                    <small class="text-muted font-weight-medium">Dihitung dari Matriks CPL-PL (Total Bobot CPL per PL = 100%)</small>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-bordered text-center align-middle mb-0 text-dark" style="font-size: 13.5px; color: #000;">
+                            <thead class="bg-light font-weight-bold text-dark">
+                                <tr>
+                                    <th width="50px">No</th>
+                                    <th width="120px">Kode PL</th>
+                                    <th class="text-left">Deskripsi Profil Lulusan</th>
+                                    <th width="130px">Bobot CPL</th>
+                                    <th width="140px">Skor Ketercapaian</th>
+                                    <th width="160px">Status Attainment</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($pls as $index => $pl)
+                                    @php $att = $plAttainment[$pl->id] ?? null; @endphp
+                                    <tr>
+                                        <td class="font-weight-bold bg-light">{{ $loop->iteration }}</td>
+                                        <td><span class="badge badge-primary px-3 py-1 font-weight-bold" style="font-size:12.5px;">{{ $pl->kode_pl }}</span></td>
+                                        <td class="text-left font-weight-bold">{{ $pl->deskripsi_pl }}</td>
+                                        <td>
+                                            <span class="badge badge-info px-2 py-1" style="font-size:12px;">
+                                                {{ $att['weight_sum'] ?? 100 }}% CPL
+                                            </span>
+                                        </td>
+                                        <td class="font-weight-bold">
+                                            @if($att && $att['score_100'] !== null)
+                                                <span class="text-success" style="font-size:14px;">
+                                                    {{ $skalaMode === '4' ? number_format($att['score_4'], 2) : number_format($att['score_100'], 1) }}
+                                                </span>
+                                            @else
+                                                <span class="text-muted">–</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            @if($att && $att['status'] === 'Tercapai')
+                                                <span class="badge badge-success px-3 py-2 font-weight-bold" style="font-size:12px;">
+                                                    <i class="fas fa-check-circle mr-1"></i> Tercapai
+                                                </span>
+                                            @elseif($att && $att['status'] === 'Perlu Peningkatan')
+                                                <span class="badge badge-warning text-dark px-3 py-2 font-weight-bold" style="font-size:12px;">
+                                                    <i class="fas fa-exclamation-triangle mr-1"></i> Perlu Peningkatan
+                                                </span>
+                                            @else
+                                                <span class="badge badge-secondary px-3 py-2 font-weight-bold" style="font-size:12px;">
+                                                    Belum Ada Data
+                                                </span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="6" class="text-muted py-4">Belum ada data Profil Lulusan (PL) yang dikonfigurasi.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </div>
 

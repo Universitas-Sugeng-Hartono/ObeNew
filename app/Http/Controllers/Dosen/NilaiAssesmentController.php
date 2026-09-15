@@ -802,14 +802,27 @@ class NilaiAssesmentController extends Controller
     /**
      * KALKULASI OBE PER MAHASISWA
      */
-    private function calculateObeForStudent($nim, $programId, $tahunAjaran)
+    private function calculateObeForStudent($nim, $programId, $tahunAjaran, $idKurikulum = null)
     {
-        // Cari semua CPL untuk prodi ini
-        $cpls = CPL::where('program_id', $programId)->get();
+        // Cari CPL untuk prodi & kurikulum ini
+        $cplQuery = CPL::where('program_id', $programId);
+        if ($idKurikulum) {
+            $cplQuery->where(function($q) use ($idKurikulum) {
+                $q->where('id_kurikulum', $idKurikulum);
+            });
+        }
+        $cpls = $cplQuery->get();
 
         foreach ($cpls as $cpl) {
-            // Cari pemetaan CPMK - CPL
-            $mappings = CPMKCPL::where('id_cpl', $cpl->id)->get();
+            // Cari pemetaan CPMK - CPL (sesuai kurikulum jika ada)
+            $mappingQuery = CPMKCPL::where('id_cpl', $cpl->id);
+            if ($idKurikulum) {
+                $mappingQuery->where(function($q) use ($idKurikulum) {
+                    $q->where('id_kurikulum', $idKurikulum)
+                      ->orWhereNull('id_kurikulum');
+                });
+            }
+            $mappings = $mappingQuery->get();
 
             $totalWeightedCpmk = 0;
             $totalCpmkWeight = 0;
@@ -878,20 +891,31 @@ class NilaiAssesmentController extends Controller
             return null;
         }
 
-        $totalSubCpmkScore     = 0;
+        $totalWeightedSubScore = 0;
+        $totalSubWeight        = 0;
         $countSubCpmkWithScore = 0;
 
-        foreach ($subCpmks as $subCpmk) {
+        $defaultPattern = [0.20, 0.25, 0.25, 0.30];
+
+        foreach ($subCpmks as $idx => $subCpmk) {
             $subCpmkScore = $this->calculateStudentSubCpmkScore($nim, $subCpmk->id);
             if ($subCpmkScore !== null) {
-                $totalSubCpmkScore    += $subCpmkScore;
+                // Tentukan bobot Sub-CPMK terhadap CPMK
+                $rawBobot = (float)($subCpmk->bobot ?? 0);
+                if ($rawBobot > 1 && $rawBobot <= 100) {
+                    $rawBobot = $rawBobot / 100;
+                }
+                $subWeight = ($rawBobot > 0) ? $rawBobot : ($defaultPattern[$idx] ?? 0.25);
+
+                $totalWeightedSubScore += ($subCpmkScore * $subWeight);
+                $totalSubWeight        += $subWeight;
                 $countSubCpmkWithScore++;
             }
         }
 
         // Hanya kembalikan nilai jika minimal 1 Sub-CPMK punya bobot & nilai
-        if ($countSubCpmkWithScore > 0) {
-            return $totalSubCpmkScore / $countSubCpmkWithScore;
+        if ($countSubCpmkWithScore > 0 && $totalSubWeight > 0) {
+            return $totalWeightedSubScore / $totalSubWeight;
         }
 
         // Sub-CPMK ada tapi Bobot Assessment belum dikonfigurasi → null

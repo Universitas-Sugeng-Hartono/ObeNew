@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\{SiakadController, DashboardController, LoginController};
 use App\Http\Controllers\Admin\{ProdiController, KurikulumController, DosenController, DosenMatkulController, MahasiswaController, MataKuliahController, SettingController, SkalaNilaiController};
-use App\Http\Controllers\Prodi\{PLController, CPLController, CPLPLController, CPMKController, CPMKCPLController, MKCPMKController, SubCPMKController, EvaluasiCPLController};
+use App\Http\Controllers\Prodi\{PLController, CPLController, CPLPLController, CPMKController, CPMKCPLController, MKCPMKController, MKCPLController, SubCPMKController, EvaluasiCPLController};
 use App\Http\Controllers\Dosen\{AssesmentController, BobotAssesmentController, NilaiAssesmentController, NilaiController, HasilController, StatistikController};
 
 
@@ -79,6 +79,13 @@ Route::middleware('checkToken')->group(function () {
         Route::resource('mkcpmk', MKCPMKController::class);
         Route::get('/get-matkulss-by-prodi/{id}', [MKCPMKController::class, 'getMatkulssByProdi']);
         Route::get('/get-cpmk-by-prodi/{id}', [MKCPMKController::class, 'getCPMKByProdi']);
+
+        // ─── MK-CPL: Bobot langsung Mata Kuliah → CPL (Sheet MK-CPL di Excel OBE) ───
+        Route::post('/mkcpl/matrix', [MKCPLController::class, 'storeMatrix'])->name('mkcpl.store_matrix');
+        Route::post('/mkcpl/copy-matrix', [MKCPLController::class, 'copyMatrix'])->name('mkcpl.copy_matrix');
+        Route::get('/mkcpl/matrix-data', [MKCPLController::class, 'getMatrixData'])->name('mkcpl.matrix_data');
+        Route::get('/get-matkul-mkcpl-by-prodi/{id}', [MKCPLController::class, 'getMatkulByProdi']);
+        Route::resource('mkcpl', MKCPLController::class);
 
         Route::post('/subcpmk/copy', [SubCPMKController::class, 'copySubCpmk'])->name('subcpmk.copy');
         Route::resource('subcpmk', SubCPMKController::class);

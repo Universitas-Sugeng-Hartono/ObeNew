@@ -13,6 +13,7 @@ class SubCPMK extends Model
         'id',
         'kode_sub_cpmk',
         'deskripsi',
+        'bobot',
         'id_cpmk',
         'id_matkul',
         'id_kurikulum',

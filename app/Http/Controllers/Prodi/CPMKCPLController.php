@@ -352,6 +352,10 @@ class CPMKCPLController extends Controller
                         if ($bobotValue !== null && $bobotValue !== '') {
                             // Convert Indonesian decimal format (comma) to standard dot format
                             $parsedBobot = (float)str_replace(',', '.', $bobotValue);
+                            // Auto-normalize: jika input dalam format persen (5 - 100), konversi ke desimal (0.05 - 1.00)
+                            if ($parsedBobot > 1 && $parsedBobot <= 100) {
+                                $parsedBobot = round($parsedBobot / 100, 4);
+                            }
                             
                             if ($parsedBobot > 0) {
                                 $cpmkcpl = CPMKCPL::create([
