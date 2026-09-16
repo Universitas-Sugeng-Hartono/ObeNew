@@ -171,6 +171,7 @@ class KurikulumMatkulController extends Controller
                 'jenis'        => $jenisToUse,
                 'id_matkul'    => $mk->id,
             ]);
+            $mk->update(['id_kurikulum' => $kurikulum->id]);
             $added++;
         }
 
@@ -339,6 +340,7 @@ class KurikulumMatkulController extends Controller
                 'jenis'        => $this->getStandardJenis($normalizedCode, $mk->nama_mk),
                 'id_matkul'    => $mk->id,
             ]);
+            $mk->update(['id_kurikulum' => $kurikulum->id]);
             $added++;
         }
 

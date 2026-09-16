@@ -20,7 +20,7 @@ class MataKuliahController extends Controller
         $dosenNip = session('siakad_user_nidn');
         $prodiId = session('siakad_user_prodi_id');
 
-        $query = Matkul::with('prodis', 'kurikulums');
+        $query = Matkul::with('prodis', 'kurikulums', 'kurikulumMatkul.kurikulum');
         
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
             $query->where('id_prodi', $prodiId);
@@ -83,6 +83,10 @@ class MataKuliahController extends Controller
             }
         }
 
+        if ($request->filled('id_kurikulum')) {
+            $query->where('id_kurikulum', $request->id_kurikulum);
+        }
+
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function($q) use ($search) {
@@ -98,7 +102,14 @@ class MataKuliahController extends Controller
         $data = $query->orderBy('kode_mk')->orderBy('semester')->simplePaginate(15);
         $data->appends($request->all());
 
-        $kurikulum = Kurikulum::all();
+        $kurikulumQuery = Kurikulum::query();
+        if ($request->filled('id_prodi')) {
+            $kurikulumQuery->where('ID_PRODI', $request->id_prodi);
+        }
+        $kurikulum = $kurikulumQuery->get();
+        if ($kurikulum->isEmpty()) {
+            $kurikulum = Kurikulum::all();
+        }
 
         if ($request->query('mode') === 'obe') {
             return view('admin.matkul.index_obe', compact('data', 'prodi', 'kurikulum'));

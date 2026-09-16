@@ -32,7 +32,7 @@
                 @endif
 
                 <li class="sidebar-item"><a href="/matkul?mode=obe" class="sidebar-link"><span class="hide-menu">
-                            {{ $menuNum++ }}. {{ session('siakad_user_role') == 5 ? 'Mata Kuliah diampu' : 'Setting Kurikulum Mata Kuliah' }}</span></a>
+                            {{ $menuNum++ }}. {{ session('siakad_user_role') == 5 ? 'Mata Kuliah diampu' : 'Setting Parameter OBE Mata Kuliah' }}</span></a>
                 </li>
                 <li class="sidebar-item"><a href="/mkcpmk" class="sidebar-link"><span class="hide-menu">
                             {{ $menuNum++ }}. Setting CPMK Sub-CPMK</span></a>

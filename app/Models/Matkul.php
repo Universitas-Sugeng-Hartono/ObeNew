@@ -30,6 +30,11 @@ class Matkul extends Model
         return $this->belongsTo(Kurikulum::class, 'id_kurikulum');
     }
 
+    public function kurikulumMatkul()
+    {
+        return $this->hasOne(KurikulumMatkul::class, 'id_matkul');
+    }
+
     public function prodi()
     {
         return $this->belongsTo(Prodi::class, 'id_prodi', 'ID_PRODI');

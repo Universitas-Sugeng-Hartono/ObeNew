@@ -15,32 +15,73 @@
         <div class="col-12">
             <div class="card">
                 <div class="card-body">
-                    <h4 class="card-title">Data Mata Kuliah (Pengaturan Parameter OBE)</h4>
-                    <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom">
                         <div>
-                            <span class="text-muted"><i class="fas fa-info-circle"></i> Silakan klik tombol pada baris mata kuliah untuk mengonfigurasi parameter OBE secara langsung via Pop-up.</span>
+                            <h4 class="card-title mb-1">Data Mata Kuliah (Pengaturan Parameter OBE)</h4>
+                            <span class="text-muted small"><i class="fas fa-info-circle text-info"></i> Silakan klik tombol pada baris mata kuliah untuk mengonfigurasi parameter OBE secara langsung via Pop-up.</span>
                         </div>
-                        <form method="GET" action="{{ route('matkul.index') }}" class="d-flex align-items-center" style="gap: 8px;">
-                            <input type="hidden" name="mode" value="obe">
-                            <select name="id_prodi" class="form-control form-control-sm" style="min-width: 180px;" onchange="this.form.submit()">
-                                <option value="">-- Semua Prodi --</option>
-                                @foreach($prodi as $p)
-                                    <option value="{{ $p->ID_PRODI }}" {{ request('id_prodi') == $p->ID_PRODI ? 'selected' : '' }}>{{ $p->NAMA_PRODI }}</option>
-                                @endforeach
-                            </select>
-                            <select name="semester" class="form-control form-control-sm" style="width: 140px;" onchange="this.form.submit()">
-                                <option value="">-- Sem. (Semua) --</option>
-                                @for($s = 1; $s <= 8; $s++)
-                                    <option value="{{ $s }}" {{ request('semester') == (string)$s ? 'selected' : '' }}>Semester {{ $s }}</option>
-                                @endfor
-                            </select>
-                            <input type="text" name="search" class="form-control form-control-sm" placeholder="Cari Kode atau Nama MK..." value="{{ request('search') }}">
-                            <button type="submit" class="btn btn-rounded btn-primary btn-sm">Cari</button>
-                            <span class="badge badge-secondary px-3 py-2 font-weight-bold text-dark bg-light border ml-1" style="border-radius: 8px; font-size: 12px;" title="Tahun Akademik & Semester Aktif">
+                        <div>
+                            <span class="badge badge-secondary px-3 py-2 font-weight-bold text-dark bg-light border" style="border-radius: 8px; font-size: 12px;" title="Tahun Akademik & Semester Aktif">
                                 <i class="fas fa-calendar-check mr-1 text-info"></i> TA Aktif: {{ $aktifTahunAjaranGlobal ?? '2025/2026' }} ({{ $aktifSemesterGlobal ?? 'Ganjil' }})
                             </span>
-                        </form>
+                        </div>
                     </div>
+
+                    <form method="GET" action="{{ route('matkul.index') }}" class="mb-3">
+                        <input type="hidden" name="mode" value="obe">
+                        <div class="row align-items-end">
+                            <div class="col-xl-3 col-md-3 col-sm-6 mb-2">
+                                <label class="small font-weight-bold text-dark mb-1"><i class="fas fa-university text-primary mr-1"></i> Program Studi:</label>
+                                <select name="id_prodi" class="form-control form-control-sm border-secondary font-weight-bold" style="border-radius: 6px;" onchange="this.form.submit()">
+                                    <option value="">-- Semua Prodi --</option>
+                                    @foreach($prodi as $p)
+                                        <option value="{{ $p->ID_PRODI }}" {{ request('id_prodi') == $p->ID_PRODI ? 'selected' : '' }}>{{ $p->NAMA_PRODI }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="col-xl-3 col-md-3 col-sm-6 mb-2">
+                                <label class="small font-weight-bold text-dark mb-1"><i class="fas fa-bookmark text-info mr-1"></i> Kurikulum:</label>
+                                <select name="id_kurikulum" class="form-control form-control-sm border-secondary font-weight-bold" style="border-radius: 6px;" onchange="this.form.submit()">
+                                    <option value="">-- Semua Kurikulum --</option>
+                                    @if(isset($kurikulum))
+                                        @foreach($kurikulum as $k)
+                                            <option value="{{ $k->id }}" {{ request('id_kurikulum') == $k->id ? 'selected' : '' }}>{{ $k->NAMA_KURIKULUM }}</option>
+                                        @endforeach
+                                    @endif
+                                </select>
+                            </div>
+
+                            <div class="col-xl-2 col-md-2 col-sm-6 mb-2">
+                                <label class="small font-weight-bold text-dark mb-1"><i class="fas fa-list-ol text-warning mr-1"></i> Semester:</label>
+                                <select name="semester" class="form-control form-control-sm border-secondary font-weight-bold" style="border-radius: 6px;" onchange="this.form.submit()">
+                                    <option value="">-- Sem. (Semua) --</option>
+                                    @for($s = 1; $s <= 9; $s++)
+                                        <option value="{{ $s }}" {{ request('semester') == (string)$s ? 'selected' : '' }}>Semester {{ $s }}</option>
+                                    @endfor
+                                </select>
+                            </div>
+
+                            <div class="col-xl-4 col-md-4 col-sm-6 mb-2">
+                                <label class="small font-weight-bold text-dark mb-1"><i class="fas fa-search text-secondary mr-1"></i> Pencarian Kode / Nama MK:</label>
+                                <div class="d-flex" style="gap: 6px;">
+                                    <div class="input-group input-group-sm flex-grow-1">
+                                        <input type="text" name="search" class="form-control border-secondary" style="border-radius: 6px 0 0 6px;" placeholder="Cari Kode atau Nama MK..." value="{{ request('search') }}">
+                                        <div class="input-group-append">
+                                            <button type="submit" class="btn btn-primary font-weight-bold px-3" style="border-radius: 0 6px 6px 0;">
+                                                <i class="fas fa-search"></i> Cari
+                                            </button>
+                                        </div>
+                                    </div>
+                                    @if(request('id_prodi') || request('id_kurikulum') || request('semester') || request('search'))
+                                        <a href="{{ route('matkul.index', ['mode' => 'obe']) }}" class="btn btn-outline-secondary btn-sm font-weight-bold px-3 d-flex align-items-center" style="border-radius: 6px;" title="Reset Filter">
+                                            <i class="fas fa-undo mr-1"></i> Reset
+                                        </a>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    </form>
                     <div class="table-responsive">
                         <table class="table table-bordered">
                             <thead>
@@ -68,25 +109,20 @@
                                         </span>
                                     </td>
                                     <td>{{ $item->prodis->NAMA_PRODI ?? 'Prodi tidak ditemukan' }}</td>
-                                     <td>
-                                         <div class="d-flex align-items-center" style="gap: 5px;">
-                                             <select class="form-control form-control-sm select-matkul-kurikulum font-weight-bold text-dark border-secondary" data-matkul-id="{{ $item->id }}" style="min-width: 130px; font-size: 12px; border-radius: 6px;" {{ $item->is_locked ? 'disabled' : '' }}>
-                                                 <option value="">-- Pilih Kurikulum --</option>
-                                                 @if(isset($kurikulum))
-                                                     @foreach($kurikulum as $k)
-                                                         @if(!$item->id_prodi || $item->id_prodi == $k->ID_PRODI)
-                                                             <option value="{{ $k->id }}" {{ ($item->id_kurikulum == $k->id || $item->id_kurikulum == $k->ID_KURIKULUM) ? 'selected' : '' }}>
-                                                                 {{ $k->NAMA_KURIKULUM }}
-                                                             </option>
-                                                         @endif
-                                                     @endforeach
-                                                 @endif
-                                             </select>
-                                             <button type="button" class="btn btn-sm {{ $item->is_locked ? 'btn-danger' : 'btn-outline-secondary' }} btn-toggle-lock-kurikulum" data-matkul-id="{{ $item->id }}" title="{{ $item->is_locked ? 'Kurikulum dikunci (Klik untuk buka kunci)' : 'Klik untuk mengunci pilihan kurikulum' }}" style="padding: 3px 8px; border-radius: 6px;">
-                                                 <i class="fas {{ $item->is_locked ? 'fa-lock' : 'fa-unlock-alt' }}"></i>
-                                             </button>
-                                         </div>
-                                     </td>
+                                    <td>
+                                        @php
+                                            $namaKurikulum = $item->kurikulums->NAMA_KURIKULUM ?? $item->kurikulumMatkul->kurikulum->NAMA_KURIKULUM ?? null;
+                                        @endphp
+                                        @if($namaKurikulum)
+                                            <span class="badge text-white px-2 py-1 font-weight-bold" style="font-size: 12px; border-radius: 6px; background-color: #0284c7; border: 1px solid #0369a1;">
+                                                <i class="fas fa-bookmark mr-1"></i> {{ $namaKurikulum }}
+                                            </span>
+                                        @else
+                                            <span class="badge badge-secondary px-2 py-1 text-muted" style="font-size: 12px; border-radius: 6px;">
+                                                Belum Ditentukan
+                                            </span>
+                                        @endif
+                                    </td>
                                     <td>
                                         <div class="d-flex flex-wrap" style="gap: 5px;">
                                             <button type="button" class="btn btn-sm btn-danger text-white btn-manage-cpmk" 
@@ -1894,111 +1930,6 @@ $(document).ready(function() {
             }
         };
         reader.readAsArrayBuffer(file);
-    });
-
-    $(document).on('change', '.select-matkul-kurikulum', function() {
-        const matkulId = $(this).data('matkul-id');
-        const kurId = $(this).val();
-        const $select = $(this);
-
-        $select.prop('disabled', true);
-
-        $.ajax({
-            url: '{{ route("matkul.update_kurikulum") }}',
-            type: 'POST',
-            data: {
-                _token: '{{ csrf_token() }}',
-                id: matkulId,
-                id_kurikulum: kurId
-            },
-            success: function(res) {
-                $select.prop('disabled', false);
-                if(res.success) {
-                    if (typeof Swal !== 'undefined') {
-                        Swal.fire({
-                            toast: true,
-                            position: 'top-end',
-                            icon: 'success',
-                            title: res.message,
-                            showConfirmButton: false,
-                            timer: 2000
-                        });
-                    } else {
-                        alert(res.message);
-                    }
-                }
-            },
-            error: function(err) {
-                $select.prop('disabled', false);
-                let msg = 'Gagal mengupdate kurikulum mata kuliah.';
-                if (err.responseJSON && err.responseJSON.message) {
-                    msg = err.responseJSON.message;
-                }
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire('Gagal', msg, 'error');
-                } else {
-                    alert(msg);
-                }
-            }
-        });
-    });
-
-    $(document).on('click', '.btn-toggle-lock-kurikulum', function() {
-        const matkulId = $(this).data('matkul-id');
-        const $btn = $(this);
-        const $select = $btn.siblings('.select-matkul-kurikulum');
-
-        $btn.prop('disabled', true);
-
-        $.ajax({
-            url: '{{ route("matkul.toggle_lock_kurikulum") }}',
-            type: 'POST',
-            data: {
-                _token: '{{ csrf_token() }}',
-                id: matkulId
-            },
-            success: function(res) {
-                $btn.prop('disabled', false);
-                if (res.success) {
-                    if (res.is_locked) {
-                        $btn.removeClass('btn-outline-secondary').addClass('btn-danger');
-                        $btn.find('i').removeClass('fa-unlock-alt').addClass('fa-lock');
-                        $btn.attr('title', 'Kurikulum dikunci (Klik untuk buka kunci)');
-                        $select.prop('disabled', true);
-                    } else {
-                        $btn.removeClass('btn-danger').addClass('btn-outline-secondary');
-                        $btn.find('i').removeClass('fa-lock').addClass('fa-unlock-alt');
-                        $btn.attr('title', 'Klik untuk mengunci pilihan kurikulum');
-                        $select.prop('disabled', false);
-                    }
-
-                    if (typeof Swal !== 'undefined') {
-                        Swal.fire({
-                            toast: true,
-                            position: 'top-end',
-                            icon: 'success',
-                            title: res.message,
-                            showConfirmButton: false,
-                            timer: 2000
-                        });
-                    } else {
-                        alert(res.message);
-                    }
-                }
-            },
-            error: function(err) {
-                $btn.prop('disabled', false);
-                let msg = 'Gagal mengubah status kunci kurikulum.';
-                if (err.responseJSON && err.responseJSON.message) {
-                    msg = err.responseJSON.message;
-                }
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire('Gagal', msg, 'error');
-                } else {
-                    alert(msg);
-                }
-            }
-        });
     });
 });
 </script>
