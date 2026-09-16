@@ -135,7 +135,7 @@ class CPMKCPLController extends Controller
         $data = $query->paginate(20)->appends($request->all());
 
         return view('prodi.cpmkcpl.index', compact(
-            'data', 'programs', 'selectedProdi', 'matkuls', 'selectedMatkulId', 
+            'data', 'programs', 'selectedProdi', 'matkuls', 'selectedMatkulId',
             'cpls', 'cpmks', 'matrix', 'cplTotals', 'allProdiCpmks', 'prodiMatrix',
             'kurikulums', 'selectedKurikulum'
         ));
@@ -346,6 +346,26 @@ class CPMKCPLController extends Controller
                 $activeTa = $request->input('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
                 $activeSem = $request->input('semester') ?: \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
 
+                // === VALIDASI: Total bobot per baris CPMK tidak boleh > 1.0 ===
+                foreach ($request->matrix as $cpmkId => $cpls) {
+                    $rowTotal = 0;
+                    foreach ($cpls as $cplId => $bobotValue) {
+                        if ($bobotValue !== null && $bobotValue !== '') {
+                            $val = (float)str_replace(',', '.', $bobotValue);
+                            if ($val > 1 && $val <= 100) $val = round($val / 100, 4);
+                            if ($val > 0) $rowTotal += $val;
+                        }
+                    }
+                    if ($rowTotal > 1.001) {
+                        $cpmk = CPMK::find($cpmkId);
+                        \DB::rollBack();
+                        return redirect()->back()->with('error',
+                            "Total bobot {$cpmk->kode_cpmk} ke semua CPL = " . round($rowTotal * 100, 1) . "% melebihi 100%. " .
+                            "Total per baris CPMK tidak boleh melebihi 100%."
+                        );
+                    }
+                }
+
                 // Save new mappings from matrix
                 foreach ($request->matrix as $cpmkId => $cpls) {
                     foreach ($cpls as $cplId => $bobotValue) {
@@ -356,7 +376,7 @@ class CPMKCPLController extends Controller
                             if ($parsedBobot > 1 && $parsedBobot <= 100) {
                                 $parsedBobot = round($parsedBobot / 100, 4);
                             }
-                            
+
                             if ($parsedBobot > 0) {
                                 $cpmkcpl = CPMKCPL::create([
                                     'id_cpmk' => $cpmkId,

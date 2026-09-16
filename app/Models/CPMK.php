@@ -22,7 +22,8 @@ class CPMK extends Model
 
     public function matkuls()
     {
-        return $this->belongsTo(Matkul::class, 'id_cpmk');
+        return $this->belongsToMany(Matkul::class, 'mk_cpmk', 'id_cpmk', 'id_mk')
+                    ->withPivot('bobot');
     }
 
     public function kurikulums()

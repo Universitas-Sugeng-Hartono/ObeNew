@@ -25,23 +25,21 @@
                 <li class="sidebar-item"><a href="/cpmk" class="sidebar-link"><span class="hide-menu">
                             {{ $menuNum++ }}. CPMK</span></a>
                 </li>
+                <li class="sidebar-item"><a href="/mkcpmk" class="sidebar-link"><span class="hide-menu">
+                            {{ $menuNum++ }}. MK–CPMK Matrix</span></a>
+                </li>
                 @if(session('siakad_user_role') != 5)
                 <li class="sidebar-item"><a href="/cpmkcpl" class="sidebar-link"><span class="hide-menu">
                             {{ $menuNum++ }}. CPL CPMK Matrix</span></a>
+                </li>
+                <li class="sidebar-item"><a href="/subcpmk" class="sidebar-link"><span class="hide-menu">
+                            {{ $menuNum++ }}. Sub CPMK</span></a>
                 </li>
                 @endif
 
                 <li class="sidebar-item"><a href="/matkul?mode=obe" class="sidebar-link"><span class="hide-menu">
                             {{ $menuNum++ }}. {{ session('siakad_user_role') == 5 ? 'Mata Kuliah diampu' : 'Setting Parameter OBE Mata Kuliah' }}</span></a>
                 </li>
-                <li class="sidebar-item"><a href="/mkcpmk" class="sidebar-link"><span class="hide-menu">
-                            {{ $menuNum++ }}. Setting CPMK Sub-CPMK</span></a>
-                </li>
-                @if(session('siakad_user_role') != 5)
-                <li class="sidebar-item"><a href="/subcpmk" class="sidebar-link"><span class="hide-menu">
-                            {{ $menuNum++ }}. Sub CPMK</span></a>
-                </li>
-                @endif
                 <li class="sidebar-item"><a href="/nilai_assesment" class="sidebar-link"><span class="hide-menu">
                             {{ $menuNum++ }}. Nilai & Portofolio Mahasiswa</span></a>
                 </li>

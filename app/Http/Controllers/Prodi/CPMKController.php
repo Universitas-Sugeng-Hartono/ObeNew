@@ -46,7 +46,7 @@ class CPMKController extends Controller
         }
 
         $selectedKurikulum = $request->get('id_kurikulum');
-        if (!$selectedKurikulum && $kurikulums->isNotEmpty()) {
+        if (!$request->has('id_kurikulum') && $kurikulums->isNotEmpty()) {
             $selectedKurikulum = $kurikulums->first()->id;
         }
 
@@ -102,7 +102,8 @@ class CPMKController extends Controller
             $kurikulums = \App\Models\Kurikulum::all();
         }
 
-        return view('prodi.cpmk.create', compact('programs', 'kurikulums'));
+        $selectedKurikulum = $request->get('id_kurikulum', $kurikulums->first()->id ?? null);
+        return view('prodi.cpmk.create', compact('programs', 'kurikulums', 'selectedKurikulum'));
     }
 
     public function getMatkulByProdi($id)

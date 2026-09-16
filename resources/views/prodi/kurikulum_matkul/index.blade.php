@@ -336,9 +336,13 @@
                                                     <span class="badge px-3 py-1 font-weight-bold ml-1" style="font-size:12px; background:#e0f2fe; color:#0f172a; border:1px solid #7dd3fc;" title="Rincian SKS Wajib & Pilihan">
                                                         {{ $semWajibSks }} Wajib | {{ $semPilihanSks }} Pilihan
                                                     </span>
-                                                    @if($mks->sum('sks') > 24)
-                                                        <span class="badge px-3 py-1 font-weight-bold ml-1" style="font-size:12px; background:#fee2e2; color:#991b1b; border:1px solid #fca5a5;" title="Total SKS semester ini melebihi batas standar 24 SKS">
-                                                            <i class="fas fa-exclamation-triangle mr-1"></i> {{ $mks->sum('sks') }} SKS (Max 24)
+                                                    @if($semWajibSks > 24)
+                                                        <span class="badge px-3 py-1 font-weight-bold ml-1" style="font-size:12px; background:#fee2e2; color:#991b1b; border:1px solid #fca5a5;" title="SKS Wajib semester ini melebihi batas standar 24 SKS">
+                                                            <i class="fas fa-exclamation-triangle mr-1"></i> Wajib: {{ $semWajibSks }} SKS (> 24)
+                                                        </span>
+                                                    @elseif($semPilihanSks > 0)
+                                                        <span class="badge px-3 py-1 font-weight-bold ml-1" style="font-size:12px; background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;" title="Total SKS ditawarkan termasuk mata kuliah pilihan/konsentrasi">
+                                                            <i class="fas fa-layer-group mr-1"></i> {{ $mks->sum('sks') }} SKS Ditawarkan
                                                         </span>
                                                     @else
                                                         <span class="badge px-3 py-1 font-weight-bold ml-1" style="font-size:12px; background:#dbeafe; color:#0f172a; border:1px solid #93c5fd;">{{ $mks->sum('sks') }} SKS</span>

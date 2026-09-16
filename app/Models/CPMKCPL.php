@@ -20,16 +20,17 @@ class CPMKCPL extends Model
         'semester',
     ];
 
-    public function matkuls()
-    {
-        return $this->belongsTo(Matkul::class, 'id_cpmk', 'id');
-    }
-
+    /**
+     * CPL yang terkait dengan baris ini
+     */
     public function cpls()
     {
         return $this->belongsTo(CPL::class, 'id_cpl');
     }
 
+    /**
+     * CPMK yang terkait dengan baris ini
+     */
     public function cpmks()
     {
         return $this->belongsTo(CPMK::class, 'id_cpmk');

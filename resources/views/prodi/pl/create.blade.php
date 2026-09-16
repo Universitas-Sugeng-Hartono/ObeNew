@@ -44,7 +44,7 @@
                         <label>Kurikulum</label>
                         <select name="id_kurikulum" class="form-control mb-3">
                             @foreach ($kurikulum as $p)
-                            <option value="{{ $p->id }}">{{ $p->NAMA_KURIKULUM }}</option>
+                            <option value="{{ $p->id }}" {{ (isset($selectedKurikulum) && ($selectedKurikulum == $p->id || $selectedKurikulum == $p->ID_KURIKULUM)) ? 'selected' : '' }}>{{ $p->NAMA_KURIKULUM }}</option>
                             @endforeach
                         </select>
                         <div class="form-group">

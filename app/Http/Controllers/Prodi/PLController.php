@@ -73,6 +73,10 @@ class PLController extends Controller
         })->get();
 
         $selectedKurikulum = $request->get('id_kurikulum');
+        if (!$request->has('id_kurikulum') && $kurikulums->isNotEmpty()) {
+            $selectedKurikulum = $kurikulums->first()->id;
+        }
+
         if ($selectedKurikulum) {
             $kur = \App\Models\Kurikulum::where('id', $selectedKurikulum)->orWhere('ID_KURIKULUM', $selectedKurikulum)->first();
             if ($kur) {
@@ -87,7 +91,7 @@ class PLController extends Controller
         return view('prodi.pl.index', compact('data', 'kurikulums', 'selectedKurikulum'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
         if (session('siakad_user_role') == 5) {
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
@@ -96,13 +100,15 @@ class PLController extends Controller
         $userRole = session('siakad_user_role');
         $prodiId = session('siakad_user_prodi_id');
 
-        $kurikulum = Kurikulum::all();
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+            $kurikulum = Kurikulum::where('ID_PRODI', $prodiId)->get();
             $program = Prodi::where('ID_PRODI', $prodiId)->get();
         } else {
+            $kurikulum = Kurikulum::all();
             $program = Prodi::all();
         }
-        return view('prodi.pl.create', compact('kurikulum', 'program'));
+        $selectedKurikulum = $request->get('id_kurikulum', $kurikulum->first()->id ?? null);
+        return view('prodi.pl.create', compact('kurikulum', 'program', 'selectedKurikulum'));
     }
 
     public function store(Request $request)

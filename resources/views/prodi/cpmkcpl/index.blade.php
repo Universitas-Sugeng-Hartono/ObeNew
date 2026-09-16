@@ -92,8 +92,38 @@ $(document).ready(function() {
         });
     }
 
+    function calculateRowTotals() {
+        $('tr[data-cpmk-id]').each(function() {
+            let rowSum = 0;
+            $(this).find('.input-matrix-bobot-cpl').each(function() {
+                const valStr = $(this).val().replace(',', '.');
+                const val = parseFloat(valStr) || 0;
+                rowSum += val;
+            });
+
+            let displaySum = rowSum > 1 ? rowSum : rowSum * 100;
+            displaySum = Math.round(displaySum * 10) / 10;
+
+            const $totalCell = $(this).find('.row-total-cell');
+            const $totalVal = $totalCell.find('.row-total-val');
+
+            if (displaySum > 0) {
+                const formatted = (displaySum % 1 === 0 ? displaySum : displaySum.toFixed(1)).toString().replace('.', ',');
+                $totalVal.text(formatted + '%');
+                $totalCell.removeClass('text-danger text-success text-warning text-secondary').addClass('text-dark');
+            } else {
+                $totalVal.text('-');
+                $totalCell.removeClass('text-danger text-success text-warning text-dark').addClass('text-secondary');
+            }
+        });
+    }
+
+    calculateCplTotals();
+    calculateRowTotals();
+
     $(document).on('input', '.input-matrix-bobot-cpl', function() {
         calculateCplTotals();
+        calculateRowTotals();
     });
 
     // Excel Export Template (1 Single Global Sheet matching Official Yellow Header)
@@ -449,19 +479,22 @@ $(document).ready(function() {
                                     @empty
                                         <th class="text-center py-2 text-muted" style="color: #000;">Belum Ada CPL</th>
                                     @endforelse
+                                    <th class="text-center py-2 font-weight-bold" style="min-width: 70px; color: #000; background-color: #e9ecef; border: 1px solid #ced4da; border-left: 2px solid #adb5bd;">
+                                        Total
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach($cpmks as $index => $cpmk)
-                                    <tr>
+                                    <tr data-cpmk-id="{{ $cpmk->id }}">
                                         <td class="text-center align-middle font-weight-bold text-dark bg-light">{{ $index + 1 }}</td>
                                         <td class="text-center align-middle font-weight-bold text-primary">
                                             {{ $cpmk->kode_cpmk }}
                                         </td>
                                         <td class="text-left align-middle font-weight-medium text-dark">
                                             {{ $cpmk->deskripsi }}
-                                            @if($cpmk->matkuls)
-                                                <br><small class="text-muted">({{ $cpmk->matkuls->kode_mk }} - {{ $cpmk->matkuls->nama_mk }})</small>
+                                            @if($cpmk->matkuls->isNotEmpty())
+                                                <br><small class="text-muted">({{ $cpmk->matkuls->pluck('kode_mk')->implode(', ') }})</small>
                                             @endif
                                         </td>
 
@@ -486,6 +519,19 @@ $(document).ready(function() {
                                         @empty
                                             <td class="text-center text-muted align-middle">-</td>
                                         @endforelse
+                                        @php
+                                            // Hitung total baris per CPMK
+                                            $rowTotal = 0;
+                                            foreach ($cpls as $cpl) {
+                                                $rowTotal += (float)($matrix[$cpmk->id][$cpl->id] ?? 0);
+                                            }
+                                            $displayTotal = $rowTotal > 1 ? $rowTotal : $rowTotal * 100;
+                                            $displayTotal = round($displayTotal, 1);
+                                            $rowColor = $displayTotal > 0 ? 'text-dark' : 'text-secondary';
+                                        @endphp
+                                        <td class="text-center align-middle font-weight-bold {{ $rowColor }} row-total-cell" data-cpmk-id="{{ $cpmk->id }}" style="background-color: #f9f9f9; min-width: 70px; border-left: 2px solid #dee2e6;">
+                                            <span class="row-total-val">{{ $displayTotal > 0 ? (rtrim(rtrim(number_format($displayTotal, 1, ',', ''), '0'), ',') . '%') : '-' }}</span>
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -501,6 +547,7 @@ $(document).ready(function() {
                                             <span class="total-val">{{ $formattedTot }}</span>
                                         </td>
                                     @endforeach
+                                    <td style="background-color: #f8f9fa !important; border-left: 2px solid #dee2e6;"></td>
                                 </tr>
                             </tfoot>
                         </table>

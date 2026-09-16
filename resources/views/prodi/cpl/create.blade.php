@@ -36,7 +36,7 @@
                             <option value="">Pilih Kurikulum (Opsional, bawaan dari PL)</option>
                             @if(isset($kurikulums))
                                 @foreach ($kurikulums as $kur)
-                                    <option value="{{ $kur->id }}">{{ $kur->NAMA_KURIKULUM }}</option>
+                                    <option value="{{ $kur->id }}" {{ (isset($selectedKurikulum) && ($selectedKurikulum == $kur->id || $selectedKurikulum == $kur->ID_KURIKULUM)) ? 'selected' : '' }}>{{ $kur->NAMA_KURIKULUM }}</option>
                                 @endforeach
                             @endif
                         </select>

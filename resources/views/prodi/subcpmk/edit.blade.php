@@ -36,7 +36,7 @@
                         </div>
                         <div class="form-group mb-3">
                             <label>Mata Kuliah</label>
-                            <input type="text" class="form-control" value="{{ $subcpmk->cpmks->matkuls->kode_mk ?? '-' }} - {{ $subcpmk->cpmks->matkuls->nama_mk ?? '-' }}" readonly>
+                            <input type="text" class="form-control" value="{{ $subcpmk->cpmks && $subcpmk->cpmks->matkuls->isNotEmpty() ? $subcpmk->cpmks->matkuls->first()->kode_mk . ' - ' . $subcpmk->cpmks->matkuls->first()->nama_mk : '-' }}" readonly>
                         </div>
                         <div class="form-group mb-3">
                             <label>CPMK Induk</label>

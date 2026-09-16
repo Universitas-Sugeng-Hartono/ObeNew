@@ -55,6 +55,10 @@ class CPLController extends Controller
         })->get();
 
         $selectedKurikulum = $request->get('id_kurikulum');
+        if (!$request->has('id_kurikulum') && $kurikulums->isNotEmpty()) {
+            $selectedKurikulum = $kurikulums->first()->id;
+        }
+
         if ($selectedKurikulum) {
             $kur = \App\Models\Kurikulum::where('id', $selectedKurikulum)->orWhere('ID_KURIKULUM', $selectedKurikulum)->first();
             if ($kur) {
@@ -68,7 +72,7 @@ class CPLController extends Controller
         return view('prodi.cpl.index', compact('data', 'programs', 'kurikulums', 'selectedKurikulum', 'selectedProdi'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
         if (session('siakad_user_role') == 5) {
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
@@ -86,7 +90,8 @@ class CPLController extends Controller
             $pl = PL::all();
             $kurikulums = \App\Models\Kurikulum::all();
         }
-        return view('prodi.cpl.create', compact('pl', 'programs', 'kurikulums'));
+        $selectedKurikulum = $request->get('id_kurikulum', $kurikulums->first()->id ?? null);
+        return view('prodi.cpl.create', compact('pl', 'programs', 'kurikulums', 'selectedKurikulum'));
     }
 
     public function getPLByProgram($program_id)

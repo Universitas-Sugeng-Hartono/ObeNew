@@ -153,6 +153,9 @@
                                     @empty
                                         <th class="text-center py-2 text-muted" style="color: #000;">Belum Ada CPMK</th>
                                     @endforelse
+                                    <th class="text-center py-2 font-weight-bold" style="min-width: 80px; color: #000; background-color: #e9ecef; border: 1px solid #ced4da; border-left: 2px solid #adb5bd;">
+                                        Total
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -204,33 +207,30 @@
                                         @empty
                                             <td class="text-center text-muted align-middle">-</td>
                                         @endforelse
+                                        @php
+                                            $mkRowTotal = 0;
+                                            foreach ($cpmks as $cpmk) {
+                                                $cId = is_array($cpmk) ? $cpmk['id'] : $cpmk->id;
+                                                $mkRowTotal += (float)($matrix[$mId][$cId] ?? 0);
+                                            }
+                                            $displayMkTotal = $mkRowTotal > 1 ? $mkRowTotal : $mkRowTotal * 100;
+                                            $displayMkTotal = round($displayMkTotal, 1);
+                                            
+                                            $mkColor = 'text-secondary';
+                                            if ($displayMkTotal > 100.01) {
+                                                $mkColor = 'text-danger';
+                                            } elseif (abs($displayMkTotal - 100) < 0.1) {
+                                                $mkColor = 'text-success';
+                                            } elseif ($displayMkTotal > 0) {
+                                                $mkColor = 'text-warning';
+                                            }
+                                        @endphp
+                                        <td class="text-center align-middle font-weight-bold {{ $mkColor }} row-total-mk-cell" style="background-color: #f9f9f9; min-width: 80px; border-left: 2px solid #dee2e6;">
+                                            <span class="row-total-mk-val">{{ $displayMkTotal > 0 ? (rtrim(rtrim(number_format($displayMkTotal, 1, ',', ''), '0'), ',') . '%') : '-' }}</span>
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
-                            <tfoot style="position: sticky; bottom: 0; z-index: 10; background-color: #f8f9fa !important; border-top: 2px solid #333; box-shadow: 0 -2px 6px rgba(0,0,0,0.08);">
-                                <tr>
-                                    <td colspan="5" class="text-right py-2 pr-3 text-dark font-weight-bold" style="background-color: #f8f9fa !important;">TOTAL BOBOT PROPORSI:</td>
-                                    @foreach($cpmks as $cpmk)
-                                        @php
-                                            $cId = is_array($cpmk) ? $cpmk['id'] : $cpmk->id;
-                                            $tot = $cpmkTotals[$cId] ?? 0;
-                                            $formattedTot = $tot > 0 ? number_format($tot, 2, ',', '') : '0';
-                                            if ($tot > 0 && rtrim(rtrim($formattedTot, '0'), ',') !== '') {
-                                                $formattedTot = rtrim(rtrim($formattedTot, '0'), ',');
-                                            }
-                                            $pctTot = round($tot * 100, 1);
-                                        @endphp
-                                        <td class="text-center py-2 font-weight-bold total-cpmk-cell" data-cpmk-id="{{ $cId }}" style="background-color: #f8f9fa !important; min-width: 90px;">
-                                            <span class="total-cpmk-val text-primary font-weight-bold">{{ $formattedTot }}</span>
-                                            @if($tot > 0)
-                                                <small class="d-block text-muted font-weight-bold" style="font-size: 11px;">
-                                                    ({{ $pctTot }}%)
-                                                </small>
-                                            @endif
-                                        </td>
-                                    @endforeach
-                                </tr>
-                            </tfoot>
                         </table>
                     </div>
 
@@ -380,6 +380,36 @@ document.addEventListener('DOMContentLoaded', function() {
                     cpmkTotals[cpmkId] += val;
                 }
             });
+
+            // Update row total cell per Mata Kuliah
+            let displaySum = rowSum > 1 ? rowSum : rowSum * 100;
+            displaySum = Math.round(displaySum * 10) / 10;
+            const totalCell = tr.querySelector('.row-total-mk-cell');
+            const totalValSpan = tr.querySelector('.row-total-mk-val');
+
+            if (totalValSpan) {
+                if (displaySum > 0) {
+                    const formatted = (displaySum % 1 === 0 ? displaySum : displaySum.toFixed(1)).toString().replace('.', ',');
+                    totalValSpan.textContent = formatted + '%';
+
+                    if (totalCell) {
+                        totalCell.classList.remove('text-danger', 'text-success', 'text-warning', 'text-secondary');
+                        if (displaySum > 100.01) {
+                            totalCell.classList.add('text-danger');
+                        } else if (Math.abs(displaySum - 100.0) < 0.1) {
+                            totalCell.classList.add('text-success');
+                        } else {
+                            totalCell.classList.add('text-warning');
+                        }
+                    }
+                } else {
+                    totalValSpan.textContent = '-';
+                    if (totalCell) {
+                        totalCell.classList.remove('text-danger', 'text-success', 'text-warning');
+                        totalCell.classList.add('text-secondary');
+                    }
+                }
+            }
 
             if (rowSum > 1.0001) {
                 anyRowExceeded = true;

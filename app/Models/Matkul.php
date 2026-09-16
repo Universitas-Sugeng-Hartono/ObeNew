@@ -40,6 +40,12 @@ class Matkul extends Model
         return $this->belongsTo(Prodi::class, 'id_prodi', 'ID_PRODI');
     }
 
+    public function cpmks()
+    {
+        return $this->belongsToMany(CPMK::class, 'mk_cpmk', 'id_mk', 'id_cpmk')
+                    ->withPivot('bobot');
+    }
+
     public static function syncTaughtCourses($siakadCourses)
     {
         if (empty($siakadCourses)) return;

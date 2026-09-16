@@ -17,6 +17,8 @@ return new class extends Migration
                 $table->string('nama_mk');
                 $table->integer('sks')->default(0);
                 $table->integer('semester')->default(1);
+                $table->string('jenis')->default('Wajib');
+                $table->boolean('is_aktif')->default(true);
                 $table->unsignedBigInteger('id_matkul')->nullable(); // referensi ke matkuls (SIAKAD)
                 $table->timestamps();
 
