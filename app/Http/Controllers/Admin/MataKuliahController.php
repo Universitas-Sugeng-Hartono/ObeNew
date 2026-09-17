@@ -76,8 +76,16 @@ class MataKuliahController extends Controller
             if ($request->filled('id_prodi')) {
                 $query->where('id_prodi', $request->id_prodi);
             }
+        } elseif ((int)$userRole === 17) {
+            $prodi = Prodi::getFacultyProdisForDekan();
+            $dekanProdiIds = $prodi->pluck('ID_PRODI')->toArray();
+            if ($request->filled('id_prodi') && in_array($request->id_prodi, $dekanProdiIds)) {
+                $query->where('id_prodi', $request->id_prodi);
+            } else {
+                $query->whereIn('id_prodi', $dekanProdiIds);
+            }
         } else {
-            $prodi = Prodi::all();
+            $prodi = Prodi::where('ID_PRODI', '!=', 1)->get();
             if ($request->filled('id_prodi')) {
                 $query->where('id_prodi', $request->id_prodi);
             }
@@ -105,10 +113,12 @@ class MataKuliahController extends Controller
         $kurikulumQuery = Kurikulum::query();
         if ($request->filled('id_prodi')) {
             $kurikulumQuery->where('ID_PRODI', $request->id_prodi);
+        } elseif ((int)$userRole === 17) {
+            $kurikulumQuery->whereIn('ID_PRODI', $dekanProdiIds);
         }
         $kurikulum = $kurikulumQuery->get();
         if ($kurikulum->isEmpty()) {
-            $kurikulum = Kurikulum::all();
+            $kurikulum = (int)$userRole === 17 ? Kurikulum::whereIn('ID_PRODI', $dekanProdiIds)->get() : Kurikulum::all();
         }
 
         if ($request->query('mode') === 'obe') {
@@ -183,8 +193,10 @@ class MataKuliahController extends Controller
 
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
             $prodi = Prodi::where('ID_PRODI', $prodiId)->get();
+        } elseif ((int)$userRole === 17) {
+            $prodi = Prodi::getFacultyProdisForDekan();
         } else {
-            $prodi = Prodi::all();
+            $prodi = Prodi::where('ID_PRODI', '!=', 1)->get();
         }
         $kurikulum = Kurikulum::all();
         return view('admin.matkul.create', compact('prodi', 'kurikulum'));
@@ -222,8 +234,10 @@ class MataKuliahController extends Controller
 
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
             $prodi = Prodi::where('ID_PRODI', $prodiId)->get();
+        } elseif ((int)$userRole === 17) {
+            $prodi = Prodi::getFacultyProdisForDekan();
         } else {
-            $prodi = Prodi::all();
+            $prodi = Prodi::where('ID_PRODI', '!=', 1)->get();
         }
         $kurikulum = Kurikulum::all();
         return view('admin.matkul.edit', compact('matkul', 'prodi', 'kurikulum'));

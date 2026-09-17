@@ -95,18 +95,32 @@ class StatistikController extends Controller
         if ($userRole == 5 && !empty($taughtMatkuls)) {
             $prodiIds = \App\Models\Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
             $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
+        } elseif ((int)$userRole === 17) {
+            $programs = Prodi::getFacultyProdisForDekan();
+            $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
         } else {
-            $programs = Prodi::all();
+            $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
         }
 
-        $data = $query->when($programId, function ($query, $programId) {
-                return $query->whereHas('cpmks', function ($q) use ($programId) {
-                    $q->whereHas('matkuls', function ($qq) use ($programId) {
-                        $qq->where('program_id', $programId);
-                    });
+        if ((int)$userRole === 17) {
+            if ($programId && in_array($programId, $dekanProdiIds)) {
+                $query->whereHas('cpmks.matkuls', function ($qq) use ($programId) {
+                    $qq->where('id_prodi', $programId);
                 });
-            })
-            ->get();
+            } else {
+                $query->whereHas('cpmks.matkuls', function ($qq) use ($dekanProdiIds) {
+                    $qq->whereIn('id_prodi', $dekanProdiIds);
+                });
+            }
+        } else {
+            $query->when($programId, function ($q, $pId) {
+                return $q->whereHas('cpmks.matkuls', function ($qq) use ($pId) {
+                    $qq->where('id_prodi', $pId);
+                });
+            });
+        }
+
+        $data = $query->get();
 
         $grouped = $data->groupBy(function ($item) {
             return $item->id_cpmk . '-' . $item->id_cpl;

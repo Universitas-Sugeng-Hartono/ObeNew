@@ -33,13 +33,26 @@ class MKCPLController extends Controller
         if (in_array($userRole, [4, 7]) && $prodiId) {
             $programs      = Prodi::where('ID_PRODI', $prodiId)->get();
             $selectedProdi = $prodiId;
+        } elseif ($userRole === 17) {
+            $programs      = Prodi::getFacultyProdisForDekan();
+            $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
+            $selectedProdi = $request->get('program_id', $programs->first()->ID_PRODI ?? null);
+            if (!in_array($selectedProdi, $dekanProdiIds)) {
+                $selectedProdi = $programs->first()->ID_PRODI ?? null;
+            }
         } else {
-            $programs      = Prodi::all();
+            $programs      = Prodi::where('ID_PRODI', '!=', 1)->get();
             $selectedProdi = $request->get('program_id', $programs->first()->ID_PRODI ?? null);
         }
 
         if ($request->filled('program_id') && !in_array($userRole, [4, 7])) {
-            $selectedProdi = $request->program_id;
+            if ($userRole === 17) {
+                if (in_array($request->program_id, $dekanProdiIds)) {
+                    $selectedProdi = $request->program_id;
+                }
+            } else {
+                $selectedProdi = $request->program_id;
+            }
         }
 
         // Kurikulum

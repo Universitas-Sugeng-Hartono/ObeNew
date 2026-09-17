@@ -23,6 +23,12 @@ class CPMKController extends Controller
         if (in_array($userRole, [4, 7]) && $prodiId) {
             $selectedProdi = $prodiId;
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
+        } elseif ($userRole === 17) {
+            $programs = Prodi::getFacultyProdisForDekan();
+            $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
+            if (!$selectedProdi || !in_array($selectedProdi, $dekanProdiIds)) {
+                $selectedProdi = $programs->first()->ID_PRODI ?? null;
+            }
         } elseif ($userRole == 5) {
             $taughtMatkuls = $this->getTaughtMatkulCodes();
             $prodiIds = [];
@@ -34,7 +40,7 @@ class CPMKController extends Controller
                 $selectedProdi = $programs->first()->ID_PRODI ?? null;
             }
         } else {
-            $programs = Prodi::all();
+            $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
             if (!$selectedProdi && $programs->isNotEmpty()) {
                 $selectedProdi = $programs->first()->ID_PRODI ?? null;
             }
@@ -91,10 +97,12 @@ class CPMKController extends Controller
             }
             $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
             if ($programs->isEmpty()) {
-                $programs = Prodi::all();
+                $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
             }
+        } elseif ($userRole === 17) {
+            $programs = Prodi::getFacultyProdisForDekan();
         } else {
-            $programs = Prodi::all();
+            $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
         }
 
         $kurikulums = \App\Models\Kurikulum::whereIn('ID_PRODI', $programs->pluck('ID_PRODI'))->get();

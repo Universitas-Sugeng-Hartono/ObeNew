@@ -22,9 +22,22 @@ class PLController extends Controller
         $token = session('siakad_token');
         $dosenNip = session('siakad_user_nidn');
         $prodiId = session('siakad_user_prodi_id');
+        $dekanProdiIds = [];
 
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+            $programs = Prodi::where('ID_PRODI', $prodiId)->get();
             $query->where('program_id', $prodiId);
+            $selectedProdi = $prodiId;
+        } elseif ((int)$userRole === 17) {
+            $programs = Prodi::getFacultyProdisForDekan();
+            $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
+            if ($request->filled('program_id') && in_array($request->program_id, $dekanProdiIds)) {
+                $query->where('program_id', $request->program_id);
+                $selectedProdi = $request->program_id;
+            } else {
+                $query->whereIn('program_id', $dekanProdiIds);
+                $selectedProdi = $request->get('program_id');
+            }
         } elseif ($userRole == 5) {
             $taughtMatkuls = [];
             if ($token) {
@@ -60,17 +73,28 @@ class PLController extends Controller
             if (!empty($taughtMatkuls)) {
                 $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
             }
+            $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
             $query->whereIn('program_id', $prodiIds);
+            $selectedProdi = $request->get('program_id');
+        } else {
+            $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
+            if ($request->filled('program_id')) {
+                $query->where('program_id', $request->program_id);
+            }
+            $selectedProdi = $request->get('program_id');
         }
 
         if ($request->has('search') && !empty($request->search)) {
             $query->where('jenis_pl', 'like', '%' . $request->search . '%');
         }
 
-        $selectedProdi = $request->get('program_id', $prodiId);
-        $kurikulums = \App\Models\Kurikulum::when($selectedProdi, function($q) use ($selectedProdi) {
-            $q->where('ID_PRODI', $selectedProdi);
-        })->get();
+        $kurikulumQuery = \App\Models\Kurikulum::query();
+        if ($selectedProdi) {
+            $kurikulumQuery->where('ID_PRODI', $selectedProdi);
+        } elseif ((int)$userRole === 17 && !empty($dekanProdiIds)) {
+            $kurikulumQuery->whereIn('ID_PRODI', $dekanProdiIds);
+        }
+        $kurikulums = $kurikulumQuery->get();
 
         $selectedKurikulum = $request->get('id_kurikulum');
         if (!$request->has('id_kurikulum') && $kurikulums->isNotEmpty()) {
@@ -88,7 +112,7 @@ class PLController extends Controller
 
         $data = $query->get();
 
-        return view('prodi.pl.index', compact('data', 'kurikulums', 'selectedKurikulum'));
+        return view('prodi.pl.index', compact('data', 'kurikulums', 'selectedKurikulum', 'programs', 'selectedProdi'));
     }
 
     public function create(Request $request)
@@ -103,9 +127,13 @@ class PLController extends Controller
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
             $kurikulum = Kurikulum::where('ID_PRODI', $prodiId)->get();
             $program = Prodi::where('ID_PRODI', $prodiId)->get();
+        } elseif ((int)$userRole === 17) {
+            $program = Prodi::getFacultyProdisForDekan();
+            $dekanProdiIds = $program->pluck('ID_PRODI')->toArray();
+            $kurikulum = Kurikulum::whereIn('ID_PRODI', $dekanProdiIds)->get();
         } else {
             $kurikulum = Kurikulum::all();
-            $program = Prodi::all();
+            $program = Prodi::where('ID_PRODI', '!=', 1)->get();
         }
         $selectedKurikulum = $request->get('id_kurikulum', $kurikulum->first()->id ?? null);
         return view('prodi.pl.create', compact('kurikulum', 'program', 'selectedKurikulum'));
@@ -158,8 +186,10 @@ class PLController extends Controller
         $kurikulum = Kurikulum::all();
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
             $program = Prodi::where('ID_PRODI', $prodiId)->get();
+        } elseif ((int)$userRole === 17) {
+            $program = Prodi::getFacultyProdisForDekan();
         } else {
-            $program = Prodi::all();
+            $program = Prodi::where('ID_PRODI', '!=', 1)->get();
         }
         return view('prodi.pl.edit', compact('pl', 'kurikulum', 'program'));
     }

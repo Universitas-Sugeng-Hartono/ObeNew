@@ -26,6 +26,12 @@ class CPLPLController extends Controller
         if (in_array($userRole, [4, 7]) && $prodiId) {
             $selectedProdi = $prodiId;
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
+        } elseif ($userRole === 17) {
+            $programs = Prodi::getFacultyProdisForDekan();
+            $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
+            if (!$selectedProdi || !in_array($selectedProdi, $dekanProdiIds)) {
+                $selectedProdi = $programs->first()->ID_PRODI ?? null;
+            }
         } elseif ($userRole == 5) {
             $taughtMatkuls = [];
             if ($token) {
@@ -66,7 +72,7 @@ class CPLPLController extends Controller
                 $selectedProdi = $programs->first()->ID_PRODI ?? null;
             }
         } else {
-            $programs = Prodi::all();
+            $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
             if (!$selectedProdi && $programs->isNotEmpty()) {
                 $selectedProdi = $programs->first()->ID_PRODI ?? null;
             }

@@ -23,13 +23,26 @@ class KurikulumMatkulController extends Controller
         if (in_array($userRole, [4, 7]) && $prodiId) {
             $programs      = Prodi::where('ID_PRODI', $prodiId)->get();
             $selectedProdi = $prodiId;
+        } elseif ($userRole === 17) {
+            $programs      = Prodi::getFacultyProdisForDekan();
+            $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
+            $selectedProdi = $request->get('program_id');
+            if (!$selectedProdi || !in_array($selectedProdi, $dekanProdiIds)) {
+                $selectedProdi = $programs->first()->ID_PRODI ?? null;
+            }
         } else {
-            $programs      = Prodi::all();
+            $programs      = Prodi::where('ID_PRODI', '!=', 1)->get();
             $selectedProdi = $request->get('program_id', $programs->first()->ID_PRODI ?? null);
         }
 
         if ($request->filled('program_id') && !in_array($userRole, [4, 7])) {
-            $selectedProdi = $request->program_id;
+            if ($userRole === 17) {
+                if (in_array($request->program_id, $dekanProdiIds)) {
+                    $selectedProdi = $request->program_id;
+                }
+            } else {
+                $selectedProdi = $request->program_id;
+            }
         }
 
         // Kurikulum list
@@ -76,6 +89,8 @@ class KurikulumMatkulController extends Controller
             $filteredMatkul = $filteredMatkul->filter(fn($km) => $km->semester % 2 != 0);
         } elseif ($filterPeriode === 'genap') {
             $filteredMatkul = $filteredMatkul->filter(fn($km) => $km->semester % 2 == 0);
+        } elseif (is_numeric($filterPeriode) && (int)$filterPeriode >= 1) {
+            $filteredMatkul = $filteredMatkul->where('semester', (int)$filterPeriode);
         }
 
         $bySemester = $filteredMatkul->groupBy('semester');
@@ -147,7 +162,7 @@ class KurikulumMatkulController extends Controller
             if (!$mk) continue;
 
             $normalizedCode = str_replace(' ', '', strtoupper(trim($mk->kode_mk)));
-            $semToUse = $targetSemester ?? $this->getStandardSemester($mk->kode_mk, $mk->semester);
+            $semToUse = $targetSemester ?? (is_numeric($mk->semester) && (int)$mk->semester >= 1 && (int)$mk->semester <= 14 ? (int)$mk->semester : $this->getStandardSemester($mk->kode_mk, $mk->semester));
             $jenisToUse = $targetJenis ?? $this->getStandardJenis($normalizedCode, $mk->nama_mk);
 
             // Cek duplikat (kode_mk + semester) dalam kurikulum ini
@@ -179,8 +194,9 @@ class KurikulumMatkulController extends Controller
         if ($skipped > 0) $msg .= " $skipped MK dilewati (kode sudah ada).";
 
         return redirect()->route('kurikulum-matkul.index', [
-            'program_id'   => $request->id_prodi,
-            'id_kurikulum' => $kurikulum->id,
+            'program_id'     => $request->id_prodi,
+            'id_kurikulum'   => $kurikulum->id,
+            'filter_periode' => 'all',
         ])->with('success', $msg);
     }
 
@@ -318,7 +334,9 @@ class KurikulumMatkulController extends Controller
 
         foreach ($matkulSiakad as $mk) {
             $normalizedCode = str_replace(' ', '', strtoupper(trim($mk->kode_mk)));
-            $semToUse = $this->getStandardSemester($mk->kode_mk, $mk->semester);
+            $semToUse = is_numeric($mk->semester) && (int)$mk->semester >= 1 && (int)$mk->semester <= 14
+                ? (int)$mk->semester
+                : $this->getStandardSemester($mk->kode_mk, $mk->semester);
 
             $exists = KurikulumMatkul::where('id_kurikulum', $kurikulum->id)
                 ->where('kode_mk', $normalizedCode)
@@ -365,7 +383,13 @@ class KurikulumMatkulController extends Controller
 
         $updatedCount = 0;
         foreach ($matkuls as $km) {
-            $standardSem = $this->getStandardSemester($km->kode_mk, $km->semester);
+            $mkMaster = $km->id_matkul ? Matkul::find($km->id_matkul) : null;
+            if ($mkMaster && is_numeric($mkMaster->semester) && (int)$mkMaster->semester >= 1) {
+                $standardSem = (int) $mkMaster->semester;
+            } else {
+                $standardSem = $this->getStandardSemester($km->kode_mk, $km->semester);
+            }
+
             if ($km->semester != $standardSem) {
                 $km->update(['semester' => $standardSem]);
                 $updatedCount++;

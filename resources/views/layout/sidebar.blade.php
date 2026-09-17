@@ -54,7 +54,7 @@
                             {{ $menuNum++ }}. Evaluasi CPL</span></a>
                 </li>
                 @endif
-                @if(session('siakad_user_role') != 5)
+                @if(in_array((int)session('siakad_user_role'), [1, 2, 3, 12]))
                 <li class="sidebar-item"><a href="/settings" class="sidebar-link"><span class="hide-menu">
                             {{ $menuNum++ }}. Setting OBE</span></a>
                 </li>
@@ -72,11 +72,11 @@
                 <li class="sidebar-item"><a href="/kurikulum" class="sidebar-link"><span class="hide-menu">
                             Kurikulum</span></a>
                 </li>
-                <li class="sidebar-item"><a href="/kurikulum-matkul" class="sidebar-link"><span class="hide-menu">
-                            Pengelompokan MK Kurikulum</span></a>
-                </li>
                 <li class="sidebar-item"><a href="/matkul" class="sidebar-link"><span class="hide-menu">
                             Mata Kuliah</span></a>
+                </li>
+                <li class="sidebar-item"><a href="/kurikulum-matkul" class="sidebar-link"><span class="hide-menu">
+                            Pengelompokan MK Kurikulum</span></a>
                 </li>
                 <li class="sidebar-item"><a href="/skala-nilai" class="sidebar-link"><span class="hide-menu">
                             Skala Nilai</span></a>

@@ -21,8 +21,15 @@ class EvaluasiCPLController extends Controller
         if (in_array($userRole, [4, 7]) && $prodiId) {
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
             $selectedProdi = $prodiId;
+        } elseif ((int)$userRole === 17) {
+            $programs = Prodi::getFacultyProdisForDekan();
+            $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
+            $selectedProdi = $request->get('program_id', $programs->first()->ID_PRODI ?? null);
+            if (!in_array($selectedProdi, $dekanProdiIds)) {
+                $selectedProdi = $programs->first()->ID_PRODI ?? null;
+            }
         } else {
-            $programs = Prodi::all();
+            $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
             $selectedProdi = $request->get('program_id', $programs->first()->ID_PRODI ?? null);
         }
 
@@ -238,7 +245,7 @@ class EvaluasiCPLController extends Controller
             $ganjilScores = [];
             $genapScores  = [];
 
-            for ($s = 1; $s <= 8; $s++) {
+            for ($s = 1; $s <= 10; $s++) {
                 $mksInSem = Matkul::where('id_prodi', $selectedProdi)
                     ->where('semester', $s)
                     ->pluck('id');

@@ -66,7 +66,12 @@
                             style="border-radius:8px; min-width:170px;" onchange="this.form.submit()">
                         <option value="all" {{ ($filterPeriode ?? 'all') == 'all' ? 'selected' : '' }}>– Semester: Semua –</option>
                         <option value="ganjil" {{ ($filterPeriode ?? '') == 'ganjil' ? 'selected' : '' }}>📅 Sem Ganjil (1,3,5,7,9)</option>
-                        <option value="genap" {{ ($filterPeriode ?? '') == 'genap' ? 'selected' : '' }}>📅 Sem Genap (2,4,6,8)</option>
+                        <option value="genap" {{ ($filterPeriode ?? '') == 'genap' ? 'selected' : '' }}>📅 Sem Genap (2,4,6,8,10)</option>
+                        <optgroup label="Spesifik Semester">
+                            @for($s = 1; $s <= 10; $s++)
+                                <option value="{{ $s }}" {{ ($filterPeriode ?? '') == (string)$s ? 'selected' : '' }}>Semester {{ $s }}</option>
+                            @endfor
+                        </optgroup>
                     </select>
 
                     <button type="submit" class="btn btn-primary btn-sm btn-rounded font-weight-bold px-3">
@@ -365,7 +370,7 @@
                                                     data-id="{{ $km->id }}"
                                                     style="border-radius:6px; font-size:12px; height:28px; padding:0 4px; color:#0f172a; background:#f8fafc;"
                                                     title="Ubah Semester Langsung">
-                                                @for($s = 1; $s <= 9; $s++)
+                                                @for($s = 1; $s <= 10; $s++)
                                                     <option value="{{ $s }}" {{ $km->semester == $s ? 'selected' : '' }}>Sem {{ $s }}</option>
                                                 @endfor
                                             </select>
@@ -519,20 +524,29 @@
                 <div class="modal-body p-4">
                     {{-- Clean Header Search & Target Semester / Jenis Bar --}}
                     <div class="row mb-3 align-items-center">
-                        <div class="col-md-5 col-12 mb-2 mb-md-0">
+                        <div class="col-md-4 col-12 mb-2 mb-md-0">
                             <label class="font-weight-bold text-dark small mb-1">🔍 Cari Kode / Nama Mata Kuliah:</label>
-                            <input type="text" id="searchSiakad" class="form-control form-control-sm border-secondary font-weight-bold px-3" placeholder="Ketik Kode (contoh: SIF, MKU, IDM) atau Nama Mata Kuliah..." style="border-radius:8px; height:36px; font-size:13px;" oninput="applySiakadSearch()">
+                            <input type="text" id="searchSiakad" class="form-control form-control-sm border-secondary font-weight-bold px-3" placeholder="Ketik Kode (contoh: SIF, MKU, IDM) atau Nama..." style="border-radius:8px; height:36px; font-size:13px;" oninput="applySiakadSearch()">
                         </div>
-                        <div class="col-md-4 col-6">
+                        <div class="col-md-3 col-6 mb-2 mb-md-0">
+                            <label class="font-weight-bold text-dark small mb-1">📅 Filter Semester SIAKAD:</label>
+                            <select id="filterSemSiakad" class="form-control form-control-sm font-weight-bold border-secondary" style="border-radius:8px; height:36px; font-size:13px;" onchange="applySiakadSearch()">
+                                <option value="">-- Semua Semester --</option>
+                                @for($s = 1; $s <= 10; $s++)
+                                    <option value="{{ $s }}">Semester {{ $s }}</option>
+                                @endfor
+                            </select>
+                        </div>
+                        <div class="col-md-3 col-6 mb-2 mb-md-0">
                             <label class="font-weight-bold text-dark small mb-1">🎯 Semester Tujuan:</label>
                             <select name="target_semester" class="form-control form-control-sm font-weight-bold border-secondary bg-light" style="border-radius:8px; height:36px; font-size:13px;">
-                                <option value="" selected>-- Semester Asli SIAKAD --</option>
-                                @for($s = 1; $s <= 9; $s++)
+                                <option value="" selected>-- Sesuai Semester SIAKAD --</option>
+                                @for($s = 1; $s <= 10; $s++)
                                     <option value="{{ $s }}">Paksa ke Semester {{ $s }}</option>
                                 @endfor
                             </select>
                         </div>
-                        <div class="col-md-3 col-6">
+                        <div class="col-md-2 col-12">
                             <label class="font-weight-bold text-dark small mb-1">📌 Jenis MK:</label>
                             <select name="target_jenis" class="form-control form-control-sm font-weight-bold border-secondary bg-light" style="border-radius:8px; height:36px; font-size:13px;">
                                 <option value="" selected>-- Otomatis --</option>
@@ -577,7 +591,7 @@
                                         $isGroup2026 = str_starts_with($code, 'IDM') || str_starts_with($code, 'IUM') || str_starts_with($code, 'IFM');
                                         $isGroup2025 = str_starts_with($code, 'SIF') || str_starts_with($code, 'MKU') || str_starts_with($code, 'FTB') || str_starts_with($code, 'USH');
                                     @endphp
-                                    <tr class="siakad-row" data-kode="{{ $code }}" data-nama="{{ e($mk->nama_mk) }}" data-sks="{{ $mk->sks ?? 0 }}" style="background:#ffffff; cursor:pointer; transition:background 0.15s ease;">
+                                    <tr class="siakad-row" data-kode="{{ $code }}" data-nama="{{ e($mk->nama_mk) }}" data-sem="{{ $mk->calculated_semester ?? $mk->semester ?? 1 }}" data-sks="{{ $mk->sks ?? 0 }}" style="background:#ffffff; cursor:pointer; transition:background 0.15s ease;">
                                         <td class="text-center" onclick="event.stopPropagation();">
                                             <input type="checkbox" name="matkul_ids[]" value="{{ $mk->id }}" class="mk-checkbox">
                                         </td>
@@ -662,7 +676,7 @@
                             <div class="form-group">
                                 <label class="font-weight-bold text-dark">Semester <span class="text-danger">*</span></label>
                                 <select name="semester" class="form-control font-weight-bold" required style="border-radius:8px;">
-                                    @for($s = 1; $s <= 9; $s++)
+                                    @for($s = 1; $s <= 10; $s++)
                                         <option value="{{ $s }}">Semester {{ $s }}</option>
                                     @endfor
                                 </select>
@@ -730,7 +744,7 @@
                             <div class="form-group">
                                 <label class="font-weight-bold text-dark">Semester</label>
                                 <select name="semester" id="editSemester" class="form-control font-weight-bold" required style="border-radius:8px;">
-                                    @for($s = 1; $s <= 9; $s++)
+                                    @for($s = 1; $s <= 10; $s++)
                                         <option value="{{ $s }}">Semester {{ $s }}</option>
                                     @endfor
                                 </select>
@@ -861,16 +875,19 @@ function confirmBulkDelete() {
 // ─── SEARCH & CHECK ALL SIAKAD MODAL ─────────────────────────────────────────
 function applySiakadSearch() {
     const q = (document.getElementById('searchSiakad')?.value || '').toLowerCase().trim();
+    const sem = (document.getElementById('filterSemSiakad')?.value || '').trim();
     let visibleCount = 0;
 
     document.querySelectorAll('.siakad-row').forEach(function(row) {
         const kode = (row.getAttribute('data-kode') || '').toLowerCase();
         const nama = (row.getAttribute('data-nama') || '').toLowerCase();
+        const rowSem = (row.getAttribute('data-sem') || '').trim();
 
-        // Search ONLY matches kode_mk or nama_mk (ignoring badge column text)
-        const matches = !q || kode.includes(q) || nama.includes(q);
+        // Search matches kode_mk or nama_mk AND matches selected semester (if any)
+        const matchesQuery = !q || kode.includes(q) || nama.includes(q);
+        const matchesSem = !sem || rowSem === sem;
 
-        if (matches) {
+        if (matchesQuery && matchesSem) {
             row.style.display = '';
             visibleCount++;
         } else {

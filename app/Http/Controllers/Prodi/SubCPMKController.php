@@ -36,6 +36,14 @@ class SubCPMKController extends Controller
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
             $query->where('program_id', $prodiId);
+        } elseif ((int)$userRole === 17) {
+            $programs = Prodi::getFacultyProdisForDekan();
+            $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
+            if ($request->filled('program_id') && in_array($request->program_id, $dekanProdiIds)) {
+                $query->where('program_id', $request->program_id);
+            } else {
+                $query->whereIn('program_id', $dekanProdiIds);
+            }
         } elseif ($userRole == 5) {
             $taughtMatkuls = Matkul::getTaughtMatkulCodes();
             $prodiIds = [];
@@ -50,7 +58,7 @@ class SubCPMKController extends Controller
                 $query->whereIn('program_id', $prodiIds);
             }
         } else {
-            $programs = Prodi::all();
+            $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
             if ($request->filled('program_id')) {
                 $query->where('program_id', $request->program_id);
             }
@@ -93,8 +101,10 @@ class SubCPMKController extends Controller
 
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
+        } elseif ((int)$userRole === 17) {
+            $programs = Prodi::getFacultyProdisForDekan();
         } else if ($userRole == 5) {
-            $programs = Prodi::all();
+            $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
             $taughtMatkuls = [];
             if ($token) {
                 try {
@@ -261,10 +271,12 @@ class SubCPMKController extends Controller
                 $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
             }
             if ($programs->isEmpty()) {
-                $programs = Prodi::all();
+                $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
             }
+        } elseif ((int)$userRole === 17) {
+            $programs = Prodi::getFacultyProdisForDekan();
         } else {
-            $programs = Prodi::all();
+            $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
         }
 
         $cpmks = CPMK::all();

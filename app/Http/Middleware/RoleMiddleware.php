@@ -17,6 +17,7 @@ class RoleMiddleware
 
         $roleMap = [
             'admin' => [1, 2, 3, 12],
+            'dekan' => [17],
             'prodi' => [4, 7],
             'dosen' => [5],
         ];

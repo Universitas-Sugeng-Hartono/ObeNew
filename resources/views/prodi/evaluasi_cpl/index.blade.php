@@ -338,7 +338,7 @@
                                     <th rowspan="2" style="width: 110px; vertical-align: middle;">KODE CP</th>
                                     <th colspan="2" style="background-color: #b8daff; vertical-align: middle;">SIKLUS GANJIL</th>
                                     <th colspan="2" style="background-color: #bee5eb; vertical-align: middle;">SIKLUS GENAP</th>
-                                    <th colspan="8" style="background-color: #d6d8d9; vertical-align: middle;">BREAKDOWN PER SEMESTER</th>
+                                    <th colspan="10" style="background-color: #d6d8d9; vertical-align: middle;">BREAKDOWN PER SEMESTER</th>
                                 </tr>
                                 <tr style="background-color: #f8f9fa;">
                                     <th style="min-width: 90px; background-color: #d6e9fc;">Nilai</th>
@@ -353,6 +353,8 @@
                                     <th style="min-width: 55px;">Sem 6</th>
                                     <th style="min-width: 55px;">Sem 7</th>
                                     <th style="min-width: 55px;">Sem 8</th>
+                                    <th style="min-width: 55px;">Sem 9</th>
+                                    <th style="min-width: 55px;">Sem 10</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -390,8 +392,8 @@
                                             </span>
                                         </td>
 
-                                        {{-- Semester 1 - 8 Breakdown --}}
-                                        @for($s = 1; $s <= 8; $s++)
+                                        {{-- Semester 1 - 10 Breakdown --}}
+                                        @for($s = 1; $s <= 10; $s++)
                                             @php
                                                 $sVal100 = $semData['semesters'][$s] ?? null;
                                                 $sValDisp = ($sVal100 !== null) ? ($skalaMode == '4' ? number_format($sVal100 / 25, 2) : number_format($sVal100, 1)) : '-';
@@ -404,7 +406,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="14" class="py-4 text-muted font-weight-bold">Belum ada data CPL.</td>
+                                        <td colspan="16" class="py-4 text-muted font-weight-bold">Belum ada data CPL.</td>
                                     </tr>
                                 @endforelse
                             </tbody>

@@ -54,7 +54,8 @@ class ProdiController extends Controller
 
     public function index()
     {
-        $data = Prodi::all();
+        $userRole = (int)session('siakad_user_role');
+        $data = $userRole === 17 ? Prodi::getFacultyProdisForDekan() : Prodi::where('ID_PRODI', '!=', 1)->get();
         return view('admin.prodi.index', compact('data'));
     }
 

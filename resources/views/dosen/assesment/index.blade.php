@@ -39,7 +39,7 @@
                                 <option value="">-- Sem. (Semua) --</option>
                                 <option value="Ganjil" {{ $selectedSemester == 'Ganjil' ? 'selected' : '' }}>Semester Ganjil</option>
                                 <option value="Genap" {{ $selectedSemester == 'Genap' ? 'selected' : '' }}>Semester Genap</option>
-                                @for($s = 1; $s <= 9; $s++)
+                                @for($s = 1; $s <= 10; $s++)
                                     <option value="{{ $s }}" {{ $selectedSemester == (string)$s ? 'selected' : '' }}>Semester {{ $s }}</option>
                                 @endfor
                             </select>

@@ -25,8 +25,8 @@ Route::get('/', [LoginController::class, 'getLogin'])->name('login');
 Route::post('/login', [LoginController::class, 'postLogin']);
 Route::get('/logout', [LoginController::class, 'postLogout']);
 Route::middleware('checkToken')->group(function () {
-    // Admin & Prodi (Kaprodi) only routes (roles 1, 4)
-    Route::middleware('role:admin,prodi')->group(function () {
+    // Admin & Prodi (Kaprodi) & Dekan routes (roles 1, 2, 3, 4, 7, 12, 17)
+    Route::middleware('role:admin,prodi,dekan')->group(function () {
         Route::get('/skala-nilai/sync', [SkalaNilaiController::class, 'syncFromAPI']);
         Route::resource('skala-nilai', SkalaNilaiController::class);
         Route::get('/prodi/sync', [ProdiController::class, 'syncFromAPI']);
@@ -34,7 +34,6 @@ Route::middleware('checkToken')->group(function () {
         Route::resource('kurikulum', KurikulumController::class);
         Route::resource('dosen', DosenController::class);
         Route::resource('dosenmatkul', DosenMatkulController::class);
-        Route::resource('settings', SettingController::class)->only(['index', 'store']);
 
         Route::get('/mahasiswa/sync', [MahasiswaController::class, 'syncFromAPI']);
         Route::get('/matkul/sync', [MataKuliahController::class, 'syncFromAPI']);
@@ -43,8 +42,13 @@ Route::middleware('checkToken')->group(function () {
         Route::get('/nilai/push', [NilaiController::class, 'pushToSiakad']);
     });
 
-    // All roles (Admin, Prodi, Dosen) routes (roles 1, 4, 5)
-    Route::middleware('role:admin,prodi,dosen')->group(function () {
+    // Admin / Akademik only routes (roles 1, 2, 3, 12)
+    Route::middleware('role:admin')->group(function () {
+        Route::resource('settings', SettingController::class)->only(['index', 'store']);
+    });
+
+    // All roles (Admin, Dekan, Prodi, Dosen) routes
+    Route::middleware('role:admin,prodi,dosen,dekan')->group(function () {
         Route::get('/home', [App\Http\Controllers\DashboardController::class, 'index'])->name('home');
         Route::resource('mahasiswa', MahasiswaController::class)->except(['show']);
         Route::get('/api/dashboard-data', [MahasiswaController::class, 'getSiakadData']);

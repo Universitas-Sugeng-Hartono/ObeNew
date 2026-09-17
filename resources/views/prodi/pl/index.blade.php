@@ -22,7 +22,19 @@
                             <a href="{{ route('pl.create') }}" class="btn btn-rounded btn-primary btn-sm">Tambah PL</a>
                             @endif
                         </div>
-                        <form action="{{ route('pl.index') }}" method="GET" class="d-flex align-items-center" style="gap: 8px;">
+                        <form action="{{ route('pl.index') }}" method="GET" class="d-flex flex-wrap align-items-center" style="gap: 8px;">
+                            @if(isset($programs) && count($programs) > 1)
+                            <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0" style="border-radius: 8px; min-width: 200px;" onchange="this.form.submit()">
+                                <option value="">-- Semua Prodi Fakultas --</option>
+                                @foreach($programs as $p)
+                                    <option value="{{ $p->ID_PRODI }}" {{ ($selectedProdi ?? '') == $p->ID_PRODI ? 'selected' : '' }}>
+                                        {{ $p->NAMA_PRODI }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @elseif(isset($programs) && count($programs) == 1)
+                                <input type="hidden" name="program_id" value="{{ $programs->first()->ID_PRODI }}">
+                            @endif
                             <select name="id_kurikulum" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0" style="border-radius: 8px; min-width: 180px;" onchange="this.form.submit()">
                                 <option value="">-- Semua Kurikulum --</option>
                                 @if(isset($kurikulums))

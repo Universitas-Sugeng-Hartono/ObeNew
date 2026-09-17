@@ -16,7 +16,7 @@ class CPLController extends Controller
 {
     public function index(Request $request)
     {
-        $query = CPL::with('pls');
+        $query = CPL::with(['pls', 'cplPls.pls']);
 
         $userRole = session('siakad_user_role');
         $token = session('siakad_token');
@@ -26,6 +26,14 @@ class CPLController extends Controller
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
             $query->where('program_id', $prodiId);
+        } elseif ((int)$userRole === 17) {
+            $programs = Prodi::getFacultyProdisForDekan();
+            $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
+            if ($request->filled('program_id') && in_array($request->program_id, $dekanProdiIds)) {
+                $query->where('program_id', $request->program_id);
+            } else {
+                $query->whereIn('program_id', $dekanProdiIds);
+            }
         } elseif ($userRole == 5) {
             $taughtMatkuls = Matkul::getTaughtMatkulCodes();
             $prodiIds = [];
@@ -39,15 +47,17 @@ class CPLController extends Controller
                 $query->whereIn('program_id', $prodiIds);
             }
         } else {
-            $programs = Prodi::all();
+            $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
             if ($request->filled('program_id')) {
                 $query->where('program_id', $request->program_id);
             }
         }
 
         $selectedProdi = $request->get('program_id');
-        if (!$selectedProdi && isset($programs) && $programs->count() == 1) {
-            $selectedProdi = $programs->first()->ID_PRODI;
+        if (!$selectedProdi && isset($programs) && $programs->isNotEmpty()) {
+            if ((int)$userRole === 17 || (in_array((int)$userRole, [4, 7]) && $prodiId)) {
+                $selectedProdi = $programs->first()->ID_PRODI;
+            }
         }
 
         $kurikulums = \App\Models\Kurikulum::when($selectedProdi, function($q) use ($selectedProdi) {
@@ -68,7 +78,7 @@ class CPLController extends Controller
             }
         }
 
-        $data = $query->paginate(20)->appends($request->all());
+        $data = $query->orderBy('kode_cpl')->paginate(20)->appends($request->all());
         return view('prodi.cpl.index', compact('data', 'programs', 'kurikulums', 'selectedKurikulum', 'selectedProdi'));
     }
 
@@ -85,8 +95,13 @@ class CPLController extends Controller
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
             $pl = PL::where('program_id', $prodiId)->get();
             $kurikulums = \App\Models\Kurikulum::where('ID_PRODI', $prodiId)->get();
+        } elseif ((int)$userRole === 17) {
+            $programs = Prodi::getFacultyProdisForDekan();
+            $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
+            $pl = PL::whereIn('program_id', $dekanProdiIds)->get();
+            $kurikulums = \App\Models\Kurikulum::whereIn('ID_PRODI', $dekanProdiIds)->get();
         } else {
-            $programs = Prodi::all();
+            $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
             $pl = PL::all();
             $kurikulums = \App\Models\Kurikulum::all();
         }
@@ -113,14 +128,17 @@ class CPLController extends Controller
         }
 
         $request->validate([
-            'kode_cpl' => 'required|string|max:50',
-            'id_pl' => 'required',
-            'program_id' => 'required',
+            'kode_cpl'      => 'required|string|max:50',
+            'id_pl'         => 'nullable',
+            'program_id'    => 'required',
             'deskripsi_cpl' => 'required|string'
         ]);
 
         $data = $request->all();
-        $pl = PL::find($request->id_pl);
+        if (!$request->filled('id_pl')) {
+            $data['id_pl'] = null;
+        }
+        $pl = $request->filled('id_pl') ? PL::find($request->id_pl) : null;
         if ($request->filled('id_kurikulum')) {
             $data['id_kurikulum'] = $request->id_kurikulum;
         } elseif ($pl) {
@@ -150,8 +168,10 @@ class CPLController extends Controller
 
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
+        } elseif ((int)$userRole === 17) {
+            $programs = Prodi::getFacultyProdisForDekan();
         } else {
-            $programs = Prodi::all();
+            $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
         }
         $pl = PL::where('program_id', $cpl->program_id)->get();
         $kurikulums = \App\Models\Kurikulum::where('ID_PRODI', $cpl->program_id)->get();
@@ -174,14 +194,17 @@ class CPLController extends Controller
         }
 
         $request->validate([
-            'kode_cpl' => 'required|string|max:50',
-            'id_pl' => 'required',
-            'program_id' => 'required',
+            'kode_cpl'      => 'required|string|max:50',
+            'id_pl'         => 'nullable',
+            'program_id'    => 'required',
             'deskripsi_cpl' => 'required|string'
         ]);
 
         $data = $request->all();
-        $pl = PL::find($request->id_pl);
+        if (!$request->filled('id_pl')) {
+            $data['id_pl'] = null;
+        }
+        $pl = $request->filled('id_pl') ? PL::find($request->id_pl) : null;
         if ($request->filled('id_kurikulum')) {
             $data['id_kurikulum'] = $request->id_kurikulum;
         } elseif ($pl) {

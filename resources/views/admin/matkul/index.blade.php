@@ -33,7 +33,7 @@
                             </select>
                             <select name="semester" class="form-control form-control-sm" style="width: 140px;" onchange="this.form.submit()">
                                 <option value="">-- Sem. (Semua) --</option>
-                                @for($s = 1; $s <= 8; $s++)
+                                @for($s = 1; $s <= 10; $s++)
                                     <option value="{{ $s }}" {{ request('semester') == (string)$s ? 'selected' : '' }}>Semester {{ $s }}</option>
                                 @endfor
                             </select>

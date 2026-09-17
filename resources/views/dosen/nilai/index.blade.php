@@ -49,7 +49,19 @@
                     @endif
 
                     <!-- Search Bar -->
-                    <form method="GET" action="{{ route('nilai.index') }}" class="mb-4">
+                    <form method="GET" action="{{ route('nilai.index') }}" class="mb-4 d-flex flex-wrap align-items-center" style="gap: 8px;">
+                        @if(isset($programs) && count($programs) > 1)
+                            <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold" style="border-radius: 8px; max-width: 220px; height: 38px;" onchange="this.form.submit()">
+                                <option value="">-- Semua Prodi Fakultas --</option>
+                                @foreach($programs as $p)
+                                    <option value="{{ $p->ID_PRODI }}" {{ ($selectedProdi ?? '') == $p->ID_PRODI ? 'selected' : '' }}>
+                                        {{ $p->NAMA_PRODI }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        @elseif(isset($programs) && count($programs) == 1)
+                            <input type="hidden" name="program_id" value="{{ $programs->first()->ID_PRODI }}">
+                        @endif
                         <div class="input-group" style="max-width: 480px;">
                             <input type="text" name="search" class="form-control" 
                                    placeholder="Cari NIM, nama mahasiswa, atau kode/nama mata kuliah..."
@@ -60,7 +72,7 @@
                                     <i class="fas fa-search"></i>
                                 </button>
                                 @if(!empty($search))
-                                    <a href="{{ route('nilai.index') }}" class="btn btn-outline-secondary px-3 ml-1" style="border-radius: 8px;" title="Hapus filter">
+                                    <a href="{{ route('nilai.index', ['program_id' => $selectedProdi]) }}" class="btn btn-outline-secondary px-3 ml-1" style="border-radius: 8px;" title="Hapus filter pencarian">
                                         <i class="fas fa-times"></i>
                                     </a>
                                 @endif

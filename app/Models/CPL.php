@@ -25,6 +25,16 @@ class CPL extends Model
         return $this->belongsTo(PL::class, 'id_pl');
     }
 
+    public function cplPls()
+    {
+        return $this->hasMany(CPLPL::class, 'id_cpl');
+    }
+
+    public function profilLulusans()
+    {
+        return $this->belongsToMany(PL::class, 'cpl_pl', 'id_cpl', 'id_pl')->withPivot('bobot');
+    }
+
     public function kurikulums()
     {
         return $this->belongsTo(Kurikulum::class, 'id_kurikulum', 'id');

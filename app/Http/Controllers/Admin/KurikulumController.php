@@ -11,13 +11,20 @@ class KurikulumController extends Controller
 {
     public function index()
     {
-        $data = Kurikulum::with('prodi')->get();
+        $userRole = (int)session('siakad_user_role');
+        $query = Kurikulum::with('prodi');
+        if ($userRole === 17) {
+            $dekanProdiIds = Prodi::getFacultyProdiIdsForDekan();
+            $query->whereIn('ID_PRODI', $dekanProdiIds);
+        }
+        $data = $query->get();
         return view('admin.kurikulum.index', compact('data'));
     }
 
     public function create()
     {
-        $prodi = Prodi::all();
+        $userRole = (int)session('siakad_user_role');
+        $prodi = $userRole === 17 ? Prodi::getFacultyProdisForDekan() : Prodi::where('ID_PRODI', '!=', 1)->get();
         return view('admin.kurikulum.create', compact('prodi'));
     }
 
@@ -29,7 +36,8 @@ class KurikulumController extends Controller
 
     public function edit(Kurikulum $kurikulum)
     {
-        $prodi = Prodi::all();
+        $userRole = (int)session('siakad_user_role');
+        $prodi = $userRole === 17 ? Prodi::getFacultyProdisForDekan() : Prodi::where('ID_PRODI', '!=', 1)->get();
         return view('admin.kurikulum.edit', compact('kurikulum', 'prodi'));
     }
 

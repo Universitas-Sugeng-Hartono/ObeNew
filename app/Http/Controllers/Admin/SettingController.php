@@ -8,6 +8,17 @@ use Illuminate\Http\Request;
 
 class SettingController extends Controller
 {
+    public function __construct()
+    {
+        $this->middleware(function ($request, $next) {
+            $userRole = (int) session('siakad_user_role');
+            if (!in_array($userRole, [1, 2, 3, 12])) {
+                abort(403, 'Halaman Setting OBE hanya dapat diakses oleh Akademik / Admin.');
+            }
+            return $next($request);
+        });
+    }
+
     public function index()
     {
         $settings = [

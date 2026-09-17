@@ -56,7 +56,7 @@
                                 <label class="small font-weight-bold text-dark mb-1"><i class="fas fa-list-ol text-warning mr-1"></i> Semester:</label>
                                 <select name="semester" class="form-control form-control-sm border-secondary font-weight-bold" style="border-radius: 6px;" onchange="this.form.submit()">
                                     <option value="">-- Sem. (Semua) --</option>
-                                    @for($s = 1; $s <= 9; $s++)
+                                    @for($s = 1; $s <= 10; $s++)
                                         <option value="{{ $s }}" {{ request('semester') == (string)$s ? 'selected' : '' }}>Semester {{ $s }}</option>
                                     @endfor
                                 </select>

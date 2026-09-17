@@ -20,10 +20,39 @@ class NilaiController extends Controller
         $userRole = session('siakad_user_role');
         $token = session('siakad_token');
         $dosenNip = session('siakad_user_nidn');
+        $selectedProdi = $request->get('program_id');
 
         $query = Nilai::with('mahasiswas', 'matkuls', 'dosenmatkuls');
+        $programs = collect();
 
-        if ($userRole == 5) {
+        if ((int)$userRole === 17) {
+            $programs = \App\Models\Prodi::getFacultyProdisForDekan();
+            $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
+            if ($selectedProdi && in_array($selectedProdi, $dekanProdiIds)) {
+                $query->whereHas('matkuls', function($q) use ($selectedProdi) {
+                    $q->where('id_prodi', $selectedProdi);
+                });
+            } else {
+                $query->whereHas('matkuls', function($q) use ($dekanProdiIds) {
+                    $q->whereIn('id_prodi', $dekanProdiIds);
+                });
+            }
+        } elseif (in_array((int)$userRole, [1, 2, 3, 12])) {
+            $programs = \App\Models\Prodi::where('ID_PRODI', '!=', 1)->get();
+            if ($selectedProdi) {
+                $query->whereHas('matkuls', function($q) use ($selectedProdi) {
+                    $q->where('id_prodi', $selectedProdi);
+                });
+            }
+        } elseif (in_array((int)$userRole, [4, 7])) {
+            $prodiId = session('siakad_user_prodi_id');
+            if ($prodiId) {
+                $programs = \App\Models\Prodi::where('ID_PRODI', $prodiId)->get();
+                $query->whereHas('matkuls', function($q) use ($prodiId) {
+                    $q->where('id_prodi', $prodiId);
+                });
+            }
+        } elseif ($userRole == 5) {
             $taughtMatkuls = [];
             if ($token) {
                 try {
@@ -73,7 +102,7 @@ class NilaiController extends Controller
             ->simplePaginate(15)
             ->withQueryString();
 
-        return view('dosen.nilai.index', compact('data', 'search'));
+        return view('dosen.nilai.index', compact('data', 'search', 'programs', 'selectedProdi'));
     }
 
     public function syncFromAPI()

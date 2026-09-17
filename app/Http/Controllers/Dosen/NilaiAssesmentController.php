@@ -33,18 +33,29 @@ class NilaiAssesmentController extends Controller
         $userName = session('siakad_user_name');
         $dosenNip = session('siakad_user_nidn');
 
-        $programs = Prodi::all();
-        $tahunAjaran = $request->tahun_ajaran ?? Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-        $semesterSetting = Setting::getByKey('aktif_semester', 'Ganjil');
-
-        $taughtMatkuls = [];
-        if ($userRole == 5) {
+        $prodiId = session('siakad_user_prodi_id');
+        if (in_array((int)$userRole, [4, 7]) && $prodiId) {
+            $programs = Prodi::where('ID_PRODI', $prodiId)->get();
+        } elseif ((int)$userRole === 17) {
+            $programs = Prodi::getFacultyProdisForDekan();
+            $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
+        } elseif ($userRole == 5) {
             $taughtMatkuls = Matkul::getTaughtMatkulCodes();
             $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->filter()->unique()->toArray();
             $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
+        } else {
+            $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
         }
 
+        $tahunAjaran = $request->tahun_ajaran ?? Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $semesterSetting = Setting::getByKey('aktif_semester', 'Ganjil');
+
+        $taughtMatkuls = ($userRole == 5) ? ($taughtMatkuls ?? []) : [];
+
         $selectedProgram = $request->program_id;
+        if ((int)$userRole === 17 && (!$selectedProgram || !in_array($selectedProgram, $dekanProdiIds))) {
+            $selectedProgram = $programs->first()->ID_PRODI ?? null;
+        }
 
         $matkuls = [];
         if ($selectedProgram) {

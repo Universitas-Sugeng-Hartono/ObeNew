@@ -25,12 +25,17 @@ class MKCPMKController extends Controller
             $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
         } elseif (in_array((int)$userRole, [4, 7]) && $prodiId) {
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
+        } elseif ((int)$userRole === 17) {
+            $programs = Prodi::getFacultyProdisForDekan();
+            $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
         } else {
-            $programs = Prodi::all();
+            $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
         }
 
         $selectedProdi = $request->get('program_id');
-        if (!$selectedProdi || ($userRole == 5 && isset($prodiIds) && !in_array($selectedProdi, $prodiIds))) {
+        if ((int)$userRole === 17 && (!isset($dekanProdiIds) || !in_array($selectedProdi, $dekanProdiIds))) {
+            $selectedProdi = $programs->first()->ID_PRODI ?? null;
+        } elseif (!$selectedProdi || ($userRole == 5 && isset($prodiIds) && !in_array($selectedProdi, $prodiIds))) {
             if ($programs->isNotEmpty()) {
                 $selectedProdi = $programs->first()->ID_PRODI;
             }
