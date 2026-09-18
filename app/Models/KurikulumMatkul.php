@@ -16,6 +16,7 @@ class KurikulumMatkul extends Model
         'sks',
         'semester',
         'jenis',
+        'konsentrasi',
         'is_aktif',
         'id_matkul',
     ];

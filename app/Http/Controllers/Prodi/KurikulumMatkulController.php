@@ -56,12 +56,66 @@ class KurikulumMatkulController extends Controller
             : null;
 
         // MK yang sudah terdaftar di kurikulum ini
-        $matkulKurikulum = $kurikulumObj
+        $allMatkulKurikulum = $kurikulumObj
             ? KurikulumMatkul::where('id_kurikulum', $kurikulumObj->id)
                 ->orderBy('semester')
                 ->orderBy('nama_mk')
                 ->get()
             : collect();
+
+        // 1. Ambil daftar konsentrasi unik yang ada pada kurikulum ini
+        $konsentrasiList = $allMatkulKurikulum
+            ->pluck('konsentrasi')
+            ->filter(fn($k) => !empty($k) && strtolower(trim($k)) !== 'umum')
+            ->unique()
+            ->values()
+            ->toArray();
+
+        // 2. Filter Konsentrasi
+        $filterKonsentrasi = $request->get('filter_konsentrasi', 'all');
+
+        // SKS Umum/Inti (Mata kuliah tanpa konsentrasi khusus)
+        $sksUmum = $allMatkulKurikulum
+            ->filter(fn($km) => empty($km->konsentrasi) || strtolower(trim($km->konsentrasi)) === 'umum')
+            ->sum('sks');
+
+        // Rekapitulasi per Konsentrasi
+        $rekapKonsentrasi = [];
+        foreach ($konsentrasiList as $kName) {
+            $sksKhusus = $allMatkulKurikulum->where('konsentrasi', $kName)->sum('sks');
+            $mkCount   = $allMatkulKurikulum->where('konsentrasi', $kName)->count();
+            $rekapKonsentrasi[$kName] = [
+                'nama'       => $kName,
+                'sks_umum'   => $sksUmum,
+                'sks_khusus' => $sksKhusus,
+                'total_sks'  => $sksUmum + $sksKhusus,
+                'count_mk'   => $mkCount,
+            ];
+        }
+
+        // Tentukan dataset mata kuliah yang aktif dihitung dan ditampilkan
+        if (str_starts_with($filterKonsentrasi, 'jalur_')) {
+            $targetTrack = substr($filterKonsentrasi, 6);
+            $matkulKurikulum = $allMatkulKurikulum->filter(function($km) use ($targetTrack) {
+                return empty($km->konsentrasi) || strtolower(trim($km->konsentrasi)) === 'umum' || $km->konsentrasi === $targetTrack;
+            });
+            $selectedTrackName = $targetTrack;
+        } elseif (str_starts_with($filterKonsentrasi, 'only_')) {
+            $targetTrack = substr($filterKonsentrasi, 5);
+            $matkulKurikulum = $allMatkulKurikulum->filter(function($km) use ($targetTrack) {
+                return $km->konsentrasi === $targetTrack;
+            });
+            $selectedTrackName = 'Khusus ' . $targetTrack;
+        } elseif ($filterKonsentrasi === 'umum') {
+            $matkulKurikulum = $allMatkulKurikulum->filter(function($km) {
+                return empty($km->konsentrasi) || strtolower(trim($km->konsentrasi)) === 'umum';
+            });
+            $selectedTrackName = 'Umum / Inti Saja';
+        } else {
+            // 'all': Seluruh mata kuliah
+            $matkulKurikulum = $allMatkulKurikulum;
+            $selectedTrackName = null;
+        }
 
         $totalSKS = $matkulKurikulum->sum('sks');
         $totalSksWajib = $matkulKurikulum->where('jenis', 'Wajib')->sum('sks');
@@ -96,18 +150,18 @@ class KurikulumMatkulController extends Controller
         $bySemester = $filteredMatkul->groupBy('semester');
 
         // MK dari MASTER DATA SIAKAD yang belum masuk kurikulum ini (per pasangan kode_mk + semester)
-        $existingPairs = $matkulKurikulum->map(function($km) {
+        $existingPairs = $allMatkulKurikulum->map(function($km) {
             $normalizedCode = str_replace(' ', '', strtoupper(trim($km->kode_mk)));
             return $normalizedCode . '_sem_' . $km->semester;
         })->toArray();
 
-        $siakadQuery = Matkul::query();
+        $siakadQuery = Matkul::with('prodi');
         if ($selectedProdi) {
             $siakadQuery->where('id_prodi', $selectedProdi);
         }
         $rawSiakad = $siakadQuery->get();
         if ($rawSiakad->isEmpty()) {
-            $rawSiakad = Matkul::all();
+            $rawSiakad = Matkul::with('prodi')->get();
         }
 
         $matkulSiakad = $rawSiakad
@@ -129,7 +183,9 @@ class KurikulumMatkulController extends Controller
         return view('prodi.kurikulum_matkul.index', compact(
             'programs', 'selectedProdi',
             'kurikulums', 'selectedKurikulum', 'kurikulumObj',
-            'matkulKurikulum', 'totalSKS', 'totalSksWajib', 'totalSksPilihan',
+            'allMatkulKurikulum', 'matkulKurikulum', 'konsentrasiList', 'filterKonsentrasi',
+            'rekapKonsentrasi', 'selectedTrackName', 'sksUmum',
+            'totalSKS', 'totalSksWajib', 'totalSksPilihan',
             'totalMkWajib', 'totalMkPilihan', 'totalMkAktif', 'totalMkNonAktif', 'totalSksAktif',
             'filterStatus', 'filterPeriode', 'bySemester',
             'matkulBelumTerdaftar', 'isAdmin'
@@ -156,6 +212,10 @@ class KurikulumMatkulController extends Controller
         $targetJenis = $request->filled('target_jenis') && in_array($request->target_jenis, ['Wajib', 'Pilihan'])
             ? $request->target_jenis
             : null;
+        $targetKonsentrasi = $request->filled('target_konsentrasi') ? trim($request->target_konsentrasi) : null;
+        if ($targetKonsentrasi === '' || strtolower($targetKonsentrasi) === 'umum') {
+            $targetKonsentrasi = null;
+        }
 
         foreach ($request->matkul_ids as $idMatkul) {
             $mk = Matkul::find($idMatkul);
@@ -184,6 +244,7 @@ class KurikulumMatkulController extends Controller
                 'sks'          => $mk->sks ?? 0,
                 'semester'     => $semToUse,
                 'jenis'        => $jenisToUse,
+                'konsentrasi'  => $targetKonsentrasi,
                 'id_matkul'    => $mk->id,
             ]);
             $mk->update(['id_kurikulum' => $kurikulum->id]);
@@ -213,6 +274,7 @@ class KurikulumMatkulController extends Controller
             'sks'          => 'required|integer|min:1|max:10',
             'semester'     => 'required|integer|min:1|max:14',
             'jenis'        => 'nullable|in:Wajib,Pilihan',
+            'konsentrasi'  => 'nullable|string|max:100',
         ]);
 
         $kurikulum = Kurikulum::findOrFail($request->id_kurikulum);
@@ -225,6 +287,11 @@ class KurikulumMatkulController extends Controller
             return back()->with('error', "Kode MK {$request->kode_mk} sudah ada di kurikulum ini.");
         }
 
+        $konsentrasi = $request->filled('konsentrasi') ? trim($request->konsentrasi) : null;
+        if ($konsentrasi === '' || strtolower($konsentrasi) === 'umum') {
+            $konsentrasi = null;
+        }
+
         KurikulumMatkul::create([
             'id_kurikulum' => $kurikulum->id,
             'id_prodi'     => $request->id_prodi,
@@ -233,6 +300,7 @@ class KurikulumMatkulController extends Controller
             'sks'          => (int) $request->sks,
             'semester'     => (int) $request->semester,
             'jenis'        => $request->jenis ?? 'Wajib',
+            'konsentrasi'  => $konsentrasi,
             'id_matkul'    => null,
         ]);
 
@@ -242,24 +310,31 @@ class KurikulumMatkulController extends Controller
         ])->with('success', "MK {$request->nama_mk} berhasil ditambahkan ke {$kurikulum->NAMA_KURIKULUM}.");
     }
 
-    // ─── UPDATE (Edit SKS / Semester / Jenis) — Admin Only ─────────────────────
+    // ─── UPDATE (Edit SKS / Semester / Jenis / Konsentrasi) — Admin Only ──────
 
     public function update(Request $request, $id)
     {
         $this->abortIfNotAdmin();
         $request->validate([
-            'sks'      => 'required|integer|min:1|max:10',
-            'semester' => 'required|integer|min:1|max:14',
-            'nama_mk'  => 'required|string|max:255',
-            'jenis'    => 'nullable|in:Wajib,Pilihan',
+            'sks'         => 'required|integer|min:1|max:10',
+            'semester'    => 'required|integer|min:1|max:14',
+            'nama_mk'     => 'required|string|max:255',
+            'jenis'       => 'nullable|in:Wajib,Pilihan',
+            'konsentrasi' => 'nullable|string|max:100',
         ]);
 
         $km = KurikulumMatkul::findOrFail($id);
+        $konsentrasi = $request->filled('konsentrasi') ? trim($request->konsentrasi) : null;
+        if ($konsentrasi === '' || strtolower($konsentrasi) === 'umum') {
+            $konsentrasi = null;
+        }
+
         $km->update([
-            'nama_mk'  => trim($request->nama_mk),
-            'sks'      => (int) $request->sks,
-            'semester' => (int) $request->semester,
-            'jenis'    => $request->jenis ?? $km->jenis ?? 'Wajib',
+            'nama_mk'     => trim($request->nama_mk),
+            'sks'         => (int) $request->sks,
+            'semester'    => (int) $request->semester,
+            'jenis'       => $request->jenis ?? $km->jenis ?? 'Wajib',
+            'konsentrasi' => $konsentrasi,
         ]);
 
         return redirect()->route('kurikulum-matkul.index', [
@@ -540,6 +615,35 @@ class KurikulumMatkulController extends Controller
         }
 
         return back()->with('success', "Status MK \"{$km->nama_mk}\" diubah menjadi {$statusText}.");
+    }
+
+    // ─── QUICK UPDATE KONSENTRASI — Admin Only ────────────────────────────────
+
+    public function quickUpdateKonsentrasi(Request $request)
+    {
+        $this->abortIfNotAdmin();
+        $request->validate([
+            'id'          => 'required|exists:kurikulum_matkul,id',
+            'konsentrasi' => 'nullable|string|max:100',
+        ]);
+
+        $km = KurikulumMatkul::findOrFail($request->id);
+        $val = $request->filled('konsentrasi') ? trim($request->konsentrasi) : null;
+        if ($val === '' || strtolower($val) === 'umum') {
+            $val = null;
+        }
+        $km->update(['konsentrasi' => $val]);
+
+        $label = $val ?: 'Umum / Inti';
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Konsentrasi MK \"{$km->nama_mk}\" diubah menjadi {$label}."
+            ]);
+        }
+
+        return back()->with('success', "Konsentrasi MK \"{$km->nama_mk}\" diubah menjadi {$label}.");
     }
 
     // ─── Stubs yang tidak dipakai ─────────────────────────────────────────────

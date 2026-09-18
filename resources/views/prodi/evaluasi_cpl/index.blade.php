@@ -3,33 +3,70 @@
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
 <style>
+    .kpi-stat-card {
+        border-radius: 12px;
+        border: none;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        overflow: hidden;
+        position: relative;
+    }
+    .kpi-stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+    }
+    .kpi-stat-card .card-body {
+        padding: 18px 20px;
+    }
+    .kpi-icon-bg {
+        position: absolute;
+        right: 12px;
+        bottom: 8px;
+        font-size: 54px;
+        opacity: 0.12;
+        pointer-events: none;
+    }
+
     .evaluasi-tab .nav-link {
         font-weight: 700;
-        color: #495057;
-        border-radius: 8px 8px 0 0;
-        padding: 10px 16px;
+        color: #475569;
+        border: none;
+        border-bottom: 3px solid transparent;
+        border-radius: 0;
+        padding: 12px 18px;
         font-size: 13.5px;
+        transition: all 0.2s ease;
+    }
+    .evaluasi-tab .nav-link:hover {
+        color: #1e3a8a;
+        background-color: #f8fafc;
     }
     .evaluasi-tab .nav-link.active {
-        color: #0056b3;
-        border-bottom: 3px solid #0056b3;
-        background-color: #fff;
+        color: #1e3a8a;
+        border-bottom: 3px solid #1e3a8a;
+        background-color: #ffffff;
+        font-weight: 800;
     }
+
     .badge-priority-p {
-        background-color: #dc3545;
+        background-color: #ef4444;
         color: #fff;
         font-weight: 700;
+        border-radius: 6px;
     }
     .badge-improvement-i {
-        background-color: #ffc107;
-        color: #212529;
+        background-color: #f59e0b;
+        color: #1e293b;
         font-weight: 700;
+        border-radius: 6px;
     }
     .badge-maintained-m {
-        background-color: #28a745;
+        background-color: #10b981;
         color: #fff;
         font-weight: 700;
+        border-radius: 6px;
     }
+
     .chart-container-radar {
         position: relative;
         margin: auto;
@@ -37,14 +74,32 @@
         width: 100%;
         max-width: 680px;
     }
-    .kpi-card {
-        background: linear-gradient(135deg, #0056b3 0%, #007bff 100%);
-        color: #fff;
-        border-radius: 10px;
-        padding: 15px 20px;
+
+    .custom-table-header th {
+        background-color: #1e293b !important;
+        color: #ffffff !important;
+        font-weight: 700;
+        vertical-align: middle !important;
+        border: 1px solid #334155 !important;
+    }
+    .custom-table-subhead th {
+        background-color: #334155 !important;
+        color: #f8fafc !important;
+        font-weight: 600;
+        vertical-align: middle !important;
+        border: 1px solid #475569 !important;
     }
 
-    /* PRINT STYLES FOR TAB 7 DOKUMEN CP MAHASISWA */
+    .scale-toggle-btn {
+        border-radius: 20px;
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 4px 12px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    /* PRINT STYLES FOR TAB 7 DOKUMEN CP MAHASISWA (SKPI USH) */
     @media print {
         body * {
             visibility: hidden;
@@ -57,32 +112,18 @@
             left: 0;
             top: 0;
             width: 100%;
+            padding: 20px !important;
+            box-shadow: none !important;
         }
         .no-print {
             display: none !important;
         }
     }
 
-    .transcript-header {
+    .transcript-header-ush {
         text-align: center;
-        border-bottom: 2px solid #333;
-        padding-bottom: 12px;
-        margin-bottom: 20px;
-    }
-    .transcript-header h4 {
-        font-weight: 800;
-        margin-bottom: 2px;
-        font-size: 18px;
-    }
-    .transcript-header h5 {
-        font-weight: 700;
-        margin-bottom: 2px;
-        font-size: 16px;
-    }
-    .transcript-header h6 {
-        font-weight: 600;
-        margin-bottom: 0;
-        font-size: 14px;
+        padding-bottom: 8px;
+        margin-bottom: 16px;
     }
 </style>
 @endpush
@@ -92,24 +133,132 @@
     <div class="row">
         <div class="col-12">
             <div class="d-flex align-items-center justify-content-between">
-                <h4 class="page-title text-dark font-weight-bold mb-0">
-                    <i class="fas fa-chart-pie text-primary mr-2"></i> Dashboard Evaluasi Capaian Pembelajaran Lulusan (CPL)
-                </h4>
+                <div>
+                    <h4 class="page-title text-dark font-weight-bold mb-0">
+                        <i class="fas fa-chart-pie text-primary mr-2"></i> Dashboard Evaluasi Capaian Pembelajaran Lulusan (CPL)
+                    </h4>
+                    <p class="text-muted small mb-0 mt-1">
+                        Sistem Penilaian Mutu Berbasis Outcome-Based Education (OBE) & Kurikulum {{ $currentProdiName }}
+                    </p>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    {{-- Scale Mode Quick Switcher --}}
+                    <div class="btn-group bg-light p-1 shadow-sm" style="border-radius: 24px;">
+                        <a href="{{ request()->fullUrlWithQuery(['skala_mode' => '4']) }}" 
+                           class="btn btn-sm scale-toggle-btn {{ $skalaMode === '4' ? 'btn-primary shadow-sm text-white' : 'btn-light text-dark' }}">
+                            <i class="fas fa-star mr-1"></i> Skala 0.00 - 4.00 (IPK)
+                        </a>
+                        <a href="{{ request()->fullUrlWithQuery(['skala_mode' => '100']) }}" 
+                           class="btn btn-sm scale-toggle-btn {{ $skalaMode === '100' ? 'btn-primary shadow-sm text-white' : 'btn-light text-dark' }}">
+                            <i class="fas fa-percentage mr-1"></i> Skala 0 - 100
+                        </a>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
 <div class="container-fluid mt-3">
-    {{-- GLOBAL FILTER BAR (Ref: Dashboard Analisis Capaian Pembelajaran TEUB) --}}
+
+    {{-- EXECUTIVE KPI SUMMARY METRICS (TOP CARDS) --}}
+    <div class="row mb-3 no-print">
+        {{-- Card 1: Rata-rata Capaian CPL --}}
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card kpi-stat-card text-white h-100" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);">
+                <div class="card-body">
+                    <span class="text-uppercase small font-weight-bold text-white-50 d-block mb-1">Rata-rata Capaian CPL</span>
+                    <h2 class="font-weight-bold mb-1 text-white">
+                        @if($kpiOverallAvg100 !== null)
+                            {{ $skalaMode === '4' ? number_format($kpiOverallAvg4, 2) : number_format($kpiOverallAvg100, 1) }}
+                            <span class="small" style="font-size: 14px; opacity: 0.85;">/ {{ $skalaMode === '4' ? '4.00' : '100' }}</span>
+                        @else
+                            <span style="font-size: 18px;" class="badge badge-light text-primary font-weight-bold px-2 py-1">Belum Ada Nilai</span>
+                        @endif
+                    </h2>
+                    <p class="small mb-0 text-white-50">
+                        <i class="fas fa-info-circle mr-1"></i> Standar Minimum: <strong>{{ $skalaMode === '4' ? '2.80' : '70.0' }}</strong>
+                    </p>
+                    <i class="fas fa-award kpi-icon-bg text-white"></i>
+                </div>
+            </div>
+        </div>
+
+        {{-- Card 2: Status Ketercapaian Mutu CPL --}}
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card kpi-stat-card text-white h-100" style="background: linear-gradient(135deg, #065f46 0%, #059669 100%);">
+                <div class="card-body">
+                    <span class="text-uppercase small font-weight-bold text-white-50 d-block mb-1">Ketercapaian Target Mutu</span>
+                    <h2 class="font-weight-bold mb-1 text-white">
+                        @if($kpiTotalCpl > 0 && $kpiOverallAvg100 !== null)
+                            {{ $kpiCplTercapaiCount }} <span class="small font-weight-normal" style="font-size: 16px;">dari {{ $kpiTotalCpl }} CPL</span>
+                        @else
+                            <span style="font-size: 18px;" class="badge badge-light text-success font-weight-bold px-2 py-1">Menunggu Data</span>
+                        @endif
+                    </h2>
+                    <p class="small mb-0 text-white-50">
+                        @if($kpiTotalCpl > 0 && $kpiOverallAvg100 !== null)
+                            <strong>{{ round(($kpiCplTercapaiCount / $kpiTotalCpl) * 100, 1) }}%</strong> CPL memenuhi target kelulusan
+                        @else
+                            <i class="fas fa-clock mr-1"></i> Belum ada rekaman nilai asesmen
+                        @endif
+                    </p>
+                    <i class="fas fa-check-circle kpi-icon-bg text-white"></i>
+                </div>
+            </div>
+        </div>
+
+        {{-- Card 3: CPL Perlu Prioritas Perbaikan (P) --}}
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card kpi-stat-card text-white h-100" style="background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);">
+                <div class="card-body">
+                    <span class="text-uppercase small font-weight-bold text-white-50 d-block mb-1">CPL Perlu Perbaikan (Priority)</span>
+                    <h2 class="font-weight-bold mb-1 text-white">
+                        @if($kpiOverallAvg100 !== null)
+                            {{ $kpiCplPriorityCount }} <span class="small font-weight-normal" style="font-size: 16px;">CPL</span>
+                        @else
+                            0 <span class="small font-weight-normal" style="font-size: 16px;">CPL</span>
+                        @endif
+                    </h2>
+                    <p class="small mb-0 text-white-50">
+                        <i class="fas fa-exclamation-triangle mr-1"></i> Nilai di bawah {{ $skalaMode === '4' ? '2.80' : '70.0' }} (Kategori P)
+                    </p>
+                    <i class="fas fa-fire kpi-icon-bg text-white"></i>
+                </div>
+            </div>
+        </div>
+
+        {{-- Card 4: Basis Data Asesmen Riil --}}
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card kpi-stat-card text-white h-100" style="background: linear-gradient(135deg, #334155 0%, #475569 100%);">
+                <div class="card-body">
+                    <span class="text-uppercase small font-weight-bold text-white-50 d-block mb-1">Basis Data Penilaian Asesmen</span>
+                    <h2 class="font-weight-bold mb-1 text-white">
+                        {{ number_format($kpiTotalAssessments) }}
+                        <span class="small font-weight-normal" style="font-size: 15px;">Nilai Riil</span>
+                    </h2>
+                    <p class="small mb-0 text-white-50">
+                        <i class="fas fa-user-graduate mr-1"></i> Terdata dari <strong>{{ $kpiTotalStudentsWithScores }}</strong> mahasiswa
+                    </p>
+                    <i class="fas fa-database kpi-icon-bg text-white"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- GLOBAL FILTER TOOLBAR (Refined Modern Toolbar) --}}
     <div class="card shadow-sm border-0 mb-4 no-print" style="border-radius: 12px; background: #ffffff;">
         <div class="card-body py-3">
             <form method="GET" action="{{ route('evaluasi_cpl.index') }}" id="globalFilterForm">
                 <input type="hidden" name="active_tab" value="{{ $activeTab }}" class="input-active-tab">
-                <div class="row align-items-center">
-                    {{-- Row 1: Primary Dropdown Filters --}}
-                    <div class="col-lg-3 col-md-6 mb-2 mb-lg-0">
-                        <label class="font-weight-bold mb-1 text-dark small"><i class="fas fa-university text-primary mr-1"></i> Program Studi:</label>
+                <input type="hidden" name="skala_mode" value="{{ $skalaMode }}">
+
+                <div class="row align-items-end">
+                    {{-- 1. Program Studi --}}
+                    <div class="col-lg-3 col-md-6 mb-2">
+                        <label class="font-weight-bold mb-1 text-dark small">
+                            <i class="fas fa-university text-primary mr-1"></i> Program Studi:
+                        </label>
                         <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 shadow-sm" style="border-radius: 8px;" {{ count($programs) <= 1 ? 'disabled' : 'onchange=this.form.submit()' }}>
                             @foreach($programs as $prog)
                                 <option value="{{ $prog->ID_PRODI }}" {{ ($selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
@@ -122,13 +271,16 @@
                         @endif
                     </div>
 
-                    <div class="col-lg-2 col-md-6 mb-2 mb-lg-0">
-                        <label class="font-weight-bold mb-1 text-dark small"><i class="fas fa-book text-success mr-1"></i> Kurikulum:</label>
+                    {{-- 2. Kurikulum --}}
+                    <div class="col-lg-2 col-md-6 mb-2">
+                        <label class="font-weight-bold mb-1 text-dark small">
+                            <i class="fas fa-book text-success mr-1"></i> Kurikulum:
+                        </label>
                         <select name="id_kurikulum" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 shadow-sm" style="border-radius: 8px;" onchange="this.form.submit()">
-                            <option value="">-- Semua Kurikulum --</option>
+                            <option value="all" {{ $selectedKurikulum === 'all' ? 'selected' : '' }}>-- Semua Kurikulum --</option>
                             @if(isset($kurikulums))
                                 @foreach($kurikulums as $kur)
-                                    <option value="{{ $kur->id }}" {{ (isset($selectedKurikulum) && ($selectedKurikulum == $kur->id || $selectedKurikulum == $kur->ID_KURIKULUM)) ? 'selected' : '' }}>
+                                    <option value="{{ $kur->id }}" {{ ($selectedKurikulum == $kur->id || $selectedKurikulum == $kur->ID_KURIKULUM) ? 'selected' : '' }}>
                                         {{ $kur->NAMA_KURIKULUM }}
                                     </option>
                                 @endforeach
@@ -136,8 +288,31 @@
                         </select>
                     </div>
 
-                    <div class="col-lg-3 col-md-6 mb-2 mb-lg-0">
-                        <label class="font-weight-bold mb-1 text-dark small"><i class="fas fa-calendar text-info mr-1"></i> Tahun Akademik MK:</label>
+                    {{-- 3. Jalur Konsentrasi (Peminatan 144 SKS) --}}
+                    <div class="col-lg-3 col-md-6 mb-2">
+                        <label class="font-weight-bold mb-1 text-dark small">
+                            <i class="fas fa-compass text-info mr-1"></i> Jalur Konsentrasi:
+                        </label>
+                        <select name="konsentrasi" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 shadow-sm" style="border-radius: 8px;" onchange="this.form.submit()">
+                            <option value="all" {{ $selectedKonsentrasi === 'all' ? 'selected' : '' }}>Semua Konsentrasi / Jalur</option>
+                            <option value="umum" {{ $selectedKonsentrasi === 'umum' ? 'selected' : '' }}>Mata Kuliah Umum (Sem 1 - 4)</option>
+                            @if(!empty($konsentrasiList))
+                                <optgroup label="Jalur Paket Peminatan (144 SKS)">
+                                    @foreach($konsentrasiList as $k)
+                                        <option value="{{ $k }}" {{ $selectedKonsentrasi === $k ? 'selected' : '' }}>
+                                            Jalur {{ $k }}
+                                        </option>
+                                    @endforeach
+                                </optgroup>
+                            @endif
+                        </select>
+                    </div>
+
+                    {{-- 4. Tahun Akademik MK --}}
+                    <div class="col-lg-2 col-md-6 mb-2">
+                        <label class="font-weight-bold mb-1 text-dark small">
+                            <i class="fas fa-calendar text-secondary mr-1"></i> TA Perkuliahan:
+                        </label>
                         <select name="tahun_akademik" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 shadow-sm" style="border-radius: 8px;" onchange="this.form.submit()">
                             <option value="all" {{ $selectedTahunAkademik == 'all' ? 'selected' : '' }}>Semua Tahun</option>
                             @foreach($tahunAkademikList as $thn)
@@ -146,164 +321,172 @@
                         </select>
                     </div>
 
-                    <div class="col-lg-2 col-md-6 mb-2 mb-lg-0">
-                        <label class="font-weight-bold mb-1 text-dark small"><i class="fas fa-layer-group text-warning mr-1"></i> Semester:</label>
-                        <select name="semester_type" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 shadow-sm" style="border-radius: 8px;" onchange="this.form.submit()">
-                            <option value="all" {{ $selectedSemester == 'all' ? 'selected' : '' }}>Ganjil & Genap</option>
-                            <option value="Ganjil" {{ $selectedSemester == 'Ganjil' ? 'selected' : '' }}>Ganjil</option>
-                            <option value="Genap" {{ $selectedSemester == 'Genap' ? 'selected' : '' }}>Genap</option>
-                        </select>
-                    </div>
-
-                    <div class="col-lg-3 col-md-6 mb-2 mb-lg-0">
-                        <label class="font-weight-bold mb-1 text-dark small"><i class="fas fa-user-graduate text-success mr-1"></i> Angkatan:</label>
-                        <select name="angkatan" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 shadow-sm" style="border-radius: 8px;" onchange="this.form.submit()">
-                            <option value="all" {{ $selectedAngkatan == 'all' ? 'selected' : '' }}>Semua Angkatan</option>
-                            @foreach($years as $yr)
-                                <option value="{{ $yr }}" {{ $selectedAngkatan == $yr ? 'selected' : '' }}>Angkatan {{ $yr }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="col-lg-1 col-md-12 text-lg-right text-center mt-2 mt-lg-0">
-                        <label class="d-none d-lg-block mb-1 small">&nbsp;</label>
-                        <button type="button" class="btn btn-outline-primary btn-sm font-weight-bold btn-rounded w-100" onclick="window.print()" title="Cetak PDF / Laporan">
-                            <i class="fas fa-print"></i>
+                    {{-- 5. Tombol Cetak / PDF --}}
+                    <div class="col-lg-2 col-md-12 mb-2 text-lg-right text-center">
+                        <button type="button" class="btn btn-outline-primary btn-sm font-weight-bold btn-rounded px-3 shadow-sm w-100" onclick="window.print()" title="Cetak Dokumen Transkrip / Laporan">
+                            <i class="fas fa-print mr-1"></i> Cetak Laporan
                         </button>
                     </div>
                 </div>
 
-                {{-- Row 2: Current Selections Summary Box --}}
-                <div class="d-flex align-items-center flex-wrap mt-3 pt-2 border-top" style="gap: 8px; font-size: 12px;">
-                    <span class="font-weight-bold text-secondary mr-1"><i class="fas fa-filter text-primary mr-1"></i> Current Selections:</span>
-                    <span class="badge badge-primary px-2 py-1"><i class="fas fa-university mr-1"></i> {{ $programs->where('ID_PRODI', $selectedProdi)->first()->NAMA_PRODI ?? 'Prodi' }}</span>
-                    @if($selectedTahunAkademik !== 'all')
-                        <span class="badge badge-info px-2 py-1"><i class="fas fa-calendar mr-1"></i> TA: {{ $selectedTahunAkademik }}</span>
-                    @endif
-                    @if($selectedSemester !== 'all')
-                        <span class="badge badge-warning text-dark px-2 py-1"><i class="fas fa-layer-group mr-1"></i> {{ $selectedSemester }}</span>
-                    @endif
-                    @if($selectedAngkatan !== 'all')
-                        <span class="badge badge-success px-2 py-1"><i class="fas fa-user-graduate mr-1"></i> Angkatan {{ $selectedAngkatan }}</span>
+                {{-- Row 2: Secondary Filter Badges & Reset --}}
+                <div class="d-flex align-items-center flex-wrap mt-2 pt-2 border-top" style="gap: 8px; font-size: 12px;">
+                    <span class="font-weight-bold text-secondary mr-1"><i class="fas fa-filter text-primary mr-1"></i> Filter Aktif:</span>
+                    <span class="badge badge-primary px-2 py-1"><i class="fas fa-university mr-1"></i> {{ $currentProdiName }}</span>
+                    
+                    @if($selectedKurikulum !== 'all' && $kurikulumObj)
+                        <span class="badge badge-success px-2 py-1"><i class="fas fa-book mr-1"></i> {{ $kurikulumObj->NAMA_KURIKULUM }}</span>
                     @endif
 
-                    <a href="{{ route('evaluasi_cpl.index', ['program_id' => $selectedProdi]) }}" class="btn btn-xs btn-link text-danger font-weight-bold ml-auto p-0" style="font-size: 11px;">
-                        <i class="fas fa-times-circle mr-1"></i> Clear Selection
+                    @if($selectedKonsentrasi !== 'all')
+                        <span class="badge badge-info px-2 py-1">
+                            <i class="fas fa-compass mr-1"></i> {{ $selectedKonsentrasi === 'umum' ? 'MK Umum (Sem 1-4)' : 'Jalur '.$selectedKonsentrasi }}
+                        </span>
+                    @endif
+
+                    @if($selectedTahunAkademik !== 'all')
+                        <span class="badge badge-secondary px-2 py-1"><i class="fas fa-calendar mr-1"></i> TA: {{ $selectedTahunAkademik }}</span>
+                    @endif
+
+                    <span class="badge badge-light border text-dark px-2 py-1">
+                        <i class="fas fa-balance-scale mr-1"></i> Skala: <strong>{{ $skalaMode === '4' ? '0.00 - 4.00' : '0 - 100' }}</strong>
+                    </span>
+
+                    <a href="{{ route('evaluasi_cpl.index', ['program_id' => $selectedProdi, 'skala_mode' => $skalaMode]) }}" class="btn btn-xs btn-link text-danger font-weight-bold ml-auto p-0" style="font-size: 11.5px;">
+                        <i class="fas fa-undo mr-1"></i> Reset Filter
                     </a>
                 </div>
             </form>
         </div>
     </div>
 
-    {{-- NAV TABS (PAGES 26 TO 32) --}}
-    <ul class="nav nav-tabs evaluasi-tab mb-3 no-print" id="evaluasiTab" role="tablist">
+    {{-- NAV TABS (8 TABS OBE EVALUATION) --}}
+    <ul class="nav nav-tabs evaluasi-tab mb-3 no-print bg-white p-2 rounded shadow-sm border-0" id="evaluasiTab" role="tablist">
         <li class="nav-item">
             <a class="nav-link {{ $activeTab == 'tahunan' ? 'active' : '' }}" id="tab-tahunan" data-toggle="tab" href="#tahunan" role="tab">
-                <i class="fas fa-calendar-alt mr-1"></i> Evaluasi CP Tahunan
+                <i class="fas fa-calendar-alt mr-1"></i> 1. Evaluasi Tahunan
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link {{ $activeTab == 'siklus' ? 'active' : '' }}" id="tab-siklus" data-toggle="tab" href="#siklus" role="tab">
-                <i class="fas fa-sync-alt mr-1"></i> Evaluasi CP tiap Siklus
+                <i class="fas fa-sync-alt mr-1"></i> 2. Evaluasi Siklus
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link {{ $activeTab == 'analisis-mk' ? 'active' : '' }}" id="tab-analisis-mk" data-toggle="tab" href="#analisis-mk" role="tab">
-                <i class="fas fa-book mr-1"></i> Analisis MK
+                <i class="fas fa-book mr-1"></i> 3. Analisis MK
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link {{ $activeTab == 'analisis-cpl' ? 'active' : '' }}" id="tab-analisis-cpl" data-toggle="tab" href="#analisis-cpl" role="tab">
-                <i class="fas fa-award mr-1"></i> Analisis CP Prodi
+                <i class="fas fa-award mr-1"></i> 4. Analisis CP Prodi
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link {{ $activeTab == 'analisis-mhs' ? 'active' : '' }}" id="tab-analisis-mhs" data-toggle="tab" href="#analisis-mhs" role="tab">
-                <i class="fas fa-user-graduate mr-1"></i> Analisis Mahasiswa
+                <i class="fas fa-user-graduate mr-1"></i> 5. Analisis Mahasiswa
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link {{ $activeTab == 'analisis-dosen' ? 'active' : '' }}" id="tab-analisis-dosen" data-toggle="tab" href="#analisis-dosen" role="tab">
-                <i class="fas fa-chalkboard-teacher mr-1"></i> Analisis Dosen
+                <i class="fas fa-chalkboard-teacher mr-1"></i> 6. Analisis Dosen
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link {{ $activeTab == 'dokumen-cpl' ? 'active' : '' }}" id="tab-dokumen-cpl" data-toggle="tab" href="#dokumen-cpl" role="tab">
-                <i class="fas fa-file-invoice mr-1"></i> Dokumen CP Mahasiswa
+                <i class="fas fa-file-invoice mr-1 text-primary"></i> 7. Dokumen CP (SKPI)
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link {{ $activeTab == 'evaluasi-pl' ? 'active' : '' }}" id="tab-evaluasi-pl" data-toggle="tab" href="#evaluasi-pl" role="tab">
-                <i class="fas fa-briefcase mr-1"></i> Evaluasi Profil Lulusan (PL)
+                <i class="fas fa-briefcase mr-1"></i> 8. Evaluasi PL
             </a>
         </li>
     </ul>
 
     <div class="tab-content" id="evaluasiTabContent">
 
-        {{-- PAGE 26: TAB 1 - EVALUASI CP TAHUNAN --}}
+        {{-- TAB 1 - EVALUASI CP TAHUNAN --}}
         <div class="tab-pane fade {{ $activeTab == 'tahunan' ? 'show active' : '' }}" id="tahunan" role="tabpanel">
             <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
                 <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
-                    <span class="text-primary font-weight-bold" style="font-size: 16px;">
-                        <i class="fas fa-table mr-2"></i> Evaluasi Capaian Pembelajaran (CP) Tahunan
-                    </span>
-                    <small class="text-muted font-weight-medium">Rata-rata Skor per Angkatan / Tahun (Skala {{ $skalaMode == '4' ? '0.00 - 4.00' : '0 - 100' }})</small>
+                    <div>
+                        <span class="text-primary font-weight-bold" style="font-size: 16px;">
+                            <i class="fas fa-table mr-2"></i> Evaluasi Capaian Pembelajaran (CP) Tahunan
+                        </span>
+                        <div class="small text-muted mt-1">Rata-rata Skor per Angkatan Mahasiswa (Skala {{ $skalaMode == '4' ? '0.00 - 4.00' : '0 - 100' }})</div>
+                    </div>
+                    <div>
+                        <span class="badge badge-light border text-muted px-2 py-1 small">
+                            <i class="fas fa-check-circle text-success mr-1"></i> Data Terintegrasi Asesmen Riil
+                        </span>
+                    </div>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-bordered text-center align-middle mb-0 text-dark" style="font-size: 13.5px; color: #000;">
-                            <thead style="background-color: #e2e6ea; color: #000;" class="font-weight-bold">
-                                <tr style="color: #000;">
-                                    <th style="width: 50px; color: #000;" class="font-weight-bold">No</th>
-                                    <th style="width: 130px; color: #000;" class="font-weight-bold">KODE_CP</th>
-                                    <th class="text-left font-weight-bold" style="min-width: 280px; color: #000;">Deskripsi Capaian Lulusan</th>
+                        <table class="table table-bordered text-center align-middle mb-0 text-dark" style="font-size: 13.5px;">
+                            <thead class="custom-table-header">
+                                <tr>
+                                    <th style="width: 50px;">No</th>
+                                    <th style="width: 130px;">Kode CPL</th>
+                                    <th class="text-left" style="min-width: 280px;">Deskripsi Capaian Pembelajaran</th>
                                     @foreach($years as $yr)
-                                        <th style="min-width: 85px; color: #000;" class="font-weight-bold">{{ $yr }}</th>
+                                        <th style="min-width: 90px;">Angkatan {{ $yr }}</th>
                                     @endforeach
-                                    <th style="min-width: 100px; color: #000; background-color: #ced4da;" class="font-weight-bold">Rata-rata</th>
+                                    <th style="min-width: 110px; background-color: #0f172a !important;">Rata-rata</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse($cpls as $index => $cpl)
                                     @php
                                         $cplCode = $cpl->kode_cpl ?: 'CP-' . ($index + 1);
-                                        $overallAvg100 = $tahunanAvgPerCpl[$cpl->id] ?? 75;
-                                        $overallDisplay = $skalaMode == '4' ? number_format($overallAvg100 / 25, 2) : number_format($overallAvg100, 1);
+                                        $overallAvg100 = $tahunanAvgPerCpl[$cpl->id] ?? null;
+                                        $overallDisplay = ($overallAvg100 !== null)
+                                            ? ($skalaMode == '4' ? number_format($overallAvg100 / 25, 2) : number_format($overallAvg100, 1))
+                                            : null;
                                     @endphp
                                     <tr>
                                         <td class="font-weight-bold bg-light">{{ $index + 1 }}</td>
                                         <td class="font-weight-bold text-primary">{{ $cplCode }}</td>
-                                        <td class="text-left font-weight-medium" style="max-width: 340px;">{{ $cpl->deskripsi_cpl }}</td>
+                                        <td class="text-left font-weight-medium text-dark" style="max-width: 360px;">
+                                            {{ $cpl->deskripsi_cpl }}
+                                        </td>
                                         
                                         @foreach($years as $yr)
                                             @php
-                                                $val100 = $tahunanMatrix[$cpl->id][$yr] ?? 75;
-                                                $valDisp = $skalaMode == '4' ? number_format($val100 / 25, 2) : number_format($val100, 1);
+                                                $val100 = $tahunanMatrix[$cpl->id][$yr] ?? null;
+                                                $valDisp = ($val100 !== null)
+                                                    ? ($skalaMode == '4' ? number_format($val100 / 25, 2) : number_format($val100, 1))
+                                                    : null;
                                                 
-                                                if ($skalaMode == '4') {
-                                                    $isHigh = ($val100 / 25) >= 3.20;
-                                                    $isMid  = ($val100 / 25) >= 2.80;
-                                                } else {
-                                                    $isHigh = $val100 >= 80;
-                                                    $isMid  = $val100 >= 70;
+                                                if ($val100 !== null) {
+                                                    $isHigh = ($skalaMode == '4') ? (($val100 / 25) >= 3.20) : ($val100 >= 80);
+                                                    $isMid  = ($skalaMode == '4') ? (($val100 / 25) >= 2.80) : ($val100 >= 70);
+                                                    $textColor = $isHigh ? '#10b981' : ($isMid ? '#f59e0b' : '#ef4444');
                                                 }
-
-                                                $textColor = $isHigh ? '#28a745' : ($isMid ? '#fd7e14' : '#dc3545');
                                             @endphp
-                                            <td class="font-weight-bold" style="color: {{ $textColor }}; font-size: 14px;">
-                                                {{ $valDisp }}
+                                            <td class="font-weight-bold" style="font-size: 13.5px;">
+                                                @if($valDisp !== null)
+                                                    <span style="color: {{ $textColor }};">{{ $valDisp }}</span>
+                                                @else
+                                                    <span class="text-muted font-italic font-weight-normal" title="Belum ada data nilai asesmen">-</span>
+                                                @endif
                                             </td>
                                         @endforeach
 
                                         <td class="font-weight-bold bg-light text-dark" style="font-size: 14px;">
-                                            {{ $overallDisplay }}
+                                            @if($overallDisplay !== null)
+                                                <span class="text-dark">{{ $overallDisplay }}</span>
+                                            @else
+                                                <span class="badge badge-secondary px-2 py-1 font-weight-normal">Belum Ada Data</span>
+                                            @endif
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="{{ count($years) + 4 }}" class="py-4 text-muted font-weight-bold">
-                                            Belum ada data CPL yang dikonfigurasi pada prodi ini.
+                                        <td colspan="{{ count($years) + 4 }}" class="py-5 text-muted font-weight-bold text-center">
+                                            <i class="fas fa-info-circle fa-2x text-muted mb-2 d-block"></i>
+                                            Belum ada data CPL yang dikonfigurasi pada kurikulum / prodi ini.
                                         </td>
                                     </tr>
                                 @endforelse
@@ -314,47 +497,50 @@
             </div>
         </div>
 
-        {{-- PAGE 27: TAB 2 - EVALUASI CP TIAP SIKLUS (SEMESTER & TAHUN) --}}
+        {{-- TAB 2 - EVALUASI CP TIAP SIKLUS (SEMESTER & MULTI-TAHUN) --}}
         <div class="tab-pane fade {{ $activeTab == 'siklus' ? 'show active' : '' }}" id="siklus" role="tabpanel">
             
-            {{-- SECTION 1: SIKLUS TIAP SEMESTER (GANJIL vs GENAP & SEMESTER 1-8) --}}
+            {{-- SECTION 1: SIKLUS TIAP SEMESTER (GANJIL vs GENAP & SEMESTER 1-10 SPESIFIK PER CPL) --}}
             <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
                 <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
-                    <span class="text-primary font-weight-bold" style="font-size: 16px;">
-                        <i class="fas fa-sync-alt mr-2"></i> Evaluasi CP tiap Siklus Semester (Ganjil vs Genap & Semester 1 - 8)
-                    </span>
-                    <div style="font-size: 12px;" class="d-flex align-items-center gap-2">
-                        <span class="badge badge-priority-p px-2 py-1">P (Priority): Perbaikan (<70)</span>
-                        <span class="badge badge-improvement-i px-2 py-1 ml-1">I (Improvement): Peningkatan (70-79)</span>
-                        <span class="badge badge-maintained-m px-2 py-1 ml-1">M (Maintained): Dipertahankan (≥80)</span>
+                    <div>
+                        <span class="text-primary font-weight-bold" style="font-size: 16px;">
+                            <i class="fas fa-sync-alt mr-2"></i> Evaluasi CP tiap Siklus Semester (Ganjil vs Genap & Semester 1 - 10)
+                        </span>
+                        <div class="small text-muted mt-1">Dihitung spesifik hanya dari mata kuliah kurikulum yang memetakan ke CPL terkait</div>
+                    </div>
+                    <div style="font-size: 11.5px;" class="d-flex align-items-center gap-2">
+                        <span class="badge badge-priority-p px-2 py-1" title="Perlu remedial & evaluasi pembelajaran">P (< 70 / 2.80)</span>
+                        <span class="badge badge-improvement-i px-2 py-1 ml-1" title="Perlu penguatan materi">I (70 - 79.9)</span>
+                        <span class="badge badge-maintained-m px-2 py-1 ml-1" title="Target tercapai & dipertahankan">M (≥ 80 / 3.20)</span>
                     </div>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-bordered text-center align-middle mb-0 text-dark" style="font-size: 13px; color: #000;">
-                            <thead style="background-color: #e2e6ea; color: #000;" class="font-weight-bold">
-                                <tr>
+                        <table class="table table-bordered text-center align-middle mb-0 text-dark" style="font-size: 13px;">
+                            <thead>
+                                <tr class="custom-table-header">
                                     <th rowspan="2" style="width: 40px; vertical-align: middle;">No</th>
-                                    <th rowspan="2" style="width: 110px; vertical-align: middle;">KODE CP</th>
-                                    <th colspan="2" style="background-color: #b8daff; vertical-align: middle;">SIKLUS GANJIL</th>
-                                    <th colspan="2" style="background-color: #bee5eb; vertical-align: middle;">SIKLUS GENAP</th>
-                                    <th colspan="10" style="background-color: #d6d8d9; vertical-align: middle;">BREAKDOWN PER SEMESTER</th>
+                                    <th rowspan="2" style="width: 120px; vertical-align: middle;">Kode CPL</th>
+                                    <th colspan="2" style="background-color: #2563eb !important; border-color: #1d4ed8 !important;">SIKLUS GANJIL</th>
+                                    <th colspan="2" style="background-color: #0d9488 !important; border-color: #0f766e !important;">SIKLUS GENAP</th>
+                                    <th colspan="10" style="background-color: #475569 !important; border-color: #334155 !important;">BREAKDOWN SEMESTER (MK PENDUKUNG CPL)</th>
                                 </tr>
-                                <tr style="background-color: #f8f9fa;">
-                                    <th style="min-width: 90px; background-color: #d6e9fc;">Nilai</th>
-                                    <th style="min-width: 80px; background-color: #d6e9fc;">Tindakan</th>
-                                    <th style="min-width: 90px; background-color: #d1ecf1;">Nilai</th>
-                                    <th style="min-width: 80px; background-color: #d1ecf1;">Tindakan</th>
-                                    <th style="min-width: 55px;">Sem 1</th>
-                                    <th style="min-width: 55px;">Sem 2</th>
-                                    <th style="min-width: 55px;">Sem 3</th>
-                                    <th style="min-width: 55px;">Sem 4</th>
-                                    <th style="min-width: 55px;">Sem 5</th>
-                                    <th style="min-width: 55px;">Sem 6</th>
-                                    <th style="min-width: 55px;">Sem 7</th>
-                                    <th style="min-width: 55px;">Sem 8</th>
-                                    <th style="min-width: 55px;">Sem 9</th>
-                                    <th style="min-width: 55px;">Sem 10</th>
+                                <tr class="custom-table-subhead">
+                                    <th style="min-width: 75px; background-color: #1d4ed8 !important;">Nilai</th>
+                                    <th style="min-width: 65px; background-color: #1d4ed8 !important;">Status</th>
+                                    <th style="min-width: 75px; background-color: #0f766e !important;">Nilai</th>
+                                    <th style="min-width: 65px; background-color: #0f766e !important;">Status</th>
+                                    <th style="min-width: 50px;">S1</th>
+                                    <th style="min-width: 50px;">S2</th>
+                                    <th style="min-width: 50px;">S3</th>
+                                    <th style="min-width: 50px;">S4</th>
+                                    <th style="min-width: 50px;">S5</th>
+                                    <th style="min-width: 50px;">S6</th>
+                                    <th style="min-width: 50px;">S7</th>
+                                    <th style="min-width: 50px;">S8</th>
+                                    <th style="min-width: 50px;">S9</th>
+                                    <th style="min-width: 50px;">S10</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -397,16 +583,16 @@
                                             @php
                                                 $sVal100 = $semData['semesters'][$s] ?? null;
                                                 $sValDisp = ($sVal100 !== null) ? ($skalaMode == '4' ? number_format($sVal100 / 25, 2) : number_format($sVal100, 1)) : '-';
-                                                $bgSem = ($s % 2 != 0) ? '#f4f8ff' : '#ffffff';
+                                                $bgSem = ($s % 2 != 0) ? '#f8fafc' : '#ffffff';
                                             @endphp
-                                            <td style="background-color: {{ $bgSem }}; font-size: 12px;" class="{{ $sVal100 !== null ? 'font-weight-bold' : 'text-muted' }}">
+                                            <td style="background-color: {{ $bgSem }}; font-size: 12px;" class="{{ $sVal100 !== null ? 'font-weight-bold text-dark' : 'text-muted' }}">
                                                 {{ $sValDisp }}
                                             </td>
                                         @endfor
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="16" class="py-4 text-muted font-weight-bold">Belum ada data CPL.</td>
+                                        <td colspan="16" class="py-4 text-muted font-weight-bold text-center">Belum ada data CPL.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -415,33 +601,34 @@
                 </div>
             </div>
 
-            {{-- SECTION 2: SIKLUS TIAP TAHUN AKADEMIK / ANGKATAN --}}
+            {{-- SECTION 2: SIKLUS TIAP TAHUN AKADEMIK / MULTI-TAHUN --}}
             <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
                 <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
-                    <span class="text-secondary font-weight-bold" style="font-size: 15px;">
-                        <i class="fas fa-calendar-alt mr-2"></i> Evaluasi CP tiap Siklus Multi-Tahun
+                    <span class="text-dark font-weight-bold" style="font-size: 15px;">
+                        <i class="fas fa-history mr-2 text-primary"></i> Evaluasi CP tiap Siklus Multi-Tahun
                     </span>
+                    <small class="text-muted">Perbandingan Kinerja Antar Siklus Angkatan</small>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-bordered text-center align-middle mb-0 text-dark" style="font-size: 13.5px; color: #000;">
-                            <thead style="background-color: #e2e6ea; color: #000;" class="font-weight-bold">
+                        <table class="table table-bordered text-center align-middle mb-0 text-dark" style="font-size: 13.5px;">
+                            <thead>
                                 @php
                                     $s1Label = !empty($siklus1Years) ? (min($siklus1Years) == max($siklus1Years) ? min($siklus1Years) : min($siklus1Years).'-'.max($siklus1Years)) : '-';
                                     $s2Label = !empty($siklus2Years) ? (min($siklus2Years) == max($siklus2Years) ? min($siklus2Years) : min($siklus2Years).'-'.max($siklus2Years)) : '-';
                                 @endphp
-                                <tr style="color: #000;">
-                                    <th rowspan="2" style="width: 50px; vertical-align: middle; color: #000;" class="font-weight-bold">No</th>
-                                    <th rowspan="2" style="width: 140px; vertical-align: middle; color: #000;" class="font-weight-bold">KODE_CP</th>
-                                    <th colspan="2" style="color: #000; background-color: #b8daff;" class="font-weight-bold">SIKLUS 1 ({{ $s1Label }})</th>
-                                    <th colspan="2" style="color: #000; background-color: #bee5eb;" class="font-weight-bold">SIKLUS 2 ({{ $s2Label }})</th>
-                                    <th rowspan="2" style="width: 140px; vertical-align: middle; color: #000; background-color: #d6d8d9;" class="font-weight-bold">Tindakan Final</th>
+                                <tr class="custom-table-header">
+                                    <th rowspan="2" style="width: 50px; vertical-align: middle;">No</th>
+                                    <th rowspan="2" style="width: 140px; vertical-align: middle;">Kode CPL</th>
+                                    <th colspan="2" style="background-color: #1e3a8a !important;">SIKLUS 1 ({{ $s1Label }})</th>
+                                    <th colspan="2" style="background-color: #0d9488 !important;">SIKLUS 2 ({{ $s2Label }})</th>
+                                    <th rowspan="2" style="width: 140px; vertical-align: middle; background-color: #0f172a !important;">Tindakan Mutu Final</th>
                                 </tr>
-                                <tr style="background-color: #f8f9fa; color: #000;" class="font-weight-bold">
-                                    <th style="min-width: 130px; color: #000;" class="font-weight-bold">Nilai Rata-rata</th>
-                                    <th style="min-width: 110px; color: #000;" class="font-weight-bold">Tindakan</th>
-                                    <th style="min-width: 130px; color: #000;" class="font-weight-bold">Nilai Rata-rata</th>
-                                    <th style="min-width: 110px; color: #000;" class="font-weight-bold">Tindakan</th>
+                                <tr class="custom-table-subhead">
+                                    <th style="min-width: 120px;">Nilai Rata-rata</th>
+                                    <th style="min-width: 100px;">Tindakan</th>
+                                    <th style="min-width: 120px;">Nilai Rata-rata</th>
+                                    <th style="min-width: 100px;">Tindakan</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -458,8 +645,8 @@
                                         $st1 = ($val1_100 === null) ? '-' : ($val1_100 < 70 ? 'P' : ($val1_100 < 80 ? 'I' : 'M'));
                                         $st2 = ($val2_100 === null) ? '-' : ($val2_100 < 70 ? 'P' : ($val2_100 < 80 ? 'I' : 'M'));
 
-                                        $c1 = $st1 == 'P' ? '#dc3545' : ($st1 == 'I' ? '#fd7e14' : ($st1 == 'M' ? '#28a745' : '#6c757d'));
-                                        $c2 = $st2 == 'P' ? '#dc3545' : ($st2 == 'I' ? '#fd7e14' : ($st2 == 'M' ? '#28a745' : '#6c757d'));
+                                        $c1 = $st1 == 'P' ? '#ef4444' : ($st1 == 'I' ? '#f59e0b' : ($st1 == 'M' ? '#10b981' : '#64748b'));
+                                        $c2 = $st2 == 'P' ? '#ef4444' : ($st2 == 'I' ? '#f59e0b' : ($st2 == 'M' ? '#10b981' : '#64748b'));
                                     @endphp
                                     <tr>
                                         <td class="font-weight-bold bg-light">{{ $index + 1 }}</td>
@@ -472,14 +659,14 @@
                                         <td class="font-weight-bold" style="color: {{ $c2 }};">{{ $st2 }}</td>
 
                                         <td class="font-weight-bold">
-                                            <span class="badge {{ $sData['badge_class'] ?? 'badge-secondary' }} px-3 py-2" style="font-size: 13px;">
-                                                {{ $st2 }}
+                                            <span class="badge {{ $sData['badge_class'] ?? 'badge-secondary' }} px-3 py-2" style="font-size: 12.5px;">
+                                                {{ $sData['status_label'] ?? '-' }}
                                             </span>
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="7" class="py-4 text-muted font-weight-bold">Belum ada data CPL.</td>
+                                        <td colspan="7" class="py-4 text-muted font-weight-bold text-center">Belum ada data CPL.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -489,26 +676,26 @@
             </div>
         </div>
 
-        {{-- PAGE 28: TAB 3 - ANALISIS BERDASARKAN MATA KULIAH --}}
+        {{-- TAB 3 - ANALISIS BERDASARKAN MATA KULIAH --}}
         <div class="tab-pane fade {{ $activeTab == 'analisis-mk' ? 'show active' : '' }}" id="analisis-mk" role="tabpanel">
             <div class="row">
                 <div class="col-md-7 mb-4">
                     <div class="card shadow-sm border-0 h-100" style="border-radius: 12px;">
                         <div class="card-header bg-white font-weight-bold border-bottom text-primary d-flex align-items-center justify-content-between py-3">
                             <span><i class="fas fa-book mr-2"></i> Analisis Berdasarkan Mata Kuliah</span>
-                            <small class="text-muted">Breakdown Jumlah Mahasiswa per Kategori Score</small>
+                            <small class="text-muted">Sebaran Kategori Nilai Mahasiswa per MK</small>
                         </div>
                         <div class="card-body p-0">
-                            <div class="table-responsive" style="max-height: 460px; overflow-y: auto;">
+                            <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
                                 <table class="table table-bordered text-center align-middle mb-0" style="font-size: 13px;">
-                                    <thead class="bg-light font-weight-bold">
+                                    <thead class="bg-light font-weight-bold text-dark">
                                         <tr>
                                             <th>No</th>
-                                            <th>Nama Mata Kuliah</th>
-                                            <th>4. Sangat Baik</th>
-                                            <th>3. Cukup</th>
-                                            <th>2. Baik</th>
-                                            <th>1. Kurang</th>
+                                            <th class="text-left">Mata Kuliah</th>
+                                            <th>Sangat Baik (≥80)</th>
+                                            <th>Cukup (60-69)</th>
+                                            <th>Baik (70-79)</th>
+                                            <th>Kurang (<60)</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -524,14 +711,14 @@
                                                     <td class="text-warning font-weight-bold">{{ $dist['baik'] }}</td>
                                                     <td class="text-danger font-weight-bold">{{ $dist['kurang'] }}</td>
                                                 @else
-                                                    <td class="text-muted font-italic" title="Belum ada data nilai">-</td>
-                                                    <td class="text-muted font-italic" title="Belum ada data nilai">-</td>
-                                                    <td class="text-muted font-italic" title="Belum ada data nilai">-</td>
-                                                    <td class="text-muted font-italic" title="Belum ada data nilai">-</td>
+                                                    <td class="text-muted font-italic">-</td>
+                                                    <td class="text-muted font-italic">-</td>
+                                                    <td class="text-muted font-italic">-</td>
+                                                    <td class="text-muted font-italic">-</td>
                                                 @endif
                                             </tr>
                                         @empty
-                                            <tr><td colspan="6" class="py-3 text-muted">Belum ada data mata kuliah.</td></tr>
+                                            <tr><td colspan="6" class="py-4 text-muted text-center">Belum ada data mata kuliah pada kurikulum/konsentrasi ini.</td></tr>
                                         @endforelse
                                     </tbody>
                                 </table>
@@ -560,7 +747,7 @@
             </div>
         </div>
 
-        {{-- PAGE 29: TAB 4 - ANALISIS BERDASARKAN CP PRODI (RADAR PETA OUTPUT BY MK) --}}
+        {{-- TAB 4 - ANALISIS BERDASARKAN CP PRODI (RADAR PETA OUTPUT BY MK) --}}
         <div class="tab-pane fade {{ $activeTab == 'analisis-cpl' ? 'show active' : '' }}" id="analisis-cpl" role="tabpanel">
             <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
                 <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
@@ -571,12 +758,13 @@
                         <input type="hidden" name="active_tab" value="analisis-cpl" class="input-active-tab">
                         <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
                         <input type="hidden" name="skala_mode" value="{{ $skalaMode }}">
+                        <input type="hidden" name="id_kurikulum" value="{{ $selectedKurikulum }}">
+                        <input type="hidden" name="konsentrasi" value="{{ $selectedKonsentrasi }}">
                         <input type="hidden" name="tahun_akademik" value="{{ $selectedTahunAkademik }}">
                         <input type="hidden" name="semester_type" value="{{ $selectedSemester }}">
                         <input type="hidden" name="angkatan" value="{{ $selectedAngkatan }}">
-                        <input type="hidden" name="nim" value="{{ $selectedNim }}">
                         <label class="mb-0 font-weight-bold small"><i class="fas fa-award text-warning mr-1"></i> Pilih CPL:</label>
-                        <select name="id_cpl" class="form-control form-control-sm font-weight-bold" style="min-width: 240px;" onchange="this.form.submit()">
+                        <select name="id_cpl" class="form-control form-control-sm font-weight-bold shadow-sm" style="min-width: 260px;" onchange="this.form.submit()">
                             @foreach($cpls as $index => $cpl)
                                 <option value="{{ $cpl->id }}" {{ ($selectedCplId == $cpl->id) ? 'selected' : '' }}>
                                     {{ $cpl->kode_cpl ?: 'CP-' . ($index + 1) }} - {{ Str::limit($cpl->deskripsi_cpl, 40) }}
@@ -589,13 +777,13 @@
                     <div class="row align-items-center">
                         <div class="col-lg-8 col-md-12">
                             <div class="chart-container-radar">
-                                <h5 class="text-center font-weight-normal text-secondary mb-3" style="font-size: 22px; font-family: sans-serif;">
+                                <h5 class="text-center font-weight-normal text-secondary mb-3" style="font-size: 20px;">
                                     Peta Output Mata Kuliah ({{ $selectedCpl->kode_cpl ?? 'CPL' }})
                                 </h5>
                                 @if(count($radarCpmkData) > 0)
                                     <canvas id="radarCplMkChart"></canvas>
                                 @else
-                                    <div class="alert alert-light text-center py-5 border rounded font-weight-bold text-muted my-4">
+                                    <div class="alert alert-light text-center py-5 border rounded font-weight-bold text-muted my-4 shadow-sm">
                                         <i class="fas fa-info-circle fa-2x text-info mb-2 d-block"></i>
                                         Belum ada data nilai riil asesmen mahasiswa untuk mata kuliah pendukung CPL ini.
                                     </div>
@@ -605,19 +793,19 @@
                         <div class="col-lg-4 col-md-12 mt-4 mt-lg-0">
                             <div class="card bg-light border-0 p-4" style="border-radius: 12px;">
                                 <h6 class="font-weight-bold text-dark border-bottom pb-2">Keterangan Grafik Radar:</h6>
-                                <ul class="list-unstyled mb-0 font-weight-medium text-secondary" style="font-size: 13.5px;">
+                                <ul class="list-unstyled mb-0 font-weight-medium text-secondary small">
                                     <li class="mb-3 d-flex align-items-center">
-                                        <span class="d-inline-block mr-2" style="width: 20px; height: 4px; background-color: #1e50a2; border-radius: 2px;"></span>
-                                        <strong>Garis Biru Solid:</strong> Realisasi Nilai Capaian per MK
+                                        <span class="d-inline-block mr-2" style="width: 20px; height: 4px; background-color: #1e3a8a; border-radius: 2px;"></span>
+                                        <strong>Garis Biru Navy:</strong> Realisasi Nilai Capaian per MK
                                     </li>
                                     <li class="mb-3 d-flex align-items-center">
-                                        <span class="d-inline-block mr-2" style="width: 20px; height: 0px; border-top: 3px dashed #dc3545;"></span>
-                                        <strong>Garis Merah Putus-putus:</strong> Standar Minimum Target ({{ $standarMinimum }})
+                                        <span class="d-inline-block mr-2" style="width: 20px; height: 0px; border-top: 3px dashed #ef4444;"></span>
+                                        <strong>Garis Merah Putus-putus:</strong> Standar Target ({{ $standarMinimum }})
                                     </li>
                                 </ul>
 
                                 <div class="mt-4 pt-3 border-top">
-                                    <div class="kpi-card text-center mb-3">
+                                    <div class="card p-3 text-center text-white border-0 shadow-sm" style="border-radius: 10px; background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);">
                                         <small class="text-uppercase font-weight-bold opacity-75">Nilai Rata-rata CPL</small>
                                         <h3 class="font-weight-bold text-white mb-0">
                                             {{ count($radarCpmkData) > 0 ? number_format(array_sum($radarCpmkData)/count($radarCpmkData), 2) : '-' }}
@@ -631,7 +819,7 @@
             </div>
         </div>
 
-        {{-- PAGE 30: TAB 5 - ANALISIS BERDASARKAN MAHASISWA --}}
+        {{-- TAB 5 - ANALISIS BERDASARKAN MAHASISWA --}}
         <div class="tab-pane fade {{ $activeTab == 'analisis-mhs' ? 'show active' : '' }}" id="analisis-mhs" role="tabpanel">
             <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
                 <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
@@ -642,17 +830,20 @@
                         <input type="hidden" name="active_tab" value="analisis-mhs" class="input-active-tab">
                         <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
                         <input type="hidden" name="skala_mode" value="{{ $skalaMode }}">
+                        <input type="hidden" name="id_kurikulum" value="{{ $selectedKurikulum }}">
+                        <input type="hidden" name="konsentrasi" value="{{ $selectedKonsentrasi }}">
                         <input type="hidden" name="tahun_akademik" value="{{ $selectedTahunAkademik }}">
                         <input type="hidden" name="semester_type" value="{{ $selectedSemester }}">
                         <input type="hidden" name="angkatan" value="{{ $selectedAngkatan }}">
-                        <input type="hidden" name="id_cpl" value="{{ $selectedCplId }}">
                         <label class="mb-0 font-weight-bold small"><i class="fas fa-user-graduate text-success mr-1"></i> Pilih Mahasiswa:</label>
-                        <select name="nim" class="form-control form-control-sm font-weight-bold" style="min-width: 260px;" onchange="this.form.submit()">
-                            @foreach($students as $mhs)
+                        <select name="nim" class="form-control form-control-sm font-weight-bold shadow-sm" style="min-width: 260px;" onchange="this.form.submit()">
+                            @forelse($students as $mhs)
                                 <option value="{{ $mhs->nim }}" {{ ($selectedNim == $mhs->nim) ? 'selected' : '' }}>
                                     {{ $mhs->nim }} - {{ $mhs->nama }}
                                 </option>
-                            @endforeach
+                            @empty
+                                <option value="">(Belum Ada Mahasiswa Terdata)</option>
+                            @endforelse
                         </select>
                     </form>
                 </div>
@@ -661,7 +852,7 @@
                         <div class="row align-items-center">
                             <div class="col-lg-8 col-md-12">
                                 <div class="chart-container-radar">
-                                    <h5 class="text-center font-weight-normal text-secondary mb-3" style="font-size: 22px; font-family: sans-serif;">
+                                    <h5 class="text-center font-weight-normal text-secondary mb-3" style="font-size: 20px;">
                                         Peta Capaian CPL - {{ $selectedStudent->nama }}
                                     </h5>
                                     <canvas id="radarMhsCplChart"></canvas>
@@ -681,25 +872,33 @@
                                         </tr>
                                         <tr>
                                             <td class="text-muted font-weight-bold">ANGKATAN</td>
-                                            <td>: <span class="badge badge-info px-2 py-1">{{ $selectedStudent->angkatan }}</span></td>
+                                            <td>: <span class="badge badge-info px-2 py-1">{{ $selectedStudent->angkatan ?? '-' }}</span></td>
                                         </tr>
                                     </table>
 
-                                    <div class="kpi-card text-center mt-3">
+                                    @php
+                                        $validScores = array_filter($studentRadarData, fn($v) => $v !== null);
+                                    @endphp
+                                    <div class="card p-3 text-center text-white border-0 shadow-sm mt-3" style="border-radius: 10px; background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);">
                                         <small class="text-uppercase font-weight-bold opacity-75">Capaian Rata-rata CPL</small>
                                         <h3 class="font-weight-bold text-white mb-0">
-                                            {{ count($studentRadarData) > 0 ? number_format(array_sum($studentRadarData)/count($studentRadarData), 2) : '-' }}
+                                            {{ !empty($validScores) ? number_format(array_sum($validScores)/count($validScores), 2) : '-' }}
                                         </h3>
                                     </div>
                                 </div>
                             </div>
+                        </div>
+                    @else
+                        <div class="alert alert-light text-center py-5 border rounded text-muted font-weight-bold">
+                            <i class="fas fa-user-graduate fa-2x mb-2 text-info d-block"></i>
+                            Belum ada data mahasiswa terdaftar pada prodi ini.
                         </div>
                     @endif
                 </div>
             </div>
         </div>
 
-        {{-- PAGE 31: TAB 6 - ANALISIS BERDASARKAN DOSEN --}}
+        {{-- TAB 6 - ANALISIS BERDASARKAN DOSEN --}}
         <div class="tab-pane fade {{ $activeTab == 'analisis-dosen' ? 'show active' : '' }}" id="analisis-dosen" role="tabpanel">
             <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
                 <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
@@ -711,12 +910,14 @@
                         <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
                         <input type="hidden" name="skala_mode" value="{{ $skalaMode }}">
                         <label class="mb-0 font-weight-bold small">Pilih Dosen:</label>
-                        <select name="nip_dosen" class="form-control form-control-sm font-weight-bold" style="min-width: 260px;" onchange="this.form.submit()">
-                            @foreach($dosens as $dsn)
+                        <select name="nip_dosen" class="form-control form-control-sm font-weight-bold shadow-sm" style="min-width: 260px;" onchange="this.form.submit()">
+                            @forelse($dosens as $dsn)
                                 <option value="{{ $dsn->nip }}" {{ ($selectedNip == $dsn->nip) ? 'selected' : '' }}>
                                     {{ $dsn->nama }}
                                 </option>
-                            @endforeach
+                            @empty
+                                <option value="">(Belum Ada Dosen Terdata)</option>
+                            @endforelse
                         </select>
                     </form>
                 </div>
@@ -724,7 +925,7 @@
                     <div class="row align-items-center">
                         <div class="col-lg-8 col-md-12">
                             <div class="chart-container-radar">
-                                <h5 class="text-center font-weight-normal text-secondary mb-3" style="font-size: 24px; font-family: sans-serif;">Peta Output by MK</h5>
+                                <h5 class="text-center font-weight-normal text-secondary mb-3" style="font-size: 20px;">Peta Output by MK Pengampu</h5>
                                 <canvas id="radarDosenChart"></canvas>
                             </div>
                         </div>
@@ -737,8 +938,8 @@
                                 <p class="text-muted small mb-3">NIP: {{ $selectedDosen->nip ?? '-' }}</p>
 
                                 <div class="table-responsive">
-                                    <table class="table table-bordered table-sm text-center mb-0" style="font-size: 12px;">
-                                        <thead class="bg-secondary text-white">
+                                    <table class="table table-bordered table-sm text-center mb-0 bg-white" style="font-size: 12px;">
+                                        <thead class="bg-dark text-white">
                                             <tr>
                                                 <th>Nama MK</th>
                                                 <th>Sangat Baik</th>
@@ -765,19 +966,17 @@
             </div>
         </div>
 
-        {{-- PAGE 32: TAB 7 - DOKUMEN CP MAHASISWA (TRANSKRIP CPL MAHASISWA PRINTABLE) --}}
+        {{-- TAB 7 - DOKUMEN CP MAHASISWA (TRANSKRIP RESMI USH - SKPI) --}}
         <div class="tab-pane fade {{ $activeTab == 'dokumen-cpl' ? 'show active' : '' }}" id="dokumen-cpl" role="tabpanel">
             <div class="d-flex justify-content-between align-items-center mb-3 no-print">
                 <form method="GET" action="{{ route('evaluasi_cpl.index') }}" class="d-flex align-items-center" style="gap: 8px;">
                     <input type="hidden" name="active_tab" value="dokumen-cpl" class="input-active-tab">
                     <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
                     <input type="hidden" name="skala_mode" value="{{ $skalaMode }}">
-                    <input type="hidden" name="tahun_akademik" value="{{ $selectedTahunAkademik }}">
-                    <input type="hidden" name="semester_type" value="{{ $selectedSemester }}">
-                    <input type="hidden" name="angkatan" value="{{ $selectedAngkatan }}">
-                    <input type="hidden" name="id_cpl" value="{{ $selectedCplId }}">
+                    <input type="hidden" name="id_kurikulum" value="{{ $selectedKurikulum }}">
+                    <input type="hidden" name="konsentrasi" value="{{ $selectedKonsentrasi }}">
                     <label class="mb-0 font-weight-bold small"><i class="fas fa-user-graduate text-success mr-1"></i> Pilih Mahasiswa:</label>
-                    <select name="nim" class="form-control form-control-sm font-weight-bold" style="min-width: 260px;" onchange="this.form.submit()">
+                    <select name="nim" class="form-control form-control-sm font-weight-bold shadow-sm" style="min-width: 260px;" onchange="this.form.submit()">
                         @foreach($students as $mhs)
                             <option value="{{ $mhs->nim }}" {{ ($selectedNim == $mhs->nim) ? 'selected' : '' }}>
                                 {{ $mhs->nim }} - {{ $mhs->nama }}
@@ -785,29 +984,66 @@
                         @endforeach
                     </select>
                 </form>
-                <button type="button" class="btn btn-primary font-weight-bold shadow-sm" onclick="window.print()">
-                    <i class="fas fa-print mr-2"></i> Cetak Dokumen CP Mahasiswa
+                <button type="button" class="btn btn-primary font-weight-bold shadow-sm px-4" onclick="window.print()">
+                    <i class="fas fa-print mr-2"></i> Cetak Dokumen CP Mahasiswa (SKPI)
                 </button>
             </div>
 
+            {{-- PRINTABLE TRANSCRIPT OFFICIAL USH --}}
             <div id="printableTranscript" class="card shadow border-0 p-4" style="border-radius: 12px; background-color: #fff;">
-                <div class="transcript-header">
-                    <h4>Capaian Pembelajaran Mahasiswa</h4>
-                    <h5>Program Studi {{ $programs->where('ID_PRODI', $selectedProdi)->first()->NAMA_PRODI ?? 'Teknik Elektro' }}</h5>
-                    <h6>Universitas Brawijaya</h6>
+                <div class="transcript-header-ush">
+                    <h3 class="font-weight-bold mb-0 text-dark" style="letter-spacing: 1px; font-size: 20px;">UNIVERSITAS SUGENG HARTONO</h3>
+                    <h5 class="text-secondary font-weight-bold mb-1" style="font-size: 15px;">
+                        {{ $fakultasName }}
+                    </h5>
+                    <h6 class="font-weight-bold text-primary mb-1" style="font-size: 14px;">
+                        PROGRAM STUDI {{ strtoupper($currentProdiName) }}
+                    </h6>
+                    <div class="small text-muted mb-2">
+                        Jl. Sugeng Hartono No. 1, Telp: (0271) 123456 | Website: https://sugenghartono.ac.id
+                    </div>
+                    <hr style="border-top: 2px solid #000; margin-top: 6px; margin-bottom: 2px;">
+                    <hr style="border-top: 1px solid #000; margin-top: 0; margin-bottom: 14px;">
+                    <h5 class="font-weight-bold text-center text-dark text-uppercase mb-0" style="letter-spacing: 0.5px;">
+                        TRANSKRIP CAPAIAN PEMBELAJARAN LULUSAN (OBE - SKPI)
+                    </h5>
                 </div>
 
                 @if($selectedStudent)
-                    <div class="mb-4">
-                        <h6 class="font-weight-bold mb-1" style="font-size: 16px;">NIM: {{ $selectedStudent->nim }}</h6>
-                        <h6 class="font-weight-bold text-dark" style="font-size: 18px;">NAMA: {{ $selectedStudent->nama }}</h6>
+                    <div class="mb-4 bg-light p-3 rounded border">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <table class="table table-borderless table-sm mb-0 small">
+                                    <tr>
+                                        <td class="font-weight-bold" style="width: 130px;">NIM</td>
+                                        <td>: <strong>{{ $selectedStudent->nim }}</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="font-weight-bold">NAMA MAHASISWA</td>
+                                        <td>: <strong>{{ strtoupper($selectedStudent->nama) }}</strong></td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="col-md-6">
+                                <table class="table table-borderless table-sm mb-0 small">
+                                    <tr>
+                                        <td class="font-weight-bold" style="width: 130px;">PROGRAM STUDI</td>
+                                        <td>: {{ $currentProdiName }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="font-weight-bold">ANGKATAN</td>
+                                        <td>: {{ $selectedStudent->angkatan ?? '-' }}</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="row align-items-start">
                         {{-- LEFT COLUMN: RADAR CHART --}}
                         <div class="col-md-6 text-center">
-                            <h5 class="font-weight-normal text-secondary mb-2" style="font-size: 22px;">Peta Output</h5>
-                            <div style="height: 420px; width: 100%; position: relative;">
+                            <h6 class="font-weight-bold text-secondary mb-2">Grafik Radar Capaian CPL</h6>
+                            <div style="height: 400px; width: 100%; position: relative;">
                                 <canvas id="radarTranscriptChart"></canvas>
                             </div>
                         </div>
@@ -816,24 +1052,28 @@
                         <div class="col-md-6">
                             <div class="table-responsive">
                                 <table class="table table-bordered align-middle mb-0" style="font-size: 12px; border: 1.5px solid #333;">
-                                    <thead style="background-color: #f2f2f2;" class="text-center font-weight-bold">
+                                    <thead style="background-color: #f2f2f2;" class="text-center font-weight-bold text-dark">
                                         <tr>
-                                            <th style="width: 80px; border: 1px solid #333;">KODE_CP</th>
-                                            <th style="border: 1px solid #333;">CAPAIAN PEMBELAJARAN</th>
-                                            <th style="width: 90px; border: 1px solid #333;">Nilai Rata-rata</th>
+                                            <th style="width: 80px; border: 1px solid #333;">Kode CPL</th>
+                                            <th style="border: 1px solid #333;">Capaian Pembelajaran Lulusan</th>
+                                            <th style="width: 100px; border: 1px solid #333;">Nilai ({{ $skalaMode == '4' ? '0-4.00' : '0-100' }})</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         @foreach($cpls as $index => $cpl)
                                             @php
                                                 $cplCode = $cpl->kode_cpl ?: 'CP-' . ($index + 1);
-                                                $scoreVal = $studentRadarData[$index] ?? 3.20;
+                                                $scoreVal = $studentRadarData[$index] ?? null;
                                             @endphp
                                             <tr>
                                                 <td class="font-weight-bold text-center" style="border: 1px solid #333;">{{ $cplCode }}</td>
                                                 <td style="border: 1px solid #333;">{{ $cpl->deskripsi_cpl }}</td>
                                                 <td class="font-weight-bold text-center" style="border: 1px solid #333; font-size: 13px;">
-                                                    {{ number_format($scoreVal, 2) }}
+                                                    @if($scoreVal !== null)
+                                                        {{ number_format($scoreVal, 2) }}
+                                                    @else
+                                                        <span class="text-muted font-italic">-</span>
+                                                    @endif
                                                 </td>
                                             </tr>
                                         @endforeach
@@ -842,30 +1082,48 @@
                             </div>
                         </div>
                     </div>
+
+                    {{-- SIGNATURE SECTION FOR SKPI USH --}}
+                    <div class="row mt-4 pt-4" style="page-break-inside: avoid;">
+                        <div class="col-7"></div>
+                        <div class="col-5 text-center">
+                            <p class="mb-1 text-dark small">Sukoharjo, {{ \Carbon\Carbon::now()->translatedFormat('d F Y') }}</p>
+                            <p class="font-weight-bold text-dark mb-5 small">Ketua Program Studi {{ $currentProdiName }},</p>
+                            <p class="font-weight-bold text-dark mb-0 text-decoration-underline" style="border-bottom: 1px solid #333; display: inline-block; min-width: 220px;">
+                                ( ...................................................... )
+                            </p>
+                            <p class="text-muted small mb-0">NIDN / NIP. ........................................</p>
+                        </div>
+                    </div>
+                @else
+                    <div class="alert alert-light text-center py-5 border rounded text-muted font-weight-bold">
+                        <i class="fas fa-info-circle fa-2x mb-2 text-info d-block"></i>
+                        Pilih mahasiswa untuk mencetak Dokumen Transkrip Capaian Pembelajaran.
+                    </div>
                 @endif
             </div>
         </div>
 
-        {{-- TAB 8 - EVALUASI PROFIL LULUSAN (PL - LAYER 1) --}}
+        {{-- TAB 8 - EVALUASI PROFIL LULUSAN (PL) --}}
         <div class="tab-pane fade {{ $activeTab == 'evaluasi-pl' ? 'show active' : '' }}" id="evaluasi-pl" role="tabpanel">
             <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
                 <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
                     <span class="text-primary font-weight-bold" style="font-size: 16px;">
                         <i class="fas fa-briefcase mr-2"></i> Evaluasi Ketercapaian Profil Lulusan (PL)
                     </span>
-                    <small class="text-muted font-weight-medium">Dihitung dari Matriks CPL-PL (Total Bobot CPL per PL = 100%)</small>
+                    <small class="text-muted font-weight-medium">Dihitung otomatis dari bobot Matriks CPL-PL</small>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-bordered text-center align-middle mb-0 text-dark" style="font-size: 13.5px; color: #000;">
+                        <table class="table table-bordered text-center align-middle mb-0 text-dark" style="font-size: 13.5px;">
                             <thead class="bg-light font-weight-bold text-dark">
                                 <tr>
                                     <th width="50px">No</th>
-                                    <th width="120px">Kode PL</th>
+                                    <th width="130px">Kode PL</th>
                                     <th class="text-left">Deskripsi Profil Lulusan</th>
-                                    <th width="130px">Bobot CPL</th>
-                                    <th width="140px">Skor Ketercapaian</th>
-                                    <th width="160px">Status Attainment</th>
+                                    <th width="140px">Bobot CPL</th>
+                                    <th width="150px">Skor Ketercapaian</th>
+                                    <th width="170px">Status Attainment</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -886,7 +1144,7 @@
                                                     {{ $skalaMode === '4' ? number_format($att['score_4'], 2) : number_format($att['score_100'], 1) }}
                                                 </span>
                                             @else
-                                                <span class="text-muted">–</span>
+                                                <span class="text-muted font-italic">-</span>
                                             @endif
                                         </td>
                                         <td>
@@ -906,7 +1164,7 @@
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="6" class="text-muted py-4">Belum ada data Profil Lulusan (PL) yang dikonfigurasi.</td></tr>
+                                    <tr><td colspan="6" class="text-muted py-4 text-center">Belum ada data Profil Lulusan (PL) yang dikonfigurasi.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
@@ -931,19 +1189,19 @@ $(document).ready(function() {
             maintainAspectRatio: false,
             scales: {
                 r: {
-                    angleLines: { display: true, color: '#e0e0e0' },
-                    grid: { color: '#e0e0e0' },
+                    angleLines: { display: true, color: '#e2e8f0' },
+                    grid: { color: '#e2e8f0' },
                     suggestedMin: 0,
                     suggestedMax: maxVal,
                     ticks: {
                         stepSize: step,
                         backdropColor: 'transparent',
-                        color: '#555',
-                        font: { size: 12, weight: 'bold' }
+                        color: '#64748b',
+                        font: { size: 11, weight: 'bold' }
                     },
                     pointLabels: {
                         font: { size: 11, weight: 'bold' },
-                        color: '#333'
+                        color: '#1e293b'
                     }
                 }
             },
@@ -959,19 +1217,19 @@ $(document).ready(function() {
             {
                 label: 'Realisasi Capaian',
                 data: dataValues,
-                borderColor: '#1e50a2',
+                borderColor: '#1e3a8a',
                 borderWidth: 2.5,
-                backgroundColor: 'rgba(30, 80, 162, 0.15)',
-                pointBackgroundColor: '#1e50a2',
+                backgroundColor: 'rgba(30, 58, 138, 0.15)',
+                pointBackgroundColor: '#1e3a8a',
                 pointBorderColor: '#fff',
                 pointHoverBackgroundColor: '#fff',
-                pointHoverBorderColor: '#1e50a2',
-                pointRadius: 3
+                pointHoverBorderColor: '#1e3a8a',
+                pointRadius: 4
             },
             {
-                label: 'Standar Minimum',
+                label: 'Standar Target Minimum',
                 data: targetValues,
-                borderColor: '#dc3545',
+                borderColor: '#ef4444',
                 borderWidth: 2,
                 borderDash: [4, 4],
                 backgroundColor: 'transparent',
@@ -989,7 +1247,7 @@ $(document).ready(function() {
                 labels: ['1. Dibawah Standar', '2. Sesuai Standar', '3. Melebihi Standar'],
                 datasets: [{
                     data: @json($overallSebaran),
-                    backgroundColor: ['#dc3545', '#007bff', '#28a745'],
+                    backgroundColor: ['#ef4444', '#2563eb', '#10b981'],
                     borderRadius: 6
                 }]
             },
@@ -1050,11 +1308,11 @@ $(document).ready(function() {
         new Chart(ctxTranscript.getContext('2d'), {
             type: 'radar',
             data: { labels: mhsLabels, datasets: createRadarDatasets(mhsLabels, mhsData) },
-            options: getRadarOptions(4.5, 0.5)
+            options: getRadarOptions(isGpaScale ? 4.5 : 100, isGpaScale ? 0.5 : 20)
         });
     }
 
-    // 6. UPDATE ACTIVE TAB HIDDEN INPUTS & URL ON TAB CLICK
+    // 6. PERSISTENCE TAB ACTIVE ON CLICK
     $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
         const targetHref = $(e.target).attr("href");
         if (targetHref) {

@@ -68,6 +68,7 @@ Route::middleware('checkToken')->group(function () {
         Route::post('/kurikulum-matkul/quick-semester', [KurikulumMatkulController::class, 'quickUpdateSemester'])->name('kurikulum-matkul.quick_semester');
         Route::post('/kurikulum-matkul/quick-jenis', [KurikulumMatkulController::class, 'quickUpdateJenis'])->name('kurikulum-matkul.quick_jenis');
         Route::post('/kurikulum-matkul/quick-status', [KurikulumMatkulController::class, 'quickUpdateStatus'])->name('kurikulum-matkul.quick_status');
+        Route::post('/kurikulum-matkul/quick-konsentrasi', [KurikulumMatkulController::class, 'quickUpdateKonsentrasi'])->name('kurikulum-matkul.quick_konsentrasi');
         Route::resource('kurikulum-matkul', KurikulumMatkulController::class)->except(['show', 'edit', 'create']);
         Route::post('/cplpl/matrix', [CPLPLController::class, 'storeMatrix'])->name('cplpl.store_matrix');
         Route::resource('cplpl', CPLPLController::class);

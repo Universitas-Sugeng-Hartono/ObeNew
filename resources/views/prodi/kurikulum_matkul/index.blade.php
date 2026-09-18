@@ -74,6 +74,28 @@
                         </optgroup>
                     </select>
 
+                    <select name="filter_konsentrasi" class="form-control form-control-sm font-weight-bold border-secondary"
+                            style="border-radius:8px; min-width:210px;" onchange="this.form.submit()">
+                        <option value="all" {{ ($filterKonsentrasi ?? 'all') == 'all' ? 'selected' : '' }}>– Konsentrasi: Semua –</option>
+                        <option value="umum" {{ ($filterKonsentrasi ?? '') == 'umum' ? 'selected' : '' }}>📌 Hanya MK Umum / Inti</option>
+                        @if(!empty($konsentrasiList))
+                            <optgroup label="Simulasi Paket Mahasiswa (144 SKS)">
+                                @foreach($konsentrasiList as $kItem)
+                                    <option value="jalur_{{ $kItem }}" {{ ($filterKonsentrasi ?? '') == 'jalur_' . $kItem ? 'selected' : '' }}>
+                                        🎓 Jalur: {{ $kItem }}
+                                    </option>
+                                @endforeach
+                            </optgroup>
+                            <optgroup label="Hanya MK Khusus Konsentrasi">
+                                @foreach($konsentrasiList as $kItem)
+                                    <option value="only_{{ $kItem }}" {{ ($filterKonsentrasi ?? '') == 'only_' . $kItem ? 'selected' : '' }}>
+                                        🏷️ Khusus: {{ $kItem }}
+                                    </option>
+                                @endforeach
+                            </optgroup>
+                        @endif
+                    </select>
+
                     <button type="submit" class="btn btn-primary btn-sm btn-rounded font-weight-bold px-3">
                         <i class="fas fa-search mr-1"></i> Tampilkan
                     </button>
@@ -194,6 +216,11 @@
                 <span class="font-weight-bold text-dark" style="font-size:13px;">
                     <i class="fas fa-tachometer-alt mr-1 text-{{ $statusClass }}"></i>
                     Status SKS Kurikulum — {{ $kurikulumObj->NAMA_KURIKULUM }}
+                    @if($selectedTrackName)
+                        <span class="badge badge-primary px-2 py-1 ml-1" style="font-size:11.5px; border-radius:6px;">
+                            <i class="fas fa-graduation-cap mr-1"></i> Mode: {{ $selectedTrackName }}
+                        </span>
+                    @endif
                 </span>
                 <span class="font-weight-bold text-{{ $statusClass }}" style="font-size:13px;">
                     {{ $totalSKS }} / {{ $targetSKS }} SKS ({{ $pct }}%)
@@ -208,12 +235,69 @@
                     @if($totalSKS < $targetSKS)
                         <i class="fas fa-exclamation-triangle mr-1"></i> Masih kurang <strong>{{ $targetSKS - $totalSKS }} SKS</strong> untuk memenuhi standar minimum 144 SKS Sarjana (S1).
                     @else
-                        <i class="fas fa-exclamation-circle mr-1"></i> Perhatian: Total SKS melebihi standar target 144 SKS sebesar <strong>{{ $totalSKS - $targetSKS }} SKS</strong>. Periksa duplikasi mata kuliah di bawah.
+                        @if(!empty($konsentrasiList) && ($filterKonsentrasi ?? 'all') == 'all')
+                            <i class="fas fa-info-circle mr-1 text-info"></i> <span class="text-dark">Kurikulum ini memiliki <strong>{{ count($konsentrasiList) }} Konsentrasi</strong> dengan mata kuliah peminatan yang terdaftar bersamaan. Beban riil kelulusan mahasiswa per jalur adalah <strong>144 SKS</strong> (lihat rincian paket jalur di bawah).</span>
+                        @else
+                            <i class="fas fa-exclamation-circle mr-1"></i> Perhatian: Total SKS melebihi standar target 144 SKS sebesar <strong>{{ $totalSKS - $targetSKS }} SKS</strong>. Periksa duplikasi mata kuliah di bawah.
+                        @endif
                     @endif
                 </div>
             @endif
         </div>
     </div>
+
+    {{-- ── WIDGET REKAPITULASI BEBAN SKS PER KONSENTRASI ─────────────────── --}}
+    @if(!empty($rekapKonsentrasi))
+    <div class="card shadow-sm border-0 mb-3" style="border-radius:12px; background:#f8fafc; border-left:4px solid #7c3aed !important;">
+        <div class="card-body py-3">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <div class="font-weight-bold text-dark" style="font-size:13.5px;">
+                    <i class="fas fa-code-branch text-purple mr-1" style="color:#7c3aed;"></i>
+                    Rekapitulasi Paket Beban SKS per Konsentrasi (Target: 144 SKS Kelulusan)
+                </div>
+                <span class="badge badge-light border text-muted px-2 py-1 font-weight-bold" style="font-size:11px;">
+                    Mata Kuliah Umum/Inti: {{ $sksUmum }} SKS
+                </span>
+            </div>
+            <div class="row" style="gap:10px 0;">
+                @foreach($rekapKonsentrasi as $kName => $rk)
+                    @php
+                        $isCurrent = ($filterKonsentrasi ?? '') === 'jalur_' . $kName;
+                        $isPas144 = $rk['total_sks'] == 144;
+                    @endphp
+                    <div class="col-xl-3 col-md-6 col-12">
+                        <div class="p-2 border rounded bg-white shadow-sm h-100 d-flex flex-column justify-content-between" style="border-color:{{ $isCurrent ? '#7c3aed !important; border-width:2px;' : '#e2e8f0;' }}">
+                            <div>
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <span class="font-weight-bold text-dark small text-truncate" title="{{ $kName }}">
+                                        {{ $kName }}
+                                    </span>
+                                    @if($isPas144)
+                                        <span class="badge badge-success px-2 py-0 font-weight-bold" style="font-size:10px;">✓ 144 SKS</span>
+                                    @elseif($rk['total_sks'] > 144)
+                                        <span class="badge badge-danger px-2 py-0 font-weight-bold" style="font-size:10px;">+{{ $rk['total_sks'] - 144 }} SKS</span>
+                                    @else
+                                        <span class="badge badge-warning px-2 py-0 font-weight-bold text-dark" style="font-size:10px;">-{{ 144 - $rk['total_sks'] }} SKS</span>
+                                    @endif
+                                </div>
+                                <div class="text-muted small" style="font-size:11px; line-height:1.4;">
+                                    Umum: <strong>{{ $rk['sks_umum'] }}</strong> SKS + Khusus: <strong>{{ $rk['sks_khusus'] }}</strong> SKS ({{ $rk['count_mk'] }} MK)
+                                </div>
+                            </div>
+                            <div class="mt-2 text-right">
+                                <a href="{{ route('kurikulum-matkul.index', array_merge(request()->all(), ['filter_konsentrasi' => 'jalur_' . $kName])) }}"
+                                   class="btn btn-xs btn-{{ $isCurrent ? 'primary' : 'outline-primary' }} font-weight-bold py-1 px-2"
+                                   style="border-radius:6px; font-size:10.5px;">
+                                    <i class="fas {{ $isCurrent ? 'fa-check' : 'fa-filter' }} mr-1"></i> {{ $isCurrent ? 'Sedang Ditampilkan' : 'Simulasi Jalur Ini' }}
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </div>
+    @endif
 
     {{-- ── TOOLBAR AKSI ─────────────────────────────────────────────────── --}}
     <div class="card shadow-sm border-0 mb-3" style="border-radius:12px; background:#f8fafc;">
@@ -315,6 +399,7 @@
                                     <th class="text-center" style="width:110px; color:#0f172a;">Kode MK</th>
                                     <th style="color:#0f172a;">Nama Mata Kuliah</th>
                                     <th class="text-center" style="width:110px; color:#0f172a;">Jenis MK</th>
+                                    <th class="text-center" style="width:130px; color:#0f172a;">Konsentrasi</th>
                                     <th class="text-center" style="width:125px; color:#0f172a;">Status Tawar</th>
                                     <th class="text-center" style="width:80px; color:#0f172a;">SKS</th>
                                     <th class="text-center" style="width:90px; color:#0f172a;">Sumber</th>
@@ -331,7 +416,7 @@
                                     @endphp
                                     {{-- HEADER SEMESTER BANNER --}}
                                     <tr style="background:#e2e8f0; border-top:2px solid #cbd5e1;">
-                                        <td colspan="{{ $isAdmin ? 10 : 9 }}" class="py-2 px-3">
+                                        <td colspan="{{ $isAdmin ? 11 : 10 }}" class="py-2 px-3">
                                             <div class="d-flex align-items-center justify-content-between">
                                                 <div class="font-weight-bold text-dark" style="font-size:14px;">
                                                     <i class="fas fa-bookmark text-primary mr-2"></i> SEMESTER {{ $sem }}
@@ -399,6 +484,20 @@
                                                 {{ $km->jenis ?? 'Wajib' }}
                                             </span>
                                             @endif
+                                        <td class="text-center">
+                                            @if($km->konsentrasi)
+                                                <span class="badge px-2 py-1 font-weight-bold text-white shadow-sm"
+                                                      style="font-size:11px; background:#7c3aed; border-radius:6px;"
+                                                      title="Mata Kuliah Konsentrasi {{ $km->konsentrasi }}">
+                                                    <i class="fas fa-code-branch mr-1"></i> {{ $km->konsentrasi }}
+                                                </span>
+                                            @else
+                                                <span class="badge px-2 py-1 font-weight-bold"
+                                                      style="font-size:11px; background:#f1f5f9; color:#64748b; border:1px solid #cbd5e1; border-radius:6px;"
+                                                      title="Mata Kuliah Umum / Inti (Diambil Semua Mahasiswa)">
+                                                    Umum / Inti
+                                                </span>
+                                            @endif
                                         </td>
                                         <td class="text-center">
                                             @if($isAdmin)
@@ -441,7 +540,7 @@
                                         <td class="text-center">
                                             <button type="button" class="btn btn-sm btn-outline-warning font-weight-bold mr-1 py-0 px-2"
                                                     style="border-radius:6px; font-size:11px; height:26px;"
-                                                    onclick="openEditModal({{ $km->id }}, '{{ addslashes($km->kode_mk) }}', '{{ addslashes($km->nama_mk) }}', {{ $km->sks }}, {{ $km->semester }}, '{{ $km->jenis ?? 'Wajib' }}')"
+                                                    onclick="openEditModal({{ $km->id }}, '{{ addslashes($km->kode_mk) }}', '{{ addslashes($km->nama_mk) }}', {{ $km->sks }}, {{ $km->semester }}, '{{ $km->jenis ?? 'Wajib' }}', '{{ addslashes($km->konsentrasi ?? '') }}')"
                                                     title="Edit MK">
                                                 <i class="fas fa-edit"></i> Edit
                                             </button>
@@ -459,7 +558,7 @@
                             </tbody>
                             <tfoot style="background:#f1f5f9; font-size:13px;">
                                 <tr class="font-weight-bold">
-                                    <td colspan="{{ $isAdmin ? 7 : 6 }}" class="text-right py-3 pr-3 text-dark">TOTAL SKS KURIKULUM:</td>
+                                    <td colspan="{{ $isAdmin ? 8 : 7 }}" class="text-right py-3 pr-3 text-dark">TOTAL SKS KURIKULUM:</td>
                                     <td class="text-center py-3">
                                         <span class="badge badge-{{ $totalSKS == 144 ? 'success' : ($totalSKS > 144 ? 'danger' : 'warning') }} px-3 py-2" style="font-size:14px;">
                                             {{ $totalSKS }} SKS
@@ -509,108 +608,182 @@
 {{-- ════ MODAL: TAMBAH DARI SIAKAD ════ --}}
 <div class="modal fade" id="modalTambahDariSiakad" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable" role="document">
-        <div class="modal-content border-0 shadow-lg" style="border-radius:12px;">
-            <div class="modal-header bg-light border-bottom" style="border-radius:12px 12px 0 0;">
-                <h5 class="modal-title font-weight-bold text-dark">
-                    <i class="fas fa-database text-success mr-2"></i> Tambah Mata Kuliah dari Data SIAKAD
-                </h5>
-                <button type="button" class="close text-dark" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-content border-0 shadow-lg" style="border-radius:14px; overflow:hidden;">
+            {{-- Modal Header --}}
+            <div class="modal-header py-3 px-4 border-bottom align-items-center" style="background:#ffffff;">
+                <div class="d-flex align-items-center">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center mr-3 shadow-xs" style="width:42px; height:42px; background:#ecfdf5; color:#059669; font-size:19px; flex-shrink:0;">
+                        <i class="fas fa-database"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title font-weight-bold mb-0" style="color:#0f172a; font-size:17px; letter-spacing:-0.2px;">
+                            Tambah Mata Kuliah dari Data SIAKAD
+                        </h5>
+                        <div class="d-flex flex-wrap align-items-center text-muted mt-1" style="font-size:12px; gap:6px;">
+                            <span>Target:</span>
+                            <span class="badge px-2.5 py-1 font-weight-bold" style="background:#e0f2fe; color:#0369a1; border-radius:6px;">
+                                <i class="fas fa-graduation-cap mr-1"></i>{{ $programs->firstWhere('ID_PRODI', $selectedProdi)->NAMA_PRODI ?? 'Prodi '.$selectedProdi }}
+                            </span>
+                            <span class="badge px-2.5 py-1 font-weight-bold" style="background:#f1f5f9; color:#475569; border-radius:6px;">
+                                <i class="fas fa-book-open mr-1"></i>{{ $kurikulumObj->NAMA_KURIKULUM ?? 'Kurikulum' }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="close text-secondary p-2" data-dismiss="modal" aria-label="Close" style="font-size:24px; outline:none;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
             </div>
+
             <form method="POST" action="{{ route('kurikulum-matkul.store') }}">
                 @csrf
                 <input type="hidden" name="id_kurikulum" value="{{ $kurikulumObj->id ?? '' }}">
                 <input type="hidden" name="id_prodi" value="{{ $selectedProdi }}">
 
-                <div class="modal-body p-4">
-                    {{-- Clean Header Search & Target Semester / Jenis Bar --}}
-                    <div class="row mb-3 align-items-center">
-                        <div class="col-md-4 col-12 mb-2 mb-md-0">
-                            <label class="font-weight-bold text-dark small mb-1">🔍 Cari Kode / Nama Mata Kuliah:</label>
-                            <input type="text" id="searchSiakad" class="form-control form-control-sm border-secondary font-weight-bold px-3" placeholder="Ketik Kode (contoh: SIF, MKU, IDM) atau Nama..." style="border-radius:8px; height:36px; font-size:13px;" oninput="applySiakadSearch()">
-                        </div>
-                        <div class="col-md-3 col-6 mb-2 mb-md-0">
-                            <label class="font-weight-bold text-dark small mb-1">📅 Filter Semester SIAKAD:</label>
-                            <select id="filterSemSiakad" class="form-control form-control-sm font-weight-bold border-secondary" style="border-radius:8px; height:36px; font-size:13px;" onchange="applySiakadSearch()">
-                                <option value="">-- Semua Semester --</option>
-                                @for($s = 1; $s <= 10; $s++)
-                                    <option value="{{ $s }}">Semester {{ $s }}</option>
-                                @endfor
-                            </select>
-                        </div>
-                        <div class="col-md-3 col-6 mb-2 mb-md-0">
-                            <label class="font-weight-bold text-dark small mb-1">🎯 Semester Tujuan:</label>
-                            <select name="target_semester" class="form-control form-control-sm font-weight-bold border-secondary bg-light" style="border-radius:8px; height:36px; font-size:13px;">
-                                <option value="" selected>-- Sesuai Semester SIAKAD --</option>
-                                @for($s = 1; $s <= 10; $s++)
-                                    <option value="{{ $s }}">Paksa ke Semester {{ $s }}</option>
-                                @endfor
-                            </select>
-                        </div>
-                        <div class="col-md-2 col-12">
-                            <label class="font-weight-bold text-dark small mb-1">📌 Jenis MK:</label>
-                            <select name="target_jenis" class="form-control form-control-sm font-weight-bold border-secondary bg-light" style="border-radius:8px; height:36px; font-size:13px;">
-                                <option value="" selected>-- Otomatis --</option>
-                                <option value="Wajib">Wajib</option>
-                                <option value="Pilihan">Pilihan</option>
-                            </select>
+                <div class="modal-body p-4" style="background:#ffffff;">
+                    {{-- Filter & Setup Toolbar Card --}}
+                    <div class="card border-0 mb-3 shadow-none" style="background:#f8fafc; border:1px solid #e2e8f0 !important; border-radius:12px;">
+                        <div class="card-body p-3">
+                            {{-- Row 1: Filter & Search Data SIAKAD --}}
+                            <div class="row align-items-center">
+                                <div class="col-md-8 col-12 mb-2 mb-md-0">
+                                    <label class="font-weight-bold text-dark mb-1" style="font-size:11.5px; letter-spacing:0.3px;">
+                                        <i class="fas fa-search text-primary mr-1"></i> PENCARIAN KODE / NAMA MK
+                                    </label>
+                                    <div class="input-group input-group-sm">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text bg-white border-right-0 text-muted" style="border-radius:8px 0 0 8px; border-color:#cbd5e1;">
+                                                <i class="fas fa-search" style="font-size:12px;"></i>
+                                            </span>
+                                        </div>
+                                        <input type="text" id="searchSiakad" class="form-control form-control-sm border-left-0 font-weight-bold px-2" placeholder="Ketik kode atau nama mata kuliah..." style="border-radius:0 8px 8px 0; border-color:#cbd5e1; height:36px; font-size:12.5px;" oninput="applySiakadSearch()">
+                                    </div>
+                                </div>
+                                <div class="col-md-4 col-12 mb-2 mb-md-0">
+                                    <label class="font-weight-bold text-dark mb-1" style="font-size:11.5px; letter-spacing:0.3px;">
+                                        <i class="fas fa-calendar-alt text-info mr-1"></i> SEMESTER SIAKAD
+                                    </label>
+                                    <select id="filterSemSiakad" class="form-control form-control-sm font-weight-bold text-dark" style="border-radius:8px; border-color:#cbd5e1; height:36px; font-size:12.5px;" onchange="applySiakadSearch()">
+                                        <option value="">Semua Semester</option>
+                                        @for($s = 1; $s <= 10; $s++)
+                                            <option value="{{ $s }}">Semester {{ $s }}</option>
+                                        @endfor
+                                    </select>
+                                </div>
+                            </div>
+
+                            {{-- Row 2: Pengaturan Default saat Ditambahkan ke Kurikulum --}}
+                            <div class="pt-2.5 mt-2 border-top" style="border-color:#e2e8f0 !important;">
+                                <div class="d-flex flex-wrap align-items-center justify-content-between">
+                                    <div class="small font-weight-bold text-uppercase text-muted mr-3 mb-1" style="font-size:11px; letter-spacing:0.5px;">
+                                        <i class="fas fa-sliders-h text-success mr-1"></i> Set Atribut Masuk Kurikulum:
+                                    </div>
+                                    <div class="d-flex flex-wrap align-items-center flex-grow-1 justify-content-end" style="gap:8px;">
+                                        <div class="d-flex align-items-center">
+                                            <span class="small font-weight-bold text-secondary mr-1.5" style="font-size:11.5px;">Sem Tujuan:</span>
+                                            <select name="target_semester" class="form-control form-control-sm font-weight-bold bg-white" style="border-radius:6px; border-color:#cbd5e1; height:32px; font-size:12px; width:150px;">
+                                                <option value="" selected>Sesuai SIAKAD</option>
+                                                @for($s = 1; $s <= 10; $s++)
+                                                    <option value="{{ $s }}">Semester {{ $s }}</option>
+                                                @endfor
+                                            </select>
+                                        </div>
+                                        <div class="d-flex align-items-center">
+                                            <span class="small font-weight-bold text-secondary mr-1.5" style="font-size:11.5px;">Jenis:</span>
+                                            <select name="target_jenis" class="form-control form-control-sm font-weight-bold bg-white" style="border-radius:6px; border-color:#cbd5e1; height:32px; font-size:12px; width:120px;">
+                                                <option value="" selected>Otomatis</option>
+                                                <option value="Wajib">Wajib</option>
+                                                <option value="Pilihan">Pilihan</option>
+                                            </select>
+                                        </div>
+                                        <div class="d-flex align-items-center flex-grow-1" style="min-width:200px; max-width:320px;">
+                                            <span class="small font-weight-bold text-secondary mr-1.5" style="font-size:11.5px;">Konsentrasi:</span>
+                                            <input type="text" name="target_konsentrasi" class="form-control form-control-sm font-weight-bold bg-white" list="konsentrasiModalSuggestions" placeholder="Kosongkan jika Umum" style="border-radius:6px; border-color:#cbd5e1; height:32px; font-size:12px;">
+                                            <datalist id="konsentrasiModalSuggestions">
+                                                @foreach($konsentrasiList as $kItem)
+                                                    <option value="{{ $kItem }}">
+                                                @endforeach
+                                            </datalist>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
                     @if($matkulBelumTerdaftar->isEmpty())
-                        <div class="text-center py-5 text-muted bg-light rounded">
+                        <div class="text-center py-5 text-muted bg-light rounded" style="border:1px dashed #cbd5e1;">
                             <i class="fas fa-check-circle fa-3x text-success mb-2"></i>
                             <h6 class="font-weight-bold text-dark mb-1">Semua MK SIAKAD Sudah Terdaftar</h6>
                             <p class="small text-muted mb-0">Semua mata kuliah dari data SIAKAD prodi ini sudah masuk ke {{ $kurikulumObj->NAMA_KURIKULUM ?? 'kurikulum ini' }}.</p>
                         </div>
                     @else
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="text-muted small font-weight-bold">
-                                Menampilkan <strong id="visibleCount" class="text-dark">{{ $matkulBelumTerdaftar->count() }}</strong> dari <strong class="text-dark">{{ $matkulBelumTerdaftar->count() }} MK SIAKAD</strong> yang belum terdaftar:
-                            </span>
-                            <span class="badge badge-success px-3 py-1 font-weight-bold" id="selectedCount" style="font-size:12.5px;">0 MK Dipilih (0 SKS)</span>
+                        {{-- Status Summary Bar --}}
+                        <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+                            <div class="small text-muted font-weight-semibold" style="font-size:12.5px;">
+                                <i class="fas fa-list-ul text-primary mr-1"></i> Menampilkan <strong id="visibleCount" class="text-dark">{{ $matkulBelumTerdaftar->count() }}</strong> dari <strong class="text-dark">{{ $matkulBelumTerdaftar->count() }} MK SIAKAD</strong> yang belum terdaftar:
+                            </div>
+                            <div>
+                                <span class="badge px-3 py-1.5 font-weight-bold shadow-xs" id="selectedCountBadge" style="font-size:12px; background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; border-radius:20px; transition:all 0.2s ease;">
+                                    <i class="far fa-square mr-1 text-muted" id="selectedIcon"></i> <span id="selectedCount">0 MK Dipilih (0 SKS)</span>
+                                </span>
+                            </div>
                         </div>
 
-                        <div class="table-responsive border rounded" style="max-height:400px; overflow-y:auto;">
+                        {{-- Table Section --}}
+                        <div class="table-responsive border" style="border-radius:10px; max-height:420px; overflow-y:auto; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
                             <table class="table table-sm table-hover mb-0" id="tableSiakad" style="font-size:12.5px;">
-                                <thead style="background:#f1f5f9; color:#0f172a; position:sticky; top:0; z-index:5; border-bottom:2px solid #cbd5e1;">
+                                <thead style="background:#f8fafc; color:#1e293b; position:sticky; top:0; z-index:5; border-bottom:2px solid #e2e8f0;">
                                     <tr>
-                                        <th class="text-center" style="width:45px; color:#0f172a;">
-                                            <input type="checkbox" id="checkAllSiakad" title="Pilih / Batal Pilih Semua yang Tampil">
+                                        <th class="text-center align-middle" style="width:45px;">
+                                            <input type="checkbox" id="checkAllSiakad" title="Pilih / Batal Pilih Semua yang Tampil" style="width:15px; height:15px; cursor:pointer;">
                                         </th>
-                                        <th style="width:120px; color:#0f172a;">Kode MK</th>
-                                        <th style="color:#0f172a;">Nama Mata Kuliah</th>
-                                        <th class="text-center" style="width:120px; color:#0f172a;">Grup Kode</th>
-                                        <th class="text-center" style="width:70px; color:#0f172a;">SKS</th>
-                                        <th class="text-center" style="width:90px; color:#0f172a;">Sem Default</th>
+                                        <th class="align-middle" style="width:130px; font-weight:700; text-transform:uppercase; font-size:11px; letter-spacing:0.5px;">Kode MK</th>
+                                        <th class="align-middle" style="font-weight:700; text-transform:uppercase; font-size:11px; letter-spacing:0.5px;">Nama Mata Kuliah</th>
+                                        <th class="align-middle" style="width:190px; font-weight:700; text-transform:uppercase; font-size:11px; letter-spacing:0.5px;">Program Studi</th>
+                                        <th class="text-center align-middle" style="width:85px; font-weight:700; text-transform:uppercase; font-size:11px; letter-spacing:0.5px;">SKS</th>
+                                        <th class="text-center align-middle" style="width:110px; font-weight:700; text-transform:uppercase; font-size:11px; letter-spacing:0.5px;">Sem Default</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @foreach($matkulBelumTerdaftar as $mk)
                                     @php
                                         $code = strtoupper(trim($mk->kode_mk));
-                                        $isGroup2026 = str_starts_with($code, 'IDM') || str_starts_with($code, 'IUM') || str_starts_with($code, 'IFM');
-                                        $isGroup2025 = str_starts_with($code, 'SIF') || str_starts_with($code, 'MKU') || str_starts_with($code, 'FTB') || str_starts_with($code, 'USH');
+                                        $prodiNama = $mk->prodi->NAMA_PRODI ?? ($programs->firstWhere('ID_PRODI', $mk->id_prodi)->NAMA_PRODI ?? 'Prodi ' . ($mk->id_prodi ?? '-'));
                                     @endphp
-                                    <tr class="siakad-row" data-kode="{{ $code }}" data-nama="{{ e($mk->nama_mk) }}" data-sem="{{ $mk->calculated_semester ?? $mk->semester ?? 1 }}" data-sks="{{ $mk->sks ?? 0 }}" style="background:#ffffff; cursor:pointer; transition:background 0.15s ease;">
-                                        <td class="text-center" onclick="event.stopPropagation();">
-                                            <input type="checkbox" name="matkul_ids[]" value="{{ $mk->id }}" class="mk-checkbox">
+                                    <tr class="siakad-row"
+                                        data-kode="{{ $code }}"
+                                        data-nama="{{ e($mk->nama_mk) }}"
+                                        data-prodi-id="{{ $mk->id_prodi }}"
+                                        data-prodi-nama="{{ strtolower($prodiNama) }}"
+                                        data-sem="{{ $mk->calculated_semester ?? $mk->semester ?? 1 }}"
+                                        data-sks="{{ $mk->sks ?? 0 }}"
+                                        style="background:#ffffff; cursor:pointer; transition:background 0.15s ease;">
+                                        <td class="text-center align-middle" onclick="event.stopPropagation();">
+                                            <input type="checkbox" name="matkul_ids[]" value="{{ $mk->id }}" class="mk-checkbox" style="width:15px; height:15px; cursor:pointer;">
                                         </td>
-                                        <td class="font-weight-bold text-primary">{{ $mk->kode_mk }}</td>
-                                        <td class="font-weight-bold text-dark">{{ $mk->nama_mk }}</td>
-                                        <td class="text-center">
-                                            @if($isGroup2026)
-                                                <span class="badge badge-info px-2 py-1 font-weight-bold" style="font-size:10.5px;">IDM / IUM</span>
-                                            @elseif($isGroup2025)
-                                                <span class="badge badge-dark px-2 py-1 font-weight-bold" style="font-size:10.5px;">SIF / MKU</span>
-                                            @else
-                                                <span class="badge badge-secondary px-2 py-1 font-weight-bold" style="font-size:10.5px;">Lainnya</span>
-                                            @endif
+                                        <td class="align-middle">
+                                            <span class="badge border font-monospace font-weight-bold px-2 py-1" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe !important; font-size:12px; letter-spacing:0.3px; border-radius:6px;">
+                                                {{ $mk->kode_mk }}
+                                            </span>
                                         </td>
-                                        <td class="text-center">
-                                            <span class="badge badge-success px-2 py-1 font-weight-bold">{{ $mk->sks }} SKS</span>
+                                        <td class="align-middle">
+                                            <div class="font-weight-bold text-dark" style="font-size:13px; line-height:1.35;">{{ $mk->nama_mk }}</div>
                                         </td>
-                                        <td class="text-center">
-                                            <span class="badge badge-light border border-secondary px-2 py-1 font-weight-bold text-dark">Sem {{ $mk->calculated_semester ?? $mk->semester ?? 1 }}</span>
+                                        <td class="align-middle">
+                                            <span class="badge border px-2.5 py-1 font-weight-semibold text-truncate d-inline-block" style="max-width:180px; background:#f8fafc; color:#334155; border-color:#cbd5e1 !important; font-size:11px; border-radius:6px;" title="{{ $prodiNama }}">
+                                                <i class="fas fa-graduation-cap text-muted mr-1"></i>{{ $prodiNama }}
+                                            </span>
+                                        </td>
+                                        <td class="text-center align-middle">
+                                            <span class="badge font-weight-bold px-2.5 py-1" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; font-size:11.5px; border-radius:6px;">
+                                                {{ $mk->sks }} SKS
+                                            </span>
+                                        </td>
+                                        <td class="text-center align-middle">
+                                            <span class="badge font-weight-bold px-2.5 py-1" style="background:#f0f9ff; color:#0369a1; border:1px solid #bae6fd; font-size:11.5px; border-radius:6px;">
+                                                Sem {{ $mk->calculated_semester ?? $mk->semester ?? 1 }}
+                                            </span>
                                         </td>
                                     </tr>
                                     @endforeach
@@ -621,14 +794,16 @@
                 </div>
 
                 @if($matkulBelumTerdaftar->isNotEmpty())
-                <div class="modal-footer bg-light justify-content-between">
-                    <button type="button" class="btn btn-outline-secondary btn-rounded font-weight-bold btn-sm px-3" onclick="toggleSelectAllVisible(false)">
-                        <i class="fas fa-times mr-1"></i> Batal Semua Centang
+                <div class="modal-footer bg-light px-4 py-3 justify-content-between border-top" style="border-radius:0 0 14px 14px;">
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill font-weight-bold px-3 shadow-none" onclick="toggleSelectAllVisible(false)">
+                        <i class="fas fa-undo-alt mr-1"></i> Batal Semua Centang
                     </button>
-                    <div>
-                        <button type="button" class="btn btn-secondary btn-rounded font-weight-bold px-3" data-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-success btn-rounded font-weight-bold px-4">
-                            <i class="fas fa-plus-circle mr-1"></i> Tambahkan MK Terpilih ke Kurikulum
+                    <div class="d-flex align-items-center">
+                        <button type="button" class="btn btn-light border rounded-pill font-weight-bold px-4 mr-2" data-dismiss="modal">
+                            Tutup
+                        </button>
+                        <button type="submit" class="btn btn-success rounded-pill font-weight-bold px-4 shadow-sm" id="btnSubmitSiakad">
+                            <i class="fas fa-plus-circle mr-1.5"></i> Tambahkan MK Terpilih ke Kurikulum
                         </button>
                     </div>
                 </div>
@@ -660,6 +835,10 @@
                     <div class="form-group">
                         <label class="font-weight-bold text-dark">Nama Mata Kuliah <span class="text-danger">*</span></label>
                         <input type="text" name="nama_mk" class="form-control font-weight-bold" placeholder="Nama lengkap mata kuliah" required style="border-radius:8px;">
+                    </div>
+                    <div class="form-group">
+                        <label class="font-weight-bold text-dark">Konsentrasi / Peminatan <small class="text-muted">(Kosongkan jika MK Umum/Inti)</small></label>
+                        <input type="text" name="konsentrasi" class="form-control font-weight-bold" list="konsentrasiSuggestions" placeholder="Contoh: Digital Marketing, Digital Finance, atau kosongkan" style="border-radius:8px;">
                     </div>
                     <div class="row">
                         <div class="col-4">
@@ -728,6 +907,10 @@
                     <div class="form-group">
                         <label class="font-weight-bold text-dark">Nama Mata Kuliah</label>
                         <input type="text" name="nama_mk" id="editNamaMk" class="form-control font-weight-bold" required style="border-radius:8px;">
+                    </div>
+                    <div class="form-group">
+                        <label class="font-weight-bold text-dark">Konsentrasi / Peminatan <small class="text-muted">(Kosongkan jika MK Umum/Inti)</small></label>
+                        <input type="text" name="konsentrasi" id="editKonsentrasi" class="form-control font-weight-bold" list="konsentrasiSuggestions" placeholder="Contoh: Digital Marketing, Digital Finance, atau kosongkan" style="border-radius:8px;">
                     </div>
                     <div class="row">
                         <div class="col-4">
@@ -836,15 +1019,26 @@
 </div>
 @endif
 
+<datalist id="konsentrasiSuggestions">
+    @if(!empty($konsentrasiList))
+        @foreach($konsentrasiList as $kOpt)
+            <option value="{{ $kOpt }}">
+        @endforeach
+    @endif
+</datalist>
+
 <script>
 // ─── EDIT MODAL ─────────────────────────────────────────────────────────────
-function openEditModal(id, kodeMk, namaMk, sks, semester, jenis) {
+function openEditModal(id, kodeMk, namaMk, sks, semester, jenis, konsentrasi) {
     document.getElementById('editKodeMk').value = kodeMk;
     document.getElementById('editNamaMk').value = namaMk;
     document.getElementById('editSks').value = sks;
     document.getElementById('editSemester').value = semester;
     if (document.getElementById('editJenis')) {
         document.getElementById('editJenis').value = jenis || 'Wajib';
+    }
+    if (document.getElementById('editKonsentrasi')) {
+        document.getElementById('editKonsentrasi').value = konsentrasi || '';
     }
     document.getElementById('formEditMK').action = '/kurikulum-matkul/' + id;
     $('#modalEditMK').modal('show');
@@ -910,7 +1104,7 @@ function applySiakadSearch() {
 function updateRowHighlight(row) {
     const cb = row.querySelector('.mk-checkbox');
     if (cb && cb.checked) {
-        row.style.background = '#e0f2fe'; // soft blue highlight
+        row.style.background = '#f0fdf4'; // fresh soft mint green
     } else {
         row.style.background = '#ffffff';
     }
@@ -941,8 +1135,26 @@ function updateSelectedCount() {
     });
 
     const el = document.getElementById('selectedCount');
+    const badge = document.getElementById('selectedCountBadge');
+    const icon = document.getElementById('selectedIcon');
+    const btnSubmit = document.getElementById('btnSubmitSiakad');
+
     if (el) {
         el.textContent = count + ' MK Dipilih (' + totalSKS + ' SKS)';
+    }
+
+    if (badge && icon) {
+        if (count > 0) {
+            badge.style.background = '#10b981';
+            badge.style.color = '#ffffff';
+            badge.style.borderColor = '#059669';
+            icon.className = 'fas fa-check-circle mr-1 text-white';
+        } else {
+            badge.style.background = '#f1f5f9';
+            badge.style.color = '#475569';
+            badge.style.borderColor = '#cbd5e1';
+            icon.className = 'far fa-square mr-1 text-muted';
+        }
     }
 }
 
