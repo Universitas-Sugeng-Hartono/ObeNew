@@ -142,8 +142,16 @@ class CPLPLController extends Controller
         }
 
         $data = $pls;
+        $aktifTahunAjaran = \App\Models\Setting::getByKey('aktif_tahun_ajaran', '2026/2027');
+        $aktifSemester    = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+        $currentProdiObj  = $programs->where('ID_PRODI', $selectedProdi)->first();
+        $currentProdiName = $currentProdiObj ? $currentProdiObj->NAMA_PRODI : 'Program Studi';
 
-        return view('prodi.cplpl.index', compact('data', 'auditData', 'pls', 'cpls', 'matrix', 'plTotals', 'selectedProdi', 'programs', 'kurikulums', 'selectedKurikulum'));
+        return view('prodi.cplpl.index', compact(
+            'data', 'auditData', 'pls', 'cpls', 'matrix', 'plTotals', 
+            'selectedProdi', 'programs', 'kurikulums', 'selectedKurikulum',
+            'kurikulumObj', 'aktifTahunAjaran', 'aktifSemester', 'currentProdiName'
+        ));
     }
 
     public function create()
@@ -272,8 +280,28 @@ class CPLPLController extends Controller
         }
 
         // ── FIX 2 (lanjutan): Warning jika ada PL yang totalnya < 100% ───────
-        // Ini tidak menghentikan penyimpanan, hanya memberi tahu admin.
-        $allPls         = PL::where('program_id', $programId)->get();
+        // Validasi HANYA untuk PL pada kurikulum yang sedang aktif dikelola di layar:
+        $plQuery = PL::where('program_id', $programId);
+        if ($kurikulumObj) {
+            $plQuery->where(function($q) use ($kurikulumObj) {
+                $q->where('id_kurikulum', $kurikulumObj->id)
+                  ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM);
+            });
+        } else {
+            // Jika kurikulum all/tidak dispesifikasikan, cek hanya PL yang ada di dalam form matriks
+            $submittedPlIds = [];
+            foreach ($matrix as $cplId => $plWeights) {
+                foreach ($plWeights as $plId => $v) {
+                    $submittedPlIds[] = (int)$plId;
+                }
+            }
+            $submittedPlIds = array_unique($submittedPlIds);
+            if (!empty($submittedPlIds)) {
+                $plQuery->whereIn('id', $submittedPlIds);
+            }
+        }
+
+        $allPls         = $plQuery->get();
         $belumLengkap   = [];
         foreach ($allPls as $pl) {
             $total = round($plTotals[$pl->id] ?? 0, 4);

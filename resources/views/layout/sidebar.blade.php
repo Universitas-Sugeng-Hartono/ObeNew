@@ -25,10 +25,10 @@
                 <li class="sidebar-item"><a href="/cpmk" class="sidebar-link"><span class="hide-menu">
                             {{ $menuNum++ }}. CPMK</span></a>
                 </li>
+                @if(session('siakad_user_role') != 5)
                 <li class="sidebar-item"><a href="/mkcpmk" class="sidebar-link"><span class="hide-menu">
                             {{ $menuNum++ }}. MK–CPMK Matrix</span></a>
                 </li>
-                @if(session('siakad_user_role') != 5)
                 <li class="sidebar-item"><a href="/cpmkcpl" class="sidebar-link"><span class="hide-menu">
                             {{ $menuNum++ }}. CPL CPMK Matrix</span></a>
                 </li>

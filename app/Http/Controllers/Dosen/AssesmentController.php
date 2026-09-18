@@ -172,7 +172,9 @@ class AssesmentController extends Controller
 
     public function getByMatkul($id_matkul)
     {
-        $assesment = Assesment::where('id_matkul', $id_matkul)->get();
+        $km = \App\Models\KurikulumMatkul::where('id_matkul', $id_matkul)->orWhere('id', $id_matkul)->first();
+        $targetMkIds = array_unique(array_filter([$id_matkul, $km->id ?? null, $km->id_matkul ?? null]));
+        $assesment = Assesment::whereIn('id_matkul', $targetMkIds)->get();
         return response()->json($assesment);
     }
 }

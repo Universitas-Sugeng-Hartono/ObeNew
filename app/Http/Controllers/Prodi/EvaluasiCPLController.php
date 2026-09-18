@@ -125,6 +125,7 @@ class EvaluasiCPLController extends Controller
 
         $kmMatkulIds = $kmList->pluck('id_matkul')->filter()->unique()->toArray();
         $kmKodeMks   = $kmList->pluck('kode_mk')->filter()->unique()->toArray();
+        $kmMatkulIdMap = $kmList->pluck('id_matkul', 'id')->toArray();
 
         $matkulsQuery = Matkul::where('id_prodi', $selectedProdi);
         if ($kmList->isNotEmpty()) {
@@ -203,7 +204,15 @@ class EvaluasiCPLController extends Controller
             $cpmkIdsForCpl = CPMKCPL::where('id_cpl', $cpl->id)->pluck('id_cpmk');
             $mkIdsFromCpmk = MKCPMK::whereIn('id_cpmk', $cpmkIdsForCpl)->pluck('id_mk')->toArray();
             $mkIdsDirect   = MKCPL::where('id_cpl', $cpl->id)->pluck('id_mk')->toArray();
-            $cplTargetMks  = array_unique(array_merge($mkIdsFromCpmk, $mkIdsDirect));
+            $rawTargetMks  = array_unique(array_merge($mkIdsFromCpmk, $mkIdsDirect));
+            $cplTargetMks  = [];
+            foreach ($rawTargetMks as $tId) {
+                $cplTargetMks[] = $tId;
+                if (isset($kmMatkulIdMap[$tId])) {
+                    $cplTargetMks[] = $kmMatkulIdMap[$tId];
+                }
+            }
+            $cplTargetMks = array_unique($cplTargetMks);
             if (!empty($activeMatkulIds)) {
                 $cplTargetMks = array_intersect($cplTargetMks, $activeMatkulIds);
             }
@@ -310,7 +319,15 @@ class EvaluasiCPLController extends Controller
             $cpmkIdsForCpl = CPMKCPL::where('id_cpl', $cpl->id)->pluck('id_cpmk');
             $mkIdsFromCpmk = MKCPMK::whereIn('id_cpmk', $cpmkIdsForCpl)->pluck('id_mk')->toArray();
             $mkIdsDirect   = MKCPL::where('id_cpl', $cpl->id)->pluck('id_mk')->toArray();
-            $cplTargetMks  = array_unique(array_merge($mkIdsFromCpmk, $mkIdsDirect));
+            $rawTargetMks  = array_unique(array_merge($mkIdsFromCpmk, $mkIdsDirect));
+            $cplTargetMks  = [];
+            foreach ($rawTargetMks as $tId) {
+                $cplTargetMks[] = $tId;
+                if (isset($kmMatkulIdMap[$tId])) {
+                    $cplTargetMks[] = $kmMatkulIdMap[$tId];
+                }
+            }
+            $cplTargetMks = array_unique($cplTargetMks);
             if (!empty($activeMatkulIds)) {
                 $cplTargetMks = array_intersect($cplTargetMks, $activeMatkulIds);
             }
@@ -451,7 +468,15 @@ class EvaluasiCPLController extends Controller
             $mkIdsFromCpmk = MKCPMK::whereIn('id_cpmk', $cpmkIdsForCpl)->pluck('id_mk');
             $mkIdsDirect   = MKCPL::where('id_cpl', $selectedCplId)->pluck('id_mk');
             $subMatkulIds  = SubCPMK::whereIn('id_cpmk', $cpmkIdsForCpl)->whereNotNull('id_matkul')->pluck('id_matkul');
-            $targetMkIds   = $mkIdsFromCpmk->merge($mkIdsDirect)->merge($subMatkulIds)->unique();
+            $rawTargetMks  = $mkIdsFromCpmk->merge($mkIdsDirect)->merge($subMatkulIds)->unique();
+            $targetMkIds   = [];
+            foreach ($rawTargetMks as $tId) {
+                $targetMkIds[] = $tId;
+                if (isset($kmMatkulIdMap[$tId])) {
+                    $targetMkIds[] = $kmMatkulIdMap[$tId];
+                }
+            }
+            $targetMkIds = array_unique($targetMkIds);
 
             $activeMatkuls = $matkuls->whereIn('id', $targetMkIds);
 
@@ -488,10 +513,16 @@ class EvaluasiCPLController extends Controller
                     $val100 = (float)$hasHasil->nilai_cpl;
                 } else {
                     $cpmkIdsForCpl = CPMKCPL::where('id_cpl', $cpl->id)->pluck('id_cpmk');
-                    $mkIdsFromCpmk = MKCPMK::whereIn('id_cpmk', $cpmkIdsForCpl)->pluck('id_mk');
-                    $mkIdsDirect   = MKCPL::where('id_cpl', $cpl->id)->pluck('id_mk');
-                    $targetCplMks  = $mkIdsFromCpmk->merge($mkIdsDirect)->unique();
-                    $assIds        = Assesment::whereIn('id_matkul', $targetCplMks)->pluck('id');
+                    $rawTargetMks  = $mkIdsFromCpmk->merge($mkIdsDirect)->unique();
+                    $targetCplMks  = [];
+                    foreach ($rawTargetMks as $tId) {
+                        $targetCplMks[] = $tId;
+                        if (isset($kmMatkulIdMap[$tId])) {
+                            $targetCplMks[] = $kmMatkulIdMap[$tId];
+                        }
+                    }
+                    $targetCplMks = array_unique($targetCplMks);
+                    $assIds       = Assesment::whereIn('id_matkul', $targetCplMks)->pluck('id');
                     
                     $val100 = $assIds->isNotEmpty() 
                         ? NilaiAssesment::whereIn('id_assesment', $assIds)->where('nim', $selectedNim)->whereNotNull('nilai')->avg('nilai')

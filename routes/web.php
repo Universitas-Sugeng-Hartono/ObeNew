@@ -107,19 +107,53 @@ Route::middleware('checkToken')->group(function () {
         Route::resource('subcpmk', SubCPMKController::class);
         Route::get('/get-subcpmk-by-cpmk/{id_cpmk}', [SubCPMKController::class, 'getByCPMK']);
         Route::get('/get-subcpmk-by-matkul/{id_matkul}', function($id_matkul) {
-            $activeTa = request('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-            $mkCpmksMap = \App\Models\MKCPMK::where('id_mk', $id_matkul)
-                ->where(function($q) use ($activeTa) {
-                    $q->where('tahun_akademik', $activeTa)->orWhereNull('tahun_akademik');
-                })
-                ->pluck('bobot', 'id_cpmk');
+            $matkul = \App\Models\Matkul::find($id_matkul);
+            $kmQuery = \App\Models\KurikulumMatkul::where('id_matkul', $id_matkul)->orWhere('id', $id_matkul);
+            if ($matkul) {
+                $kmQuery->orWhere('kode_mk', $matkul->kode_mk);
+            }
+            $kms = $kmQuery->get();
+            $targetMkIds = array_unique(array_filter(array_merge(
+                [$id_matkul],
+                $matkul ? [$matkul->id] : [],
+                $kms->pluck('id')->toArray(),
+                $kms->pluck('id_matkul')->toArray()
+            )));
+            $kurId = request('id_kurikulum') ?: ($matkul->id_kurikulum ?? ($kms->first()->id_kurikulum ?? null));
 
-            $subs = \App\Models\SubCPMK::with('cpmks')
-                ->where('id_matkul', $id_matkul)
+            $activeTa = request('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+            
+            $mkCpmkQuery = \App\Models\MKCPMK::whereIn('id_mk', $targetMkIds)
                 ->where(function($q) use ($activeTa) {
                     $q->where('tahun_akademik', $activeTa)->orWhereNull('tahun_akademik');
-                })
-                ->get();
+                });
+            if ($kurId) {
+                $mkCpmkQuery->whereHas('cpmks', function($q) use ($kurId) {
+                    $q->where('id_kurikulum', $kurId);
+                });
+            }
+            $mkCpmksMap = $mkCpmkQuery->pluck('bobot', 'id_cpmk');
+
+            $subQuery = \App\Models\SubCPMK::with(['cpmks' => function($q) use ($kurId) {
+                if ($kurId) {
+                    $q->where('id_kurikulum', $kurId);
+                }
+            }])
+                ->whereIn('id_matkul', $targetMkIds)
+                ->where(function($q) use ($activeTa) {
+                    $q->where('tahun_akademik', $activeTa)->orWhereNull('tahun_akademik');
+                });
+
+            if ($kurId) {
+                $subQuery->where(function($q) use ($kurId) {
+                    $q->where('id_kurikulum', $kurId)
+                      ->orWhereHas('cpmks', function($cq) use ($kurId) {
+                          $cq->where('id_kurikulum', $kurId);
+                      });
+                });
+            }
+
+            $subs = $subQuery->get();
 
             foreach ($subs as $sub) {
                 if ($sub->cpmks) {

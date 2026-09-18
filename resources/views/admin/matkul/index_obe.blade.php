@@ -111,6 +111,7 @@
                                     <td>{{ $item->prodis->NAMA_PRODI ?? 'Prodi tidak ditemukan' }}</td>
                                     <td>
                                         @php
+                                            $idKurikulumResolved = $item->id_kurikulum ?? ($item->kurikulumMatkul->id_kurikulum ?? '');
                                             $namaKurikulum = $item->kurikulums->NAMA_KURIKULUM ?? $item->kurikulumMatkul->kurikulum->NAMA_KURIKULUM ?? null;
                                         @endphp
                                         @if($namaKurikulum)
@@ -130,7 +131,9 @@
                                                 data-kode="{{ $item->kode_mk }}" 
                                                 data-nama="{{ $item->nama_mk }}" 
                                                 data-prodi-id="{{ $item->id_prodi }}"
-                                                data-prodi-name="{{ $item->prodis->NAMA_PRODI ?? '' }}">CPMK</button>
+                                                data-prodi-name="{{ $item->prodis->NAMA_PRODI ?? '' }}"
+                                                data-kurikulum-id="{{ $idKurikulumResolved }}"
+                                                data-kurikulum-name="{{ $namaKurikulum ?? 'Belum Ditentukan' }}">CPMK</button>
                                             
                                             <button type="button" class="btn btn-sm btn-purple text-white btn-manage-subcpmk" 
                                                 data-id="{{ $item->id }}" 
@@ -138,6 +141,8 @@
                                                 data-nama="{{ $item->nama_mk }}" 
                                                 data-prodi-id="{{ $item->id_prodi }}"
                                                 data-prodi-name="{{ $item->prodis->NAMA_PRODI ?? '' }}"
+                                                data-kurikulum-id="{{ $idKurikulumResolved }}"
+                                                data-kurikulum-name="{{ $namaKurikulum ?? 'Belum Ditentukan' }}"
                                                 style="background-color: #6f42c1; border-color: #6f42c1;">Sub CPMK</button>
                                             
                                             <button type="button" class="btn btn-sm btn-warning text-white btn-manage-assesment" 
@@ -145,21 +150,27 @@
                                                 data-kode="{{ $item->kode_mk }}" 
                                                 data-nama="{{ $item->nama_mk }}" 
                                                 data-prodi-id="{{ $item->id_prodi }}"
-                                                data-prodi-name="{{ $item->prodis->NAMA_PRODI ?? '' }}">Assesment</button>
+                                                data-prodi-name="{{ $item->prodis->NAMA_PRODI ?? '' }}"
+                                                data-kurikulum-id="{{ $idKurikulumResolved }}"
+                                                data-kurikulum-name="{{ $namaKurikulum ?? 'Belum Ditentukan' }}">Assesment</button>
                                             
                                             <button type="button" class="btn btn-sm btn-success text-white btn-manage-bobot-assesment" 
                                                 data-id="{{ $item->id }}" 
                                                 data-kode="{{ $item->kode_mk }}" 
                                                 data-nama="{{ $item->nama_mk }}" 
                                                 data-prodi-id="{{ $item->id_prodi }}"
-                                                data-prodi-name="{{ $item->prodis->NAMA_PRODI ?? '' }}">Bobot Assesment</button>
+                                                data-prodi-name="{{ $item->prodis->NAMA_PRODI ?? '' }}"
+                                                data-kurikulum-id="{{ $idKurikulumResolved }}"
+                                                data-kurikulum-name="{{ $namaKurikulum ?? 'Belum Ditentukan' }}">Bobot Assesment</button>
                                             
                                             <button type="button" class="btn btn-sm btn-info text-white btn-manage-bobot-cpl" 
                                                 data-id="{{ $item->id }}" 
                                                 data-kode="{{ $item->kode_mk }}" 
                                                 data-nama="{{ $item->nama_mk }}" 
                                                 data-prodi-id="{{ $item->id_prodi }}"
-                                                data-prodi-name="{{ $item->prodis->NAMA_PRODI ?? '' }}"><i class="fas fa-eye mr-1"></i> Preview Bobot CPL</button>
+                                                data-prodi-name="{{ $item->prodis->NAMA_PRODI ?? '' }}"
+                                                data-kurikulum-id="{{ $idKurikulumResolved }}"
+                                                data-kurikulum-name="{{ $namaKurikulum ?? 'Belum Ditentukan' }}"><i class="fas fa-eye mr-1"></i> Preview Bobot CPL</button>
                                         </div>
                                     </td>
                                 </tr>
@@ -204,6 +215,7 @@
                             <div class="col-md-6 border-left">
                                 <table class="table table-sm table-borderless mb-0 small">
                                     <tr><td width="35%" class="font-weight-bold p-1 text-muted">PRODI</td><td width="5%" class="p-1">:</td><td class="p-1"><strong class="lbl-info-prodi text-dark"></strong></td></tr>
+                                    <tr><td class="font-weight-bold p-1 text-muted">KURIKULUM</td><td class="p-1">:</td><td class="p-1"><span class="badge text-white lbl-info-kurikulum font-weight-bold px-2 py-1" style="font-size: 11px; background-color: #0284c7;"></span></td></tr>
                                 </table>
                             </div>
                         </div>
@@ -264,6 +276,7 @@
                             <div class="col-md-6 border-left">
                                 <table class="table table-sm table-borderless mb-0 small">
                                     <tr><td width="35%" class="font-weight-bold p-1 text-muted">PRODI</td><td width="5%" class="p-1">:</td><td class="p-1"><strong class="lbl-info-prodi text-dark"></strong></td></tr>
+                                    <tr><td class="font-weight-bold p-1 text-muted">KURIKULUM</td><td class="p-1">:</td><td class="p-1"><span class="badge text-white lbl-info-kurikulum font-weight-bold px-2 py-1" style="font-size: 11px; background-color: #0284c7;"></span></td></tr>
                                 </table>
                             </div>
                         </div>
@@ -277,6 +290,7 @@
                         <form id="formSubCPMK">
                             <input type="hidden" name="id_matkul" id="subcpmk_id_matkul">
                             <input type="hidden" name="program_id" id="subcpmk_program_id">
+                            <input type="hidden" name="id_kurikulum" id="subcpmk_id_kurikulum">
                             <input type="hidden" name="_subcpmk_edit_id" id="subcpmk_edit_id" value="">
                             <div class="form-group mb-2">
                                 <label class="small font-weight-bold">CPMK Induk <span class="text-danger">*</span></label>
@@ -352,6 +366,7 @@
                             <div class="col-md-6 border-left">
                                 <table class="table table-sm table-borderless mb-0 small">
                                     <tr><td width="35%" class="font-weight-bold p-1 text-muted">PRODI</td><td width="5%" class="p-1">:</td><td class="p-1"><strong class="lbl-info-prodi"></strong></td></tr>
+                                    <tr><td class="font-weight-bold p-1 text-muted">KURIKULUM</td><td class="p-1">:</td><td class="p-1"><span class="badge text-white lbl-info-kurikulum font-weight-bold px-2 py-1" style="font-size: 11px; background-color: #0284c7;"></span></td></tr>
                                 </table>
                             </div>
                         </div>
@@ -432,6 +447,7 @@
                             <div class="col-md-6 border-left">
                                 <table class="table table-sm table-borderless mb-0 small">
                                     <tr><td width="35%" class="font-weight-bold p-1 text-muted">PRODI</td><td width="5%" class="p-1">:</td><td class="p-1"><strong class="lbl-info-prodi"></strong></td></tr>
+                                    <tr><td class="font-weight-bold p-1 text-muted">KURIKULUM</td><td class="p-1">:</td><td class="p-1"><span class="badge text-white lbl-info-kurikulum font-weight-bold px-2 py-1" style="font-size: 11px; background-color: #0284c7;"></span></td></tr>
                                 </table>
                             </div>
                         </div>
@@ -500,6 +516,7 @@
                             <div class="col-md-6 border-left">
                                 <table class="table table-sm table-borderless mb-0 small">
                                     <tr><td width="35%" class="font-weight-bold p-1 text-muted">PRODI</td><td width="5%" class="p-1">:</td><td class="p-1"><strong class="lbl-info-prodi"></strong></td></tr>
+                                    <tr><td class="font-weight-bold p-1 text-muted">KURIKULUM</td><td class="p-1">:</td><td class="p-1"><span class="badge text-white lbl-info-kurikulum font-weight-bold px-2 py-1" style="font-size: 11px; background-color: #0284c7;"></span></td></tr>
                                 </table>
                             </div>
                         </div>
@@ -573,10 +590,11 @@ $(document).ready(function() {
     }
 
     // Populate matkul metadata headers dynamically
-    function populateMetadataHeaders(modalId, kode, nama, prodi) {
+    function populateMetadataHeaders(modalId, kode, nama, prodi, kurikulum) {
         $(`#${modalId} .lbl-info-kodemk`).text(kode);
         $(`#${modalId} .lbl-info-namamk`).text(nama);
         $(`#${modalId} .lbl-info-prodi`).text(prodi);
+        $(`#${modalId} .lbl-info-kurikulum`).text(kurikulum || 'Belum Ditentukan');
     }
 
     // -------------------------------------------------------------
@@ -596,17 +614,22 @@ $(document).ready(function() {
         const matkulNama = $(this).data('nama');
         const prodiId = $(this).data('prodi-id');
         const prodiName = $(this).data('prodi-name');
+        const kurikulumId = $(this).data('kurikulum-id');
+        const kurikulumName = $(this).data('kurikulum-name');
 
+        $('#modalSubCPMK').data('kurikulum-id', kurikulumId);
         $('#modalSubCPMK .lbl-matkul').text(`${matkulKode} - ${matkulNama}`);
-        populateMetadataHeaders('modalSubCPMK', matkulKode, matkulNama, prodiName);
+        populateMetadataHeaders('modalSubCPMK', matkulKode, matkulNama, prodiName, kurikulumName);
 
         $('#subcpmk_id_matkul').val(matkulId);
         $('#subcpmk_program_id').val(prodiId);
+        $('#subcpmk_id_kurikulum').val(kurikulumId);
         $('#modalSubCPMK .alert-placeholder').empty();
         resetSubCPMKForm();
 
         // Load CPMK options for dropdown
-        $.get(`/get-cpmk-by-matkul/${matkulId}`, function(cpmkList) {
+        const cpmkUrl = `/get-cpmk-by-matkul/${matkulId}` + (kurikulumId ? `?id_kurikulum=${kurikulumId}` : '');
+        $.get(cpmkUrl, function(cpmkList) {
             let opts = '<option value="">-- Pilih CPMK --</option>';
             cpmkList.forEach(c => {
                 opts += `<option value="${c.id}">[${c.kode_cpmk}] ${c.deskripsi}</option>`;
@@ -614,13 +637,17 @@ $(document).ready(function() {
             $('#subcpmk_id_cpmk').html(opts);
         });
 
-        loadSubCPMKTable(matkulId);
+        loadSubCPMKTable(matkulId, kurikulumId);
         $('#modalSubCPMK').modal('show');
     });
 
-    function loadSubCPMKTable(matkulId) {
+    function loadSubCPMKTable(matkulId, kurikulumId) {
+        if (!kurikulumId) {
+            kurikulumId = $('#modalSubCPMK').data('kurikulum-id') || '';
+        }
         $('#tblSubCPMK tbody').html('<tr><td colspan="4" class="text-center py-3 text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Memuat data Sub CPMK...</td></tr>');
-        $.get(`/get-subcpmk-by-matkul/${matkulId}`, function(response) {
+        const url = `/get-subcpmk-by-matkul/${matkulId}` + (kurikulumId ? `?id_kurikulum=${kurikulumId}` : '');
+        $.get(url, function(response) {
             let rows = '';
             if (!response || response.length === 0) {
                 rows = '<tr><td colspan="4" class="text-center text-muted py-3"><i class="fas fa-info-circle mr-1 text-secondary"></i> Belum ada Sub CPMK untuk mata kuliah ini.</td></tr>';
@@ -654,12 +681,15 @@ $(document).ready(function() {
         const matkulId = $('#subcpmk_id_matkul').val();
         const editId = $('#subcpmk_edit_id').val();
         const isEdit = editId !== '';
+        const kurikulumId = $('#modalSubCPMK').data('kurikulum-id') || '';
 
+        const prodiId = $('#subcpmk_program_id').val();
         const payload = {
             _token: $('meta[name="csrf-token"]').attr('content'),
             id_matkul: matkulId,
-            program_id: $('#subcpmk_program_id').val(),
+            program_id: prodiId,
             id_cpmk: $('#subcpmk_id_cpmk').val(),
+            id_kurikulum: $('#subcpmk_id_kurikulum').val() || kurikulumId,
             kode_sub_cpmk: $('#subcpmk_kode').val(),
             deskripsi: $('#subcpmk_deskripsi').val(),
         };
@@ -679,16 +709,18 @@ $(document).ready(function() {
                 showAlert('modalSubCPMK', 'success', isEdit ? 'Sub CPMK berhasil diperbarui.' : 'Sub CPMK berhasil ditambahkan.');
                 resetSubCPMKForm();
                 $('#subcpmk_id_matkul').val(matkulId);
-                $('#subcpmk_program_id').val($('#subcpmk_program_id').val());
+                $('#subcpmk_program_id').val(prodiId);
+                $('#subcpmk_id_kurikulum').val(kurikulumId);
                 // Reload CPMK dropdown and sub cpmk table
-                $.get(`/get-cpmk-by-matkul/${matkulId}`, function(cpmkList) {
+                const cpmkUrl = `/get-cpmk-by-matkul/${matkulId}` + (kurikulumId ? `?id_kurikulum=${kurikulumId}` : '');
+                $.get(cpmkUrl, function(cpmkList) {
                     let opts = '<option value="">-- Pilih CPMK --</option>';
                     cpmkList.forEach(c => {
                         opts += `<option value="${c.id}">[${c.kode_cpmk}] ${c.deskripsi}</option>`;
                     });
                     $('#subcpmk_id_cpmk').html(opts);
                 });
-                loadSubCPMKTable(matkulId);
+                loadSubCPMKTable(matkulId, kurikulumId);
             },
             error: function(xhr) {
                 if (xhr.status === 422) {
@@ -722,6 +754,7 @@ $(document).ready(function() {
         if (!confirm('Hapus Sub CPMK ini?')) return;
         const id = $(this).data('id');
         const matkulId = $('#subcpmk_id_matkul').val();
+        const kurikulumId = $('#modalSubCPMK').data('kurikulum-id') || '';
         $.ajax({
             url: `/subcpmk/${id}`,
             type: 'POST',
@@ -731,7 +764,7 @@ $(document).ready(function() {
             },
             success: function(response) {
                 showAlert('modalSubCPMK', 'success', 'Sub CPMK berhasil dihapus.');
-                loadSubCPMKTable(matkulId);
+                loadSubCPMKTable(matkulId, kurikulumId);
             },
             error: function() {
                 showAlert('modalSubCPMK', 'danger', 'Gagal menghapus Sub CPMK.');
@@ -747,17 +780,24 @@ $(document).ready(function() {
         const matkulKode = $(this).data('kode');
         const matkulNama = $(this).data('nama');
         const prodiName = $(this).data('prodi-name');
+        const kurikulumId = $(this).data('kurikulum-id');
+        const kurikulumName = $(this).data('kurikulum-name');
 
+        $('#modalCPMK').data('kurikulum-id', kurikulumId);
         $('#modalCPMK .lbl-matkul').text(`${matkulKode} - ${matkulNama}`);
-        populateMetadataHeaders('modalCPMK', matkulKode, matkulNama, prodiName);
+        populateMetadataHeaders('modalCPMK', matkulKode, matkulNama, prodiName, kurikulumName);
 
-        loadCPMKTable(matkulId);
+        loadCPMKTable(matkulId, kurikulumId);
         $('#modalCPMK').modal('show');
     });
 
-    function loadCPMKTable(matkulId) {
+    function loadCPMKTable(matkulId, kurikulumId) {
+        if (!kurikulumId) {
+            kurikulumId = $('#modalCPMK').data('kurikulum-id') || '';
+        }
         $('#tblCPMK tbody').html('<tr><td colspan="4" class="text-center py-4 text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Memuat data CPMK & bobot...</td></tr>');
-        $.get(`/get-cpmk-by-matkul/${matkulId}`, function(response) {
+        const url = `/get-cpmk-by-matkul/${matkulId}` + (kurikulumId ? `?id_kurikulum=${kurikulumId}` : '');
+        $.get(url, function(response) {
             let rows = '';
             if(!response || response.length === 0) {
                 rows = '<tr><td colspan="4" class="text-center text-muted py-4"><i class="fas fa-info-circle mr-1 text-secondary"></i> Belum ada CPMK / bobot matriks yang terpasang pada mata kuliah ini.<br><small class="text-muted">Pengaturan bobot dapat dilakukan via menu CPMK Matrix.</small></td></tr>';
@@ -783,6 +823,7 @@ $(document).ready(function() {
     $('#formCPMK').on('submit', function(e) {
         e.preventDefault();
         const matkulId = $('#cpmk_id_matkul').val();
+        const kurikulumId = $('#modalCPMK').data('kurikulum-id') || '';
         $.ajax({
             url: '/cpmk',
             type: 'POST',
@@ -791,7 +832,7 @@ $(document).ready(function() {
                 showAlert('modalCPMK', 'success', response.message);
                 $('#formCPMK')[0].reset();
                 $('#cpmk_id_matkul').val(matkulId);
-                loadCPMKTable(matkulId);
+                loadCPMKTable(matkulId, kurikulumId);
             },
             error: function(xhr) {
                 if (xhr.status === 422) {
@@ -807,12 +848,13 @@ $(document).ready(function() {
         if(!confirm('Hapus data CPMK ini?')) return;
         const id = $(this).data('id');
         const matkulId = $('#cpmk_id_matkul').val();
+        const kurikulumId = $('#modalCPMK').data('kurikulum-id') || '';
         $.ajax({
             url: `/cpmk/${id}`,
             type: 'DELETE',
             success: function(response) {
                 showAlert('modalCPMK', 'success', response.message);
-                loadCPMKTable(matkulId);
+                loadCPMKTable(matkulId, kurikulumId);
             },
             error: function() {
                 showAlert('modalCPMK', 'danger', 'Gagal menghapus data CPMK.');
@@ -829,22 +871,29 @@ $(document).ready(function() {
         const matkulNama = $(this).data('nama');
         const prodiId = $(this).data('prodi-id');
         const prodiName = $(this).data('prodi-name');
+        const kurikulumId = $(this).data('kurikulum-id');
+        const kurikulumName = $(this).data('kurikulum-name');
 
+        $('#modalAssesment').data('kurikulum-id', kurikulumId);
         $('#modalAssesment .lbl-matkul').text(`${matkulKode} - ${matkulNama}`);
-        populateMetadataHeaders('modalAssesment', matkulKode, matkulNama, prodiName);
+        populateMetadataHeaders('modalAssesment', matkulKode, matkulNama, prodiName, kurikulumName);
 
         $('#assesment_id_matkul').val(matkulId);
         $('#assesment_program_id').val(prodiId);
         $('#modalAssesment .alert-placeholder').empty();
         $('#formAssesment')[0].reset();
 
-        loadAssesmentTable(matkulId);
+        loadAssesmentTable(matkulId, kurikulumId);
         $('#modalAssesment').modal('show');
     });
 
-    function loadAssesmentTable(matkulId) {
+    function loadAssesmentTable(matkulId, kurikulumId) {
+        if (!kurikulumId) {
+            kurikulumId = $('#modalAssesment').data('kurikulum-id') || '';
+        }
         $('#tblAssesment tbody').html('<tr><td colspan="2" class="text-center">Memuat...</td></tr>');
-        $.get(`/get-assesment-by-matkul/${matkulId}`, function(response) {
+        const url = `/get-assesment-by-matkul/${matkulId}` + (kurikulumId ? `?id_kurikulum=${kurikulumId}` : '');
+        $.get(url, function(response) {
             let rows = '';
             if(response.length === 0) {
                 rows = '<tr><td colspan="2" class="text-center text-muted">Belum ada data Assesment.</td></tr>';
@@ -866,6 +915,7 @@ $(document).ready(function() {
     $('#formAssesment').on('submit', function(e) {
         e.preventDefault();
         const matkulId = $('#assesment_id_matkul').val();
+        const kurikulumId = $('#modalAssesment').data('kurikulum-id') || '';
         $.ajax({
             url: '/assesment',
             type: 'POST',
@@ -874,7 +924,7 @@ $(document).ready(function() {
                 showAlert('modalAssesment', 'success', response.message);
                 $('#formAssesment')[0].reset();
                 $('#assesment_id_matkul').val(matkulId);
-                loadAssesmentTable(matkulId);
+                loadAssesmentTable(matkulId, kurikulumId);
             },
             error: function(xhr) {
                 if (xhr.status === 422) {
@@ -890,12 +940,13 @@ $(document).ready(function() {
         if(!confirm('Hapus data Assesment ini?')) return;
         const id = $(this).data('id');
         const matkulId = $('#assesment_id_matkul').val();
+        const kurikulumId = $('#modalAssesment').data('kurikulum-id') || '';
         $.ajax({
             url: `/assesment/${id}`,
             type: 'DELETE',
             success: function(response) {
                 showAlert('modalAssesment', 'success', response.message);
-                loadAssesmentTable(matkulId);
+                loadAssesmentTable(matkulId, kurikulumId);
             },
             error: function() {
                 showAlert('modalAssesment', 'danger', 'Gagal menghapus data Assesment.');
@@ -912,10 +963,13 @@ $(document).ready(function() {
         const matkulNama = $(this).data('nama');
         const prodiId = $(this).data('prodi-id');
         const prodiName = $(this).data('prodi-name');
+        const kurikulumId = $(this).data('kurikulum-id');
+        const kurikulumName = $(this).data('kurikulum-name');
 
         $('#modalBobotAssesment').data('matkul-id', matkulId);
+        $('#modalBobotAssesment').data('kurikulum-id', kurikulumId);
         $('#modalBobotAssesment .lbl-matkul').text(`${matkulKode} - ${matkulNama}`);
-        populateMetadataHeaders('modalBobotAssesment', matkulKode, matkulNama, prodiName);
+        populateMetadataHeaders('modalBobotAssesment', matkulKode, matkulNama, prodiName, kurikulumName);
 
         $('#bobot_assesment_program_id').val(prodiId);
         $('#bobot_assesment_id_matkul').val(matkulId);
@@ -923,11 +977,12 @@ $(document).ready(function() {
         $('#tblBobotAssesmentMatrix thead').empty();
         $('#tblBobotAssesmentMatrix tbody').html('<tr><td class="text-center p-3">Memuat Matriks...</td></tr>');
 
+        const kurParam = kurikulumId ? `?id_kurikulum=${kurikulumId}` : '';
         // Fetch Assessments, Sub-CPMKs, and existing mappings in parallel
         Promise.all([
-            $.get(`/get-assesment-by-matkul/${matkulId}`),
-            $.get(`/get-subcpmk-by-matkul/${matkulId}`),
-            $.get(`/get-bobot-assesment-by-matkul/${matkulId}`)
+            $.get(`/get-assesment-by-matkul/${matkulId}${kurParam}`),
+            $.get(`/get-subcpmk-by-matkul/${matkulId}${kurParam}`),
+            $.get(`/get-bobot-assesment-by-matkul/${matkulId}${kurParam}`)
         ]).then(([assessments, subCpmks, currentWeights]) => {
             if (assessments.length === 0) {
                 $('#tblBobotAssesmentMatrix tbody').html(
@@ -1290,30 +1345,39 @@ $(document).ready(function() {
         const matkulNama = $(this).data('nama');
         const prodiId = $(this).data('prodi-id');
         const prodiName = $(this).data('prodi-name');
+        const kurikulumId = $(this).data('kurikulum-id');
+        const kurikulumName = $(this).data('kurikulum-name');
 
         $('#modalBobotCPL').data('matkul-id', matkulId);
+        $('#modalBobotCPL').data('kurikulum-id', kurikulumId);
         $('#modalBobotCPL .lbl-matkul').text(`${matkulKode} - ${matkulNama}`);
-        populateMetadataHeaders('modalBobotCPL', matkulKode, matkulNama, prodiName);
+        populateMetadataHeaders('modalBobotCPL', matkulKode, matkulNama, prodiName, kurikulumName);
 
         $('#bobot_cpl_program_id').val(prodiId);
         $('#bobot_cpl_id_matkul').val(matkulId);
         if ($('#btnGoToCpmkCpl').length) {
-            $('#btnGoToCpmkCpl').attr('href', `/cpmkcpl?id_matkul=${matkulId}&program_id=${prodiId}`);
+            $('#btnGoToCpmkCpl').attr('href', `/cpmkcpl?id_matkul=${matkulId}&program_id=${prodiId}` + (kurikulumId ? `&id_kurikulum=${kurikulumId}` : ''));
         }
         $('#modalBobotCPL .alert-placeholder').empty();
 
-        loadBobotCPLMatrix(matkulId, prodiId);
+        loadBobotCPLMatrix(matkulId, prodiId, kurikulumId);
         $('#modalBobotCPL').modal('show');
     });
 
-    function loadBobotCPLMatrix(matkulId, prodiId) {
+    function loadBobotCPLMatrix(matkulId, prodiId, kurikulumId) {
+        if (!kurikulumId) {
+            kurikulumId = $('#modalBobotCPL').data('kurikulum-id') || '';
+        }
         $('#tblBobotCPLMatrix thead').html('<tr><th class="p-3 text-center">Memuat...</th></tr>');
         $('#tblBobotCPLMatrix tbody').html('');
 
+        const kurParam = kurikulumId ? `&id_kurikulum=${kurikulumId}` : '';
+        const kurQuery = kurikulumId ? `?id_kurikulum=${kurikulumId}` : '';
+
         Promise.all([
-            $.get(`/get-cpmk-by-matkul/${matkulId}`),
-            $.get(`/get-cpl-by-prodi/${prodiId}?id_matkul=${matkulId}`),
-            $.get(`/get-cpmkcpl-by-matkul/${matkulId}`)
+            $.get(`/get-cpmk-by-matkul/${matkulId}${kurQuery}`),
+            $.get(`/get-cpl-by-prodi/${prodiId}?id_matkul=${matkulId}${kurParam}`),
+            $.get(`/get-cpmkcpl-by-matkul/${matkulId}${kurQuery}`)
         ]).then(([cpmks, cpls, existingWeights]) => {
             if (cpmks.length === 0) {
                 $('#tblBobotCPLMatrix thead').html('<tr><th class="p-3 text-center text-danger">Mata kuliah ini belum memiliki data CPMK. Silakan isi CPMK terlebih dahulu.</th></tr>');
@@ -1484,7 +1548,7 @@ $(document).ready(function() {
             data: $(this).serialize(),
             success: function(response) {
                 showAlert('modalBobotCPL', 'success', response.message);
-                loadBobotCPLMatrix(matkulId, $('#bobot_cpl_program_id').val());
+                loadBobotCPLMatrix(matkulId, $('#bobot_cpl_program_id').val(), $('#modalBobotCPL').data('kurikulum-id'));
             },
             error: function(xhr) {
                 if (xhr.status === 422) {

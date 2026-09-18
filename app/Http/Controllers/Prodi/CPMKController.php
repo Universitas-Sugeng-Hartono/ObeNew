@@ -139,10 +139,25 @@ class CPMKController extends Controller
         $result = [];
 
         if ($matkul) {
-            $activeTa = Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-            $hasTaData = \App\Models\MKCPMK::where('id_mk', $id)->where('tahun_akademik', $activeTa)->exists();
+            $km = \App\Models\KurikulumMatkul::where('id_matkul', $id)->orWhere('id', $id)->first();
+            $targetMkIds = array_unique(array_filter([$id, $km->id ?? null, $km->id_matkul ?? null]));
+            $kurId = request('id_kurikulum') ?: ($matkul->id_kurikulum ?? ($km->id_kurikulum ?? null));
 
-            $mappingsQuery = \App\Models\MKCPMK::with('cpmks')->where('id_mk', $id);
+            $activeTa = Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+            $hasTaData = \App\Models\MKCPMK::whereIn('id_mk', $targetMkIds)->where('tahun_akademik', $activeTa)->exists();
+
+            $mappingsQuery = \App\Models\MKCPMK::with(['cpmks' => function($q) use ($kurId) {
+                if ($kurId) {
+                    $q->where('id_kurikulum', $kurId);
+                }
+            }])->whereIn('id_mk', $targetMkIds);
+
+            if ($kurId) {
+                $mappingsQuery->whereHas('cpmks', function ($q) use ($kurId) {
+                    $q->where('id_kurikulum', $kurId);
+                });
+            }
+
             if ($hasTaData) {
                 $mappingsQuery->where('tahun_akademik', $activeTa);
             } else {
@@ -169,7 +184,12 @@ class CPMKController extends Controller
                 }
             }
 
-            $directCpmks = CPMK::where('id_cpmk', $id)->get();
+            $directCpmks = CPMK::whereIn('id_cpmk', $targetMkIds);
+            if ($kurId) {
+                $directCpmks->where('id_kurikulum', $kurId);
+            }
+            $directCpmks = $directCpmks->get();
+
             foreach ($directCpmks as $item) {
                 $alreadyAdded = collect($result)->contains('kode_cpmk', $item->kode_cpmk);
                 if (!$alreadyAdded) {
@@ -183,7 +203,11 @@ class CPMKController extends Controller
             }
 
             if (empty($result)) {
-                $prodiCpmks = CPMK::where('program_id', $matkul->id_prodi)->get();
+                $prodiCpmks = CPMK::where('program_id', $matkul->id_prodi);
+                if ($kurId) {
+                    $prodiCpmks->where('id_kurikulum', $kurId);
+                }
+                $prodiCpmks = $prodiCpmks->get();
                 foreach ($prodiCpmks as $item) {
                     $result[] = [
                         'id' => $item->id,

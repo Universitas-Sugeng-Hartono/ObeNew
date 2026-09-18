@@ -92,7 +92,12 @@ class MataKuliahController extends Controller
         }
 
         if ($request->filled('id_kurikulum')) {
-            $query->where('id_kurikulum', $request->id_kurikulum);
+            $query->where(function($q) use ($request) {
+                $q->where('id_kurikulum', $request->id_kurikulum)
+                  ->orWhereHas('kurikulumMatkul', function($kmQ) use ($request) {
+                      $kmQ->where('id_kurikulum', $request->id_kurikulum);
+                  });
+            });
         }
 
         if ($request->filled('search')) {

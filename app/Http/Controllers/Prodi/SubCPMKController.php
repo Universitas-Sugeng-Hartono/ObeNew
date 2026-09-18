@@ -166,12 +166,39 @@ class SubCPMKController extends Controller
         ]);
 
         if ($userRole == 5) {
-            $cpmk = CPMK::with('matkuls')->findOrFail($request->id_cpmk);
-            $matkul = $cpmk->matkuls;
-            if ($matkul) {
-                $taughtMatkuls = $this->getTaughtMatkulCodes();
-                if (!in_array($matkul->kode_mk, $taughtMatkuls)) {
-                    abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes();
+            if (!empty($taughtMatkuls)) {
+                $targetMatkul = null;
+                if ($request->filled('id_matkul')) {
+                    $targetMatkul = Matkul::find($request->id_matkul);
+                    if (!$targetMatkul) {
+                        $km = \App\Models\KurikulumMatkul::find($request->id_matkul);
+                        if ($km) {
+                            $targetMatkul = Matkul::find($km->id_matkul) ?: Matkul::where('kode_mk', $km->kode_mk)->first();
+                        }
+                    }
+                }
+
+                if ($targetMatkul) {
+                    if (!in_array($targetMatkul->kode_mk, $taughtMatkuls)) {
+                        abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
+                    }
+                } else {
+                    $cpmk = CPMK::with('matkuls')->findOrFail($request->id_cpmk);
+                    $cpmkMatkulCodes = $cpmk->matkuls->pluck('kode_mk')->filter()->toArray();
+                    if (empty($cpmkMatkulCodes) && $cpmk->id_cpmk) {
+                        $directMk = Matkul::find($cpmk->id_cpmk);
+                        if (!$directMk) {
+                            $km = \App\Models\KurikulumMatkul::find($cpmk->id_cpmk);
+                            if ($km) $directMk = Matkul::find($km->id_matkul) ?: Matkul::where('kode_mk', $km->kode_mk)->first();
+                        }
+                        if ($directMk) {
+                            $cpmkMatkulCodes[] = $directMk->kode_mk;
+                        }
+                    }
+                    if (!empty($cpmkMatkulCodes) && empty(array_intersect($cpmkMatkulCodes, $taughtMatkuls))) {
+                        abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
+                    }
                 }
             }
         }
@@ -185,8 +212,10 @@ class SubCPMKController extends Controller
         }
 
         $cpmk = CPMK::find($request->id_cpmk);
-        if ($cpmk) {
+        if ($cpmk && $cpmk->id_kurikulum) {
             $payload['id_kurikulum'] = $cpmk->id_kurikulum;
+        } elseif ($request->filled('id_kurikulum')) {
+            $payload['id_kurikulum'] = $request->id_kurikulum;
         }
 
         // Auto-normalize bobot Sub-CPMK
@@ -223,12 +252,38 @@ class SubCPMKController extends Controller
         }
 
         if ($userRole == 5) {
-            $cpmk = CPMK::with('matkuls')->findOrFail($subcpmk->id_cpmk);
-            $matkul = $cpmk->matkuls;
-            if ($matkul) {
-                $taughtMatkuls = $this->getTaughtMatkulCodes();
-                if (!in_array($matkul->kode_mk, $taughtMatkuls)) {
-                    abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes();
+            if (!empty($taughtMatkuls)) {
+                $targetMatkul = null;
+                if ($subcpmk->id_matkul) {
+                    $targetMatkul = Matkul::find($subcpmk->id_matkul);
+                    if (!$targetMatkul) {
+                        $km = \App\Models\KurikulumMatkul::find($subcpmk->id_matkul);
+                        if ($km) {
+                            $targetMatkul = Matkul::find($km->id_matkul) ?: Matkul::where('kode_mk', $km->kode_mk)->first();
+                        }
+                    }
+                }
+                if ($targetMatkul) {
+                    if (!in_array($targetMatkul->kode_mk, $taughtMatkuls)) {
+                        abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
+                    }
+                } else {
+                    $cpmk = CPMK::with('matkuls')->find($subcpmk->id_cpmk);
+                    if ($cpmk) {
+                        $cpmkMatkulCodes = $cpmk->matkuls->pluck('kode_mk')->filter()->toArray();
+                        if (empty($cpmkMatkulCodes) && $cpmk->id_cpmk) {
+                            $directMk = Matkul::find($cpmk->id_cpmk);
+                            if (!$directMk) {
+                                $km = \App\Models\KurikulumMatkul::find($cpmk->id_cpmk);
+                                if ($km) $directMk = Matkul::find($km->id_matkul) ?: Matkul::where('kode_mk', $km->kode_mk)->first();
+                            }
+                            if ($directMk) $cpmkMatkulCodes[] = $directMk->kode_mk;
+                        }
+                        if (!empty($cpmkMatkulCodes) && empty(array_intersect($cpmkMatkulCodes, $taughtMatkuls))) {
+                            abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
+                        }
+                    }
                 }
             }
         }
@@ -304,20 +359,50 @@ class SubCPMKController extends Controller
         ]);
 
         if ($userRole == 5) {
-            $cpmk = CPMK::with('matkuls')->findOrFail($request->id_cpmk);
-            $matkul = $cpmk->matkuls;
-            if ($matkul) {
-                $taughtMatkuls = $this->getTaughtMatkulCodes();
-                if (!in_array($matkul->kode_mk, $taughtMatkuls)) {
-                    abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes();
+            if (!empty($taughtMatkuls)) {
+                $targetMatkul = null;
+                $mkId = $request->filled('id_matkul') ? $request->id_matkul : $subcpmk->id_matkul;
+                if ($mkId) {
+                    $targetMatkul = Matkul::find($mkId);
+                    if (!$targetMatkul) {
+                        $km = \App\Models\KurikulumMatkul::find($mkId);
+                        if ($km) {
+                            $targetMatkul = Matkul::find($km->id_matkul) ?: Matkul::where('kode_mk', $km->kode_mk)->first();
+                        }
+                    }
+                }
+
+                if ($targetMatkul) {
+                    if (!in_array($targetMatkul->kode_mk, $taughtMatkuls)) {
+                        abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
+                    }
+                } else {
+                    $cpmk = CPMK::with('matkuls')->find($request->id_cpmk ?: $subcpmk->id_cpmk);
+                    if ($cpmk) {
+                        $cpmkMatkulCodes = $cpmk->matkuls->pluck('kode_mk')->filter()->toArray();
+                        if (empty($cpmkMatkulCodes) && $cpmk->id_cpmk) {
+                            $directMk = Matkul::find($cpmk->id_cpmk);
+                            if (!$directMk) {
+                                $km = \App\Models\KurikulumMatkul::find($cpmk->id_cpmk);
+                                if ($km) $directMk = Matkul::find($km->id_matkul) ?: Matkul::where('kode_mk', $km->kode_mk)->first();
+                            }
+                            if ($directMk) $cpmkMatkulCodes[] = $directMk->kode_mk;
+                        }
+                        if (!empty($cpmkMatkulCodes) && empty(array_intersect($cpmkMatkulCodes, $taughtMatkuls))) {
+                            abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
+                        }
+                    }
                 }
             }
         }
 
         $payload = $request->all();
         $cpmk = CPMK::find($request->id_cpmk);
-        if ($cpmk) {
+        if ($cpmk && $cpmk->id_kurikulum) {
             $payload['id_kurikulum'] = $cpmk->id_kurikulum;
+        } elseif ($request->filled('id_kurikulum')) {
+            $payload['id_kurikulum'] = $request->id_kurikulum;
         }
 
         // Auto-normalize bobot Sub-CPMK
@@ -353,14 +438,45 @@ class SubCPMKController extends Controller
         }
 
         if ($userRole == 5) {
-            $taughtMatkuls = $this->getTaughtMatkulCodes();
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes();
             if (!empty($taughtMatkuls)) {
-                $matkul = $subcpmk->matkuls;
-                if (!$matkul && $subcpmk->id_matkul) {
-                    $matkul = Matkul::find($subcpmk->id_matkul);
+                $targetMatkul = null;
+                if ($subcpmk->id_matkul) {
+                    $targetMatkul = Matkul::find($subcpmk->id_matkul);
+                    if (!$targetMatkul) {
+                        $km = \App\Models\KurikulumMatkul::find($subcpmk->id_matkul);
+                        if ($km) {
+                            $targetMatkul = Matkul::find($km->id_matkul) ?: Matkul::where('kode_mk', $km->kode_mk)->first();
+                        }
+                    }
                 }
-                if ($matkul && !in_array($matkul->kode_mk, $taughtMatkuls)) {
-                    abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
+
+                if ($targetMatkul) {
+                    if (!in_array($targetMatkul->kode_mk, $taughtMatkuls)) {
+                        if (request()->ajax() || request()->wantsJson()) {
+                            return response()->json(['success' => false, 'message' => 'Anda tidak memiliki hak akses untuk mata kuliah ini.'], 403);
+                        }
+                        abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
+                    }
+                } else {
+                    $cpmk = CPMK::with('matkuls')->find($subcpmk->id_cpmk);
+                    if ($cpmk) {
+                        $cpmkMatkulCodes = $cpmk->matkuls->pluck('kode_mk')->filter()->toArray();
+                        if (empty($cpmkMatkulCodes) && $cpmk->id_cpmk) {
+                            $directMk = Matkul::find($cpmk->id_cpmk);
+                            if (!$directMk) {
+                                $km = \App\Models\KurikulumMatkul::find($cpmk->id_cpmk);
+                                if ($km) $directMk = Matkul::find($km->id_matkul) ?: Matkul::where('kode_mk', $km->kode_mk)->first();
+                            }
+                            if ($directMk) $cpmkMatkulCodes[] = $directMk->kode_mk;
+                        }
+                        if (!empty($cpmkMatkulCodes) && empty(array_intersect($cpmkMatkulCodes, $taughtMatkuls))) {
+                            if (request()->ajax() || request()->wantsJson()) {
+                                return response()->json(['success' => false, 'message' => 'Anda tidak memiliki hak akses untuk mata kuliah ini.'], 403);
+                            }
+                            abort(403, 'Anda tidak memiliki hak akses untuk mata kuliah ini.');
+                        }
+                    }
                 }
             }
         }

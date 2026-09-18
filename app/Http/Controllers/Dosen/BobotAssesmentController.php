@@ -273,10 +273,21 @@ class BobotAssesmentController extends Controller
     public function getByMatkul($id_matkul)
     {
         $ta = request('tahun_akademik');
+        $matkul = \App\Models\Matkul::find($id_matkul);
+        $km = \App\Models\KurikulumMatkul::where('id_matkul', $id_matkul)->orWhere('id', $id_matkul)->first();
+        $targetMkIds = array_unique(array_filter([$id_matkul, $km->id ?? null, $km->id_matkul ?? null]));
+        $kurId = request('id_kurikulum') ?: ($matkul->id_kurikulum ?? ($km->id_kurikulum ?? null));
+
         $query = BobotAssesment::with(['assesments', 'subcpmks.cpmks'])
-            ->whereHas('assesments', function($q) use ($id_matkul) {
-                $q->where('id_matkul', $id_matkul);
+            ->whereHas('assesments', function($q) use ($targetMkIds) {
+                $q->whereIn('id_matkul', $targetMkIds);
             });
+
+        if ($kurId) {
+            $query->whereHas('subcpmks.cpmks', function($q) use ($kurId) {
+                $q->where('id_kurikulum', $kurId);
+            });
+        }
 
         if ($ta) {
             $query->where(function($q) use ($ta) {

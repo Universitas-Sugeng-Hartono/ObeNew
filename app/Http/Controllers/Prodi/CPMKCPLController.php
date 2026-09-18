@@ -187,8 +187,9 @@ class CPMKCPLController extends Controller
 
         if ($matkulId) {
             $matkul = Matkul::find($matkulId);
-            if ($matkul && $matkul->id_kurikulum) {
-                $idKurikulum = $matkul->id_kurikulum;
+            $km = \App\Models\KurikulumMatkul::where('id_matkul', $matkulId)->orWhere('id', $matkulId)->first();
+            if (!$idKurikulum) {
+                $idKurikulum = $matkul->id_kurikulum ?? ($km->id_kurikulum ?? null);
             }
         }
 
@@ -197,8 +198,7 @@ class CPMKCPLController extends Controller
             $kurId = $kurObj ? $kurObj->id : $idKurikulum;
             $query->where(function($q) use ($kurId, $idKurikulum) {
                 $q->where('id_kurikulum', $kurId)
-                  ->orWhere('id_kurikulum', $idKurikulum)
-                  ->orWhereNull('id_kurikulum');
+                  ->orWhere('id_kurikulum', $idKurikulum);
             });
         }
 
@@ -214,27 +214,32 @@ class CPMKCPLController extends Controller
 
     public function getCpmkByProgramAndMatkul($program_id, $id_cpmk)
     {
+        $km = \App\Models\KurikulumMatkul::where('id_matkul', $id_cpmk)->orWhere('id', $id_cpmk)->first();
+        $targetMkIds = array_unique(array_filter([$id_cpmk, $km->id ?? null, $km->id_matkul ?? null]));
+        $matkul = Matkul::find($id_cpmk);
+        $idKurikulum = request('id_kurikulum') ?: ($matkul->id_kurikulum ?? ($km->id_kurikulum ?? null));
+
         $mkCpmks = \App\Models\MKCPMK::with('cpmks')
-            ->where('id_mk', $id_cpmk)
+            ->whereIn('id_mk', $targetMkIds)
             ->get();
 
         $cpmks = collect();
         foreach ($mkCpmks as $m) {
             if ($m->cpmks) {
-                $cpmks->push($m->cpmks);
+                if (!$idKurikulum || $m->cpmks->id_kurikulum == $idKurikulum) {
+                    $cpmks->push($m->cpmks);
+                }
             }
         }
 
         if ($cpmks->isEmpty()) {
-            $matkul = Matkul::find($id_cpmk);
             $cpmkQuery = CPMK::where('program_id', $program_id);
-            if ($matkul && $matkul->id_kurikulum) {
-                $kurObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $matkul->id_kurikulum)->orWhere('id', $matkul->id_kurikulum)->first();
-                $kurId = $kurObj ? $kurObj->id : $matkul->id_kurikulum;
-                $cpmkQuery->where(function($q) use ($kurId, $matkul) {
+            if ($idKurikulum) {
+                $kurObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $idKurikulum)->orWhere('id', $idKurikulum)->first();
+                $kurId = $kurObj ? $kurObj->id : $idKurikulum;
+                $cpmkQuery->where(function($q) use ($kurId, $idKurikulum) {
                     $q->where('id_kurikulum', $kurId)
-                      ->orWhere('id_kurikulum', $matkul->id_kurikulum)
-                      ->orWhereNull('id_kurikulum');
+                      ->orWhere('id_kurikulum', $idKurikulum);
                 });
             }
             $cpmks = $cpmkQuery->get();
@@ -246,19 +251,33 @@ class CPMKCPLController extends Controller
     public function getByMatkul($matkul_id)
     {
         $matkul = \App\Models\Matkul::find($matkul_id);
-        $cpmkIds = \App\Models\MKCPMK::where('id_mk', $matkul_id)->pluck('id_cpmk');
-        $directCpmkIds = \App\Models\CPMK::where('id_cpmk', $matkul_id)->pluck('id');
+        $km = \App\Models\KurikulumMatkul::where('id_matkul', $matkul_id)->orWhere('id', $matkul_id)->first();
+        $targetMkIds = array_unique(array_filter([$matkul_id, $km->id ?? null, $km->id_matkul ?? null]));
+        $kurId = request('id_kurikulum') ?: ($matkul->id_kurikulum ?? ($km->id_kurikulum ?? null));
+
+        $cpmkIds = \App\Models\MKCPMK::whereIn('id_mk', $targetMkIds)->pluck('id_cpmk');
+        $directCpmkIds = \App\Models\CPMK::whereIn('id_cpmk', $targetMkIds)->pluck('id');
         $allCpmkIds = $cpmkIds->merge($directCpmkIds)->unique()->toArray();
+
+        if ($kurId) {
+            $kurObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $kurId)->orWhere('id', $kurId)->first();
+            $actualKurId = $kurObj ? $kurObj->id : $kurId;
+            $allCpmkIds = \App\Models\CPMK::whereIn('id', $allCpmkIds)
+                ->where(function($q) use ($actualKurId, $kurId) {
+                    $q->where('id_kurikulum', $actualKurId)->orWhere('id_kurikulum', $kurId);
+                })
+                ->pluck('id')
+                ->toArray();
+        }
 
         if (empty($allCpmkIds) && $matkul) {
             $cpmkQuery = \App\Models\CPMK::where('program_id', $matkul->id_prodi);
-            if ($matkul->id_kurikulum) {
-                $kurObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $matkul->id_kurikulum)->orWhere('id', $matkul->id_kurikulum)->first();
-                $kurId = $kurObj ? $kurObj->id : $matkul->id_kurikulum;
-                $cpmkQuery->where(function($q) use ($kurId, $matkul) {
-                    $q->where('id_kurikulum', $kurId)
-                      ->orWhere('id_kurikulum', $matkul->id_kurikulum)
-                      ->orWhereNull('id_kurikulum');
+            if ($kurId) {
+                $kurObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $kurId)->orWhere('id', $kurId)->first();
+                $actualKurId = $kurObj ? $kurObj->id : $kurId;
+                $cpmkQuery->where(function($q) use ($actualKurId, $kurId) {
+                    $q->where('id_kurikulum', $actualKurId)
+                      ->orWhere('id_kurikulum', $kurId);
                 });
             }
             $allCpmkIds = $cpmkQuery->pluck('id')->toArray();
@@ -267,13 +286,12 @@ class CPMKCPLController extends Controller
         $query = CPMKCPL::with(['cpmks', 'cpls'])
             ->whereIn('id_cpmk', $allCpmkIds);
 
-        if ($matkul && $matkul->id_kurikulum) {
-            $kurObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $matkul->id_kurikulum)->orWhere('id', $matkul->id_kurikulum)->first();
-            $kurId = $kurObj ? $kurObj->id : $matkul->id_kurikulum;
-            $query->where(function($q) use ($kurId, $matkul) {
-                $q->where('id_kurikulum', $kurId)
-                  ->orWhere('id_kurikulum', $matkul->id_kurikulum)
-                  ->orWhereNull('id_kurikulum');
+        if ($kurId) {
+            $kurObj = \App\Models\Kurikulum::where('ID_KURIKULUM', $kurId)->orWhere('id', $kurId)->first();
+            $actualKurId = $kurObj ? $kurObj->id : $kurId;
+            $query->where(function($q) use ($actualKurId, $kurId) {
+                $q->where('id_kurikulum', $actualKurId)
+                  ->orWhere('id_kurikulum', $kurId);
             });
         }
 
