@@ -30,7 +30,13 @@ class MataKuliahController extends Controller
             if ($token) {
                 try {
                     $tahunAjaranSetting = $request->get('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-                    $semesterSetting = $request->get('tipe_semester') ?: \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+                    
+                    if ($request->filled('semester')) {
+                        $semesterSetting = ((int)$request->get('semester') % 2 != 0) ? 'Ganjil' : 'Genap';
+                    } else {
+                        $semesterSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+                    }
+
                     $response = Http::withToken($token)
                         ->acceptJson()
                         ->get('http://127.0.0.1:8081/api/lecturer-courses', [
@@ -141,11 +147,10 @@ class MataKuliahController extends Controller
 
             // Selected values: prioritize URL params, fallback to Setting Global
             $selectedTahunAkademik = $request->get('tahun_akademik', $currentTaSetting);
-            $selectedTipeSemester = $request->get('tipe_semester', $currentSemSetting);
 
             return view('admin.matkul.index_obe', compact(
                 'data', 'prodi', 'kurikulum',
-                'tahunAkademikList', 'selectedTahunAkademik', 'selectedTipeSemester'
+                'tahunAkademikList', 'selectedTahunAkademik'
             ));
         }
 

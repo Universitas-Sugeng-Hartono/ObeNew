@@ -10,11 +10,9 @@
     </div>
 </div>
 
-<div class="container-fluid">
-    <div class="row">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-body">
+<div class="px-3 px-md-4 mt-3">
+    <div class="card shadow-sm border-0" style="border-radius: 12px;">
+        <div class="card-body">
                     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom">
                         <div>
                             <h4 class="card-title mb-1">Data Mata Kuliah (Pengaturan Parameter OBE)</h4>
@@ -53,7 +51,7 @@
                                 </select>
                             </div>
 
-                            <div class="col-xl-2 col-md-3 col-sm-6 mb-2">
+                            <div class="col-xl-3 col-md-3 col-sm-6 mb-2">
                                 <label class="small font-weight-bold text-dark mb-1"><i class="fas fa-calendar-alt text-success mr-1"></i> Tahun Akademik:</label>
                                 <select name="tahun_akademik" id="filterTahunAkademik" class="form-control form-control-sm border-secondary font-weight-bold" style="border-radius: 6px;" onchange="this.form.submit()">
                                     @if(isset($tahunAkademikList))
@@ -61,15 +59,6 @@
                                             <option value="{{ $ta }}" {{ (isset($selectedTahunAkademik) && $selectedTahunAkademik == $ta) ? 'selected' : '' }}>{{ $ta }}</option>
                                         @endforeach
                                     @endif
-                                </select>
-                            </div>
-
-                            <div class="col-xl-2 col-md-3 col-sm-6 mb-2">
-                                <label class="small font-weight-bold text-dark mb-1"><i class="fas fa-exchange-alt text-danger mr-1"></i> Tipe Semester:</label>
-                                <select name="tipe_semester" id="filterTipeSemester" class="form-control form-control-sm border-secondary font-weight-bold" style="border-radius: 6px;" onchange="filterSemesterOptions(); this.form.submit();">
-                                    <option value="" {{ !request('tipe_semester') ? 'selected' : '' }}>-- Semua --</option>
-                                    <option value="Ganjil" {{ request('tipe_semester') == 'Ganjil' ? 'selected' : '' }}>Ganjil (1,3,5,7,9)</option>
-                                    <option value="Genap" {{ request('tipe_semester') == 'Genap' ? 'selected' : '' }}>Genap (2,4,6,8,10)</option>
                                 </select>
                             </div>
 
@@ -83,7 +72,7 @@
                                 </select>
                             </div>
 
-                            <div class="col-xl-2 col-md-3 col-sm-6 mb-2">
+                            <div class="col-xl-3 col-md-3 col-sm-6 mb-2">
                                 <label class="small font-weight-bold text-dark mb-1"><i class="fas fa-search text-secondary mr-1"></i> Pencarian:</label>
                                 <div class="d-flex" style="gap: 4px;">
                                     <div class="input-group input-group-sm flex-grow-1">
@@ -94,7 +83,7 @@
                                             </button>
                                         </div>
                                     </div>
-                                    @if(request('id_prodi') || request('id_kurikulum') || request('semester') || request('search') || request('tahun_akademik') || request('tipe_semester'))
+                                    @if(request('id_prodi') || request('id_kurikulum') || request('semester') || request('search') || request('tahun_akademik'))
                                         <a href="{{ route('matkul.index', ['mode' => 'obe']) }}" class="btn btn-outline-secondary btn-sm font-weight-bold px-2 d-flex align-items-center" style="border-radius: 6px;" title="Reset Filter">
                                             <i class="fas fa-undo"></i>
                                         </a>
@@ -104,17 +93,17 @@
                         </div>
                     </form>
                     <div class="table-responsive">
-                        <table class="table table-bordered">
+                        <table class="table table-bordered table-hover text-nowrap">
                             <thead>
                                 <tr class="bg-light">
-                                    <th width="5%">No.</th>
-                                    <th width="12%">Kode Mata Kuliah</th>
+                                    <th class="text-center">No.</th>
+                                    <th>Kode Mata Kuliah</th>
                                     <th>Nama Mata Kuliah</th>
-                                    <th width="6%">SKS</th>
-                                    <th width="8%" class="text-center">Semester</th>
-                                    <th width="14%">Prodi</th>
-                                    <th width="14%">Kurikulum</th>
-                                    <th width="32%">Pengaturan OBE</th>
+                                    <th class="text-center">SKS</th>
+                                    <th class="text-center">Semester</th>
+                                    <th>Prodi</th>
+                                    <th>Kurikulum</th>
+                                    <th class="text-center">Pengaturan OBE</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -146,7 +135,7 @@
                                         @endif
                                     </td>
                                     <td>
-                                        <div class="d-flex flex-wrap" style="gap: 5px;">
+                                        <div class="d-flex flex-nowrap" style="gap: 5px;">
                                             <button type="button" class="btn btn-sm btn-danger text-white btn-manage-cpmk" 
                                                 data-id="{{ $item->id }}" 
                                                 data-kode="{{ $item->kode_mk }}" 
@@ -206,15 +195,13 @@
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
 </div>
 
 <!-- ========================================== -->
 <!-- 1. MODAL CPMK -->
 <!-- ========================================== -->
 <div class="modal fade" id="modalCPMK" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-dialog modal-xl" role="document" style="max-width: 95%;">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
             <div class="modal-header bg-danger text-white" style="border-top-left-radius: 12px; border-top-right-radius: 12px;">
                 <h5 class="modal-title font-weight-bold text-white"><i class="fas fa-eye mr-1"></i> Preview CPMK & Bobot Matriks - <span class="lbl-matkul"></span></h5>
@@ -275,7 +262,7 @@
 <!-- 1b. MODAL SUB CPMK -->
 <!-- ========================================== -->
 <div class="modal fade" id="modalSubCPMK" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-dialog modal-xl" role="document" style="max-width: 95%;">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
             <div class="modal-header text-white" style="background-color: #6f42c1; border-top-left-radius: 12px; border-top-right-radius: 12px;">
                 <h5 class="modal-title font-weight-bold text-white"><i class="fas fa-layer-group mr-1"></i> Kelola Sub CPMK - <span class="lbl-matkul"></span></h5>
@@ -365,7 +352,7 @@
 <!-- 2. MODAL ASSESSMENT -->
 <!-- ========================================== -->
 <div class="modal fade" id="modalAssesment" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-dialog modal-xl" role="document" style="max-width: 95%;">
         <div class="modal-content">
             <div class="modal-header bg-warning text-white">
                 <h5 class="modal-title font-weight-bold">Pengaturan Assesment - <span class="lbl-matkul"></span></h5>
@@ -447,7 +434,7 @@
 <!-- 3. MODAL BOBOT ASSESSMENT (RELASI UJIAN KE SUB CPMK) -->
 <!-- ========================================== -->
 <div class="modal fade" id="modalBobotAssesment" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-dialog modal-xl" role="document" style="max-width: 95%;">
         <div class="modal-content">
             <div class="modal-header bg-success text-white">
                 <h5 class="modal-title font-weight-bold">Bobot Assesment - <span class="lbl-matkul"></span></h5>
@@ -517,7 +504,7 @@
 <!-- 4. MODAL BOBOT CPL (CPMK - CPL MAPPING) -->
 <!-- ========================================== -->
 <div class="modal fade" id="modalBobotCPL" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-dialog modal-xl" role="document" style="max-width: 95%;">
         <div class="modal-content">
             <div class="modal-header bg-info text-white">
                 <h5 class="modal-title font-weight-bold"><i class="fas fa-eye mr-1"></i> Preview Bobot CPL (CPMK - CPL) - <span class="lbl-matkul"></span></h5>
@@ -595,31 +582,14 @@ $(document).ready(function() {
         return $('#filterTahunAkademik').val() || '';
     }
 
-    // --- Filter Semester options based on Tipe Semester (Ganjil/Genap) ---
-    window.filterSemesterOptions = function() {
-        const tipe = $('#filterTipeSemester').val();
-        const $semSelect = $('#filterSemester');
-        const currentVal = $semSelect.val();
-        $semSelect.find('option').each(function() {
-            const val = parseInt($(this).val());
-            if (isNaN(val)) { $(this).show(); return; } // "-- Sem. (Semua) --"
-            if (tipe === 'Ganjil') {
-                $(this).toggle(val % 2 === 1); // 1,3,5,7,9
-            } else if (tipe === 'Genap') {
-                $(this).toggle(val % 2 === 0); // 2,4,6,8,10
-            } else {
-                $(this).show();
-            }
-        });
-        // Reset semester selection if hidden
-        if (currentVal) {
-            const v = parseInt(currentVal);
-            if (tipe === 'Ganjil' && v % 2 === 0) $semSelect.val('');
-            if (tipe === 'Genap' && v % 2 === 1) $semSelect.val('');
+    // --- Global: get inferred Semester (Ganjil/Genap) from toolbar dropdown ---
+    function getSelectedSemester() {
+        const val = parseInt($('#filterSemester').val());
+        if (!isNaN(val)) {
+            return (val % 2 !== 0) ? 'Ganjil' : 'Genap';
         }
-    };
-    // Apply filter on page load
-    filterSemesterOptions();
+        return '';
+    }
 
     function showAlert(modalId, type, message) {
         const html = `<div class="alert alert-${type} alert-dismissible fade show" role="alert">
@@ -764,6 +734,11 @@ $(document).ready(function() {
         if (isEdit) {
             payload['_method'] = 'PUT';
         }
+
+        const taParam = getSelectedTahunAkademik();
+        const semParam = getSelectedSemester();
+        if (taParam) payload['tahun_akademik'] = taParam;
+        if (semParam) payload['semester'] = semParam;
 
         $.ajax({
             url: url,
@@ -1003,7 +978,9 @@ $(document).ready(function() {
         
         let formData = $(this).serialize();
         const taParam = getSelectedTahunAkademik();
+        const semParam = getSelectedSemester();
         if (taParam) formData += '&tahun_akademik=' + encodeURIComponent(taParam);
+        if (semParam) formData += '&semester=' + encodeURIComponent(semParam);
 
         $.ajax({
             url: '/assesment',
@@ -1520,7 +1497,9 @@ $(document).ready(function() {
 
         let formData = $(this).serialize();
         const taParam = getSelectedTahunAkademik();
+        const semParam = getSelectedSemester();
         if (taParam) formData += '&tahun_akademik=' + encodeURIComponent(taParam);
+        if (semParam) formData += '&semester=' + encodeURIComponent(semParam);
 
         $.ajax({
             url: '/bobot_assesment',
@@ -2209,3 +2188,4 @@ $(document).ready(function() {
 });
 </script>
 @endsection
+

@@ -95,9 +95,9 @@ class AssesmentController extends Controller
     public function store(Request $request)
     {
         $activeTa = $request->input('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-        $activeSem = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+        $activeSem = $request->input('semester') ?: \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
         $tahunAkademik = $activeTa;
-        $semester = $request->input('semester', $activeSem);
+        $semester = $activeSem;
 
         // Resolve id_kurikulum
         $idKurikulum = $request->input('id_kurikulum');

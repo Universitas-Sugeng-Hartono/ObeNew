@@ -110,13 +110,10 @@ class BobotAssesmentController extends Controller
 
             $idMatkul = $request->id_matkul;
             $programId = $request->program_id;
-            $currentTa = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-            $currentSem = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
-            $tahunAkademik = $request->input('tahun_akademik', $currentTa);
-            $semester = $request->input('semester', $currentSem);
-            if (empty($semester)) {
-                $semester = $currentSem;
-            }
+            $currentTa = $request->input('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+            $currentSem = $request->input('semester') ?: \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+            $tahunAkademik = $currentTa;
+            $semester = $currentSem;
 
             // Resolve id_kurikulum
             $idKurikulum = $request->input('id_kurikulum');
