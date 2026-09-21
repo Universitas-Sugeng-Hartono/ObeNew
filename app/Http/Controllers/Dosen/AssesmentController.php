@@ -94,9 +94,9 @@ class AssesmentController extends Controller
 
     public function store(Request $request)
     {
-        $activeTa = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $activeTa = $request->input('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
         $activeSem = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
-        $tahunAkademik = $request->input('tahun_akademik', $activeTa);
+        $tahunAkademik = $activeTa;
         $semester = $request->input('semester', $activeSem);
 
         // Resolve id_kurikulum
@@ -194,6 +194,7 @@ class AssesmentController extends Controller
         $targetMkIds = array_unique(array_filter([$id_matkul, $km->id ?? null, $km->id_matkul ?? null]));
         $matkul = Matkul::find($id_matkul);
         $kurId = $request->get('id_kurikulum') ?: ($matkul->id_kurikulum ?? ($km->id_kurikulum ?? null));
+        $ta = $request->get('tahun_akademik');
 
         $query = Assesment::whereIn('id_matkul', $targetMkIds);
         if ($kurId) {
@@ -201,6 +202,12 @@ class AssesmentController extends Controller
                 $q->where('id_kurikulum', $kurId)
                   ->orWhereNull('id_kurikulum');
             });
+        }
+        if ($ta) {
+            $hasTaData = (clone $query)->where('tahun_akademik', $ta)->exists();
+            if ($hasTaData) {
+                $query->where('tahun_akademik', $ta);
+            }
         }
         $assesment = $query->get();
         return response()->json($assesment);

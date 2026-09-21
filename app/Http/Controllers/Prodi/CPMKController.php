@@ -160,7 +160,7 @@ class CPMKController extends Controller
                 $kmList->pluck('id_matkul')->toArray()
             )));
 
-            $activeTa = Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+            $activeTa = request('tahun_akademik') ?: Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
             $hasTaData = \App\Models\MKCPMK::whereIn('id_mk', $targetMkIds)->where('tahun_akademik', $activeTa)->exists();
 
             $mappingsQuery = \App\Models\MKCPMK::with(['cpmks' => function($q) use ($kurId) {

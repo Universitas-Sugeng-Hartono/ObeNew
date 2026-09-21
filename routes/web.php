@@ -123,10 +123,11 @@ Route::middleware('checkToken')->group(function () {
 
             $activeTa = request('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
             
-            $mkCpmkQuery = \App\Models\MKCPMK::whereIn('id_mk', $targetMkIds)
-                ->where(function($q) use ($activeTa) {
-                    $q->where('tahun_akademik', $activeTa)->orWhereNull('tahun_akademik');
-                });
+            $mkCpmkQuery = \App\Models\MKCPMK::whereIn('id_mk', $targetMkIds);
+            $hasTaMkCpmk = (clone $mkCpmkQuery)->where('tahun_akademik', $activeTa)->exists();
+            if ($hasTaMkCpmk) {
+                $mkCpmkQuery->where('tahun_akademik', $activeTa);
+            }
             if ($kurId) {
                 $mkCpmkQuery->whereHas('cpmks', function($q) use ($kurId) {
                     $q->where('id_kurikulum', $kurId);
@@ -138,11 +139,12 @@ Route::middleware('checkToken')->group(function () {
                 if ($kurId) {
                     $q->where('id_kurikulum', $kurId);
                 }
-            }])
-                ->whereIn('id_matkul', $targetMkIds)
-                ->where(function($q) use ($activeTa) {
-                    $q->where('tahun_akademik', $activeTa)->orWhereNull('tahun_akademik');
-                });
+            }])->whereIn('id_matkul', $targetMkIds);
+
+            $hasTaSub = (clone $subQuery)->where('tahun_akademik', $activeTa)->exists();
+            if ($hasTaSub) {
+                $subQuery->where('tahun_akademik', $activeTa);
+            }
 
             if ($kurId) {
                 $subQuery->where(function($q) use ($kurId) {
@@ -153,7 +155,9 @@ Route::middleware('checkToken')->group(function () {
                 });
             }
 
-            $subs = $subQuery->get();
+            $subs = $subQuery->get()->unique(function($item) {
+                return $item->id_cpmk . '-' . $item->kode_sub_cpmk;
+            })->values();
 
             foreach ($subs as $sub) {
                 if ($sub->cpmks) {

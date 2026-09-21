@@ -29,8 +29,8 @@ class MataKuliahController extends Controller
             $taughtMatkuls = [];
             if ($token) {
                 try {
-                    $tahunAjaranSetting = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-                    $semesterSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+                    $tahunAjaranSetting = $request->get('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+                    $semesterSetting = $request->get('tipe_semester') ?: \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
                     $response = Http::withToken($token)
                         ->acceptJson()
                         ->get('http://127.0.0.1:8081/api/lecturer-courses', [
@@ -127,7 +127,26 @@ class MataKuliahController extends Controller
         }
 
         if ($request->query('mode') === 'obe') {
-            return view('admin.matkul.index_obe', compact('data', 'prodi', 'kurikulum'));
+            // Build Tahun Akademik list for local filter dropdown
+            $currentTaSetting = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+            $currentSemSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+            $defaultYears = [];
+            $startYear = 2022;
+            $endYear = (int)date('Y') + 2;
+            for ($y = $startYear; $y <= $endYear; $y++) {
+                $defaultYears[] = $y . '/' . ($y + 1);
+            }
+            $tahunAkademikList = array_values(array_unique($defaultYears));
+            rsort($tahunAkademikList);
+
+            // Selected values: prioritize URL params, fallback to Setting Global
+            $selectedTahunAkademik = $request->get('tahun_akademik', $currentTaSetting);
+            $selectedTipeSemester = $request->get('tipe_semester', $currentSemSetting);
+
+            return view('admin.matkul.index_obe', compact(
+                'data', 'prodi', 'kurikulum',
+                'tahunAkademikList', 'selectedTahunAkademik', 'selectedTipeSemester'
+            ));
         }
 
         return view('admin.matkul.index', compact('data', 'prodi', 'kurikulum'));

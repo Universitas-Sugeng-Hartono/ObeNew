@@ -391,12 +391,15 @@ class BobotAssesmentController extends Controller
         }
 
         if ($ta) {
-            $query->where(function($q) use ($ta) {
-                $q->where('tahun_akademik', $ta)->orWhereNull('tahun_akademik');
-            });
+            $hasTaBobot = (clone $query)->where('tahun_akademik', $ta)->exists();
+            if ($hasTaBobot) {
+                $query->where('tahun_akademik', $ta);
+            }
         }
 
-        $data = $query->get();
+        $data = $query->get()->unique(function($item) {
+            return $item->id_assesment . '-' . $item->id_sub_cpmk;
+        })->values();
         return response()->json($data);
     }
 }

@@ -64,15 +64,10 @@ class SubCPMKController extends Controller
             }
         }
 
-        // Filter Tahun Akademik with fallback to null
-        $hasYearData = SubCPMK::where('tahun_akademik', $selectedTahun)->exists();
+        // Filter Tahun Akademik with fallback
+        $hasYearData = (clone $query)->where('tahun_akademik', $selectedTahun)->exists();
         if ($hasYearData) {
             $query->where('tahun_akademik', $selectedTahun);
-        } else {
-            $query->where(function ($q) use ($selectedTahun) {
-                $q->where('tahun_akademik', $selectedTahun)
-                  ->orWhereNull('tahun_akademik');
-            });
         }
 
         // Filter Semester
@@ -205,10 +200,10 @@ class SubCPMKController extends Controller
 
         $payload = $request->all();
         if (empty($payload['tahun_akademik'])) {
-            $payload['tahun_akademik'] = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+            $payload['tahun_akademik'] = $request->input('tahun_akademik') ?: \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
         }
         if (empty($payload['semester'])) {
-            $payload['semester'] = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+            $payload['semester'] = $request->input('semester') ?: \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
         }
 
         $cpmk = CPMK::find($request->id_cpmk);

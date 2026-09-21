@@ -21,16 +21,17 @@
                             <span class="text-muted small"><i class="fas fa-info-circle text-info"></i> Silakan klik tombol pada baris mata kuliah untuk mengonfigurasi parameter OBE secara langsung via Pop-up.</span>
                         </div>
                         <div>
-                            <span class="badge badge-secondary px-3 py-2 font-weight-bold text-dark bg-light border" style="border-radius: 8px; font-size: 12px;" title="Tahun Akademik & Semester Aktif">
-                                <i class="fas fa-calendar-check mr-1 text-info"></i> TA Aktif: {{ $aktifTahunAjaranGlobal ?? '2025/2026' }} ({{ $aktifSemesterGlobal ?? 'Ganjil' }})
+                            <span class="badge badge-secondary px-3 py-2 font-weight-bold text-dark bg-light border" style="border-radius: 8px; font-size: 12px;" title="Setting Global (default awal)">
+                                <i class="fas fa-cog mr-1 text-secondary"></i> Default Global: {{ $aktifTahunAjaranGlobal ?? '2025/2026' }} ({{ $aktifSemesterGlobal ?? 'Ganjil' }})
                             </span>
                         </div>
                     </div>
 
-                    <form method="GET" action="{{ route('matkul.index') }}" class="mb-3">
+                    <form method="GET" action="{{ route('matkul.index') }}" id="formFilterOBE" class="mb-3">
                         <input type="hidden" name="mode" value="obe">
+                        {{-- Baris 1: Filter Utama --}}
                         <div class="row align-items-end">
-                            <div class="col-xl-3 col-md-3 col-sm-6 mb-2">
+                            <div class="col-xl-2 col-md-3 col-sm-6 mb-2">
                                 <label class="small font-weight-bold text-dark mb-1"><i class="fas fa-university text-primary mr-1"></i> Program Studi:</label>
                                 <select name="id_prodi" class="form-control form-control-sm border-secondary font-weight-bold" style="border-radius: 6px;" onchange="this.form.submit()">
                                     <option value="">-- Semua Prodi --</option>
@@ -40,7 +41,7 @@
                                 </select>
                             </div>
 
-                            <div class="col-xl-3 col-md-3 col-sm-6 mb-2">
+                            <div class="col-xl-2 col-md-3 col-sm-6 mb-2">
                                 <label class="small font-weight-bold text-dark mb-1"><i class="fas fa-bookmark text-info mr-1"></i> Kurikulum:</label>
                                 <select name="id_kurikulum" class="form-control form-control-sm border-secondary font-weight-bold" style="border-radius: 6px;" onchange="this.form.submit()">
                                     <option value="">-- Semua Kurikulum --</option>
@@ -52,9 +53,29 @@
                                 </select>
                             </div>
 
-                            <div class="col-xl-2 col-md-2 col-sm-6 mb-2">
+                            <div class="col-xl-2 col-md-3 col-sm-6 mb-2">
+                                <label class="small font-weight-bold text-dark mb-1"><i class="fas fa-calendar-alt text-success mr-1"></i> Tahun Akademik:</label>
+                                <select name="tahun_akademik" id="filterTahunAkademik" class="form-control form-control-sm border-secondary font-weight-bold" style="border-radius: 6px;" onchange="this.form.submit()">
+                                    @if(isset($tahunAkademikList))
+                                        @foreach($tahunAkademikList as $ta)
+                                            <option value="{{ $ta }}" {{ (isset($selectedTahunAkademik) && $selectedTahunAkademik == $ta) ? 'selected' : '' }}>{{ $ta }}</option>
+                                        @endforeach
+                                    @endif
+                                </select>
+                            </div>
+
+                            <div class="col-xl-2 col-md-3 col-sm-6 mb-2">
+                                <label class="small font-weight-bold text-dark mb-1"><i class="fas fa-exchange-alt text-danger mr-1"></i> Tipe Semester:</label>
+                                <select name="tipe_semester" id="filterTipeSemester" class="form-control form-control-sm border-secondary font-weight-bold" style="border-radius: 6px;" onchange="filterSemesterOptions(); this.form.submit();">
+                                    <option value="" {{ !request('tipe_semester') ? 'selected' : '' }}>-- Semua --</option>
+                                    <option value="Ganjil" {{ request('tipe_semester') == 'Ganjil' ? 'selected' : '' }}>Ganjil (1,3,5,7,9)</option>
+                                    <option value="Genap" {{ request('tipe_semester') == 'Genap' ? 'selected' : '' }}>Genap (2,4,6,8,10)</option>
+                                </select>
+                            </div>
+
+                            <div class="col-xl-2 col-md-3 col-sm-6 mb-2">
                                 <label class="small font-weight-bold text-dark mb-1"><i class="fas fa-list-ol text-warning mr-1"></i> Semester:</label>
-                                <select name="semester" class="form-control form-control-sm border-secondary font-weight-bold" style="border-radius: 6px;" onchange="this.form.submit()">
+                                <select name="semester" id="filterSemester" class="form-control form-control-sm border-secondary font-weight-bold" style="border-radius: 6px;" onchange="this.form.submit()">
                                     <option value="">-- Sem. (Semua) --</option>
                                     @for($s = 1; $s <= 10; $s++)
                                         <option value="{{ $s }}" {{ request('semester') == (string)$s ? 'selected' : '' }}>Semester {{ $s }}</option>
@@ -62,20 +83,20 @@
                                 </select>
                             </div>
 
-                            <div class="col-xl-4 col-md-4 col-sm-6 mb-2">
-                                <label class="small font-weight-bold text-dark mb-1"><i class="fas fa-search text-secondary mr-1"></i> Pencarian Kode / Nama MK:</label>
-                                <div class="d-flex" style="gap: 6px;">
+                            <div class="col-xl-2 col-md-3 col-sm-6 mb-2">
+                                <label class="small font-weight-bold text-dark mb-1"><i class="fas fa-search text-secondary mr-1"></i> Pencarian:</label>
+                                <div class="d-flex" style="gap: 4px;">
                                     <div class="input-group input-group-sm flex-grow-1">
-                                        <input type="text" name="search" class="form-control border-secondary" style="border-radius: 6px 0 0 6px;" placeholder="Cari Kode atau Nama MK..." value="{{ request('search') }}">
+                                        <input type="text" name="search" class="form-control border-secondary" style="border-radius: 6px 0 0 6px;" placeholder="Kode/Nama MK..." value="{{ request('search') }}">
                                         <div class="input-group-append">
-                                            <button type="submit" class="btn btn-primary font-weight-bold px-3" style="border-radius: 0 6px 6px 0;">
-                                                <i class="fas fa-search"></i> Cari
+                                            <button type="submit" class="btn btn-primary font-weight-bold px-2" style="border-radius: 0 6px 6px 0;">
+                                                <i class="fas fa-search"></i>
                                             </button>
                                         </div>
                                     </div>
-                                    @if(request('id_prodi') || request('id_kurikulum') || request('semester') || request('search'))
-                                        <a href="{{ route('matkul.index', ['mode' => 'obe']) }}" class="btn btn-outline-secondary btn-sm font-weight-bold px-3 d-flex align-items-center" style="border-radius: 6px;" title="Reset Filter">
-                                            <i class="fas fa-undo mr-1"></i> Reset
+                                    @if(request('id_prodi') || request('id_kurikulum') || request('semester') || request('search') || request('tahun_akademik') || request('tipe_semester'))
+                                        <a href="{{ route('matkul.index', ['mode' => 'obe']) }}" class="btn btn-outline-secondary btn-sm font-weight-bold px-2 d-flex align-items-center" style="border-radius: 6px;" title="Reset Filter">
+                                            <i class="fas fa-undo"></i>
                                         </a>
                                     @endif
                                 </div>
@@ -569,6 +590,37 @@ $(document).ready(function() {
         }
     });
 
+    // --- Global: get selected Tahun Akademik from toolbar dropdown ---
+    function getSelectedTahunAkademik() {
+        return $('#filterTahunAkademik').val() || '';
+    }
+
+    // --- Filter Semester options based on Tipe Semester (Ganjil/Genap) ---
+    window.filterSemesterOptions = function() {
+        const tipe = $('#filterTipeSemester').val();
+        const $semSelect = $('#filterSemester');
+        const currentVal = $semSelect.val();
+        $semSelect.find('option').each(function() {
+            const val = parseInt($(this).val());
+            if (isNaN(val)) { $(this).show(); return; } // "-- Sem. (Semua) --"
+            if (tipe === 'Ganjil') {
+                $(this).toggle(val % 2 === 1); // 1,3,5,7,9
+            } else if (tipe === 'Genap') {
+                $(this).toggle(val % 2 === 0); // 2,4,6,8,10
+            } else {
+                $(this).show();
+            }
+        });
+        // Reset semester selection if hidden
+        if (currentVal) {
+            const v = parseInt(currentVal);
+            if (tipe === 'Ganjil' && v % 2 === 0) $semSelect.val('');
+            if (tipe === 'Genap' && v % 2 === 1) $semSelect.val('');
+        }
+    };
+    // Apply filter on page load
+    filterSemesterOptions();
+
     function showAlert(modalId, type, message) {
         const html = `<div class="alert alert-${type} alert-dismissible fade show" role="alert">
             ${message}
@@ -630,7 +682,12 @@ $(document).ready(function() {
         resetSubCPMKForm();
 
         // Load CPMK options for dropdown
-        const cpmkUrl = `/get-cpmk-by-matkul/${matkulId}` + (kurikulumId ? `?id_kurikulum=${kurikulumId}` : '');
+        const taParam = getSelectedTahunAkademik();
+        let cpmkUrl = `/get-cpmk-by-matkul/${matkulId}`;
+        const cpmkParams = [];
+        if (kurikulumId) cpmkParams.push(`id_kurikulum=${kurikulumId}`);
+        if (taParam) cpmkParams.push(`tahun_akademik=${taParam}`);
+        if (cpmkParams.length) cpmkUrl += '?' + cpmkParams.join('&');
         $.get(cpmkUrl, function(cpmkList) {
             let opts = '<option value="">-- Pilih CPMK --</option>';
             cpmkList.forEach(c => {
@@ -648,7 +705,12 @@ $(document).ready(function() {
             kurikulumId = $('#modalSubCPMK').data('kurikulum-id') || '';
         }
         $('#tblSubCPMK tbody').html('<tr><td colspan="4" class="text-center py-3 text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Memuat data Sub CPMK...</td></tr>');
-        const url = `/get-subcpmk-by-matkul/${matkulId}` + (kurikulumId ? `?id_kurikulum=${kurikulumId}` : '');
+        const taParam = getSelectedTahunAkademik();
+        let url = `/get-subcpmk-by-matkul/${matkulId}`;
+        const params = [];
+        if (kurikulumId) params.push(`id_kurikulum=${kurikulumId}`);
+        if (taParam) params.push(`tahun_akademik=${taParam}`);
+        if (params.length) url += '?' + params.join('&');
         $.get(url, function(response) {
             let rows = '';
             if (!response || response.length === 0) {
@@ -714,7 +776,12 @@ $(document).ready(function() {
                 $('#subcpmk_program_id').val(prodiId);
                 $('#subcpmk_id_kurikulum').val(kurikulumId);
                 // Reload CPMK dropdown and sub cpmk table
-                const cpmkUrl = `/get-cpmk-by-matkul/${matkulId}` + (kurikulumId ? `?id_kurikulum=${kurikulumId}` : '');
+                const taParam = getSelectedTahunAkademik();
+                let cpmkUrl = `/get-cpmk-by-matkul/${matkulId}`;
+                const cpmkParams = [];
+                if (kurikulumId) cpmkParams.push(`id_kurikulum=${kurikulumId}`);
+                if (taParam) cpmkParams.push(`tahun_akademik=${taParam}`);
+                if (cpmkParams.length) cpmkUrl += '?' + cpmkParams.join('&');
                 $.get(cpmkUrl, function(cpmkList) {
                     let opts = '<option value="">-- Pilih CPMK --</option>';
                     cpmkList.forEach(c => {
@@ -798,7 +865,12 @@ $(document).ready(function() {
             kurikulumId = $('#modalCPMK').data('kurikulum-id') || '';
         }
         $('#tblCPMK tbody').html('<tr><td colspan="4" class="text-center py-4 text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Memuat data CPMK & bobot...</td></tr>');
-        const url = `/get-cpmk-by-matkul/${matkulId}` + (kurikulumId ? `?id_kurikulum=${kurikulumId}` : '');
+        const taParam = getSelectedTahunAkademik();
+        let url = `/get-cpmk-by-matkul/${matkulId}`;
+        const params = [];
+        if (kurikulumId) params.push(`id_kurikulum=${kurikulumId}`);
+        if (taParam) params.push(`tahun_akademik=${taParam}`);
+        if (params.length) url += '?' + params.join('&');
         $.get(url, function(response) {
             let rows = '';
             if(!response || response.length === 0) {
@@ -898,7 +970,12 @@ $(document).ready(function() {
             kurikulumId = $('#modalAssesment').data('kurikulum-id') || '';
         }
         $('#tblAssesment tbody').html('<tr><td colspan="2" class="text-center">Memuat...</td></tr>');
-        const url = `/get-assesment-by-matkul/${matkulId}` + (kurikulumId ? `?id_kurikulum=${kurikulumId}` : '');
+        const taParam = getSelectedTahunAkademik();
+        let url = `/get-assesment-by-matkul/${matkulId}`;
+        const params = [];
+        if (kurikulumId) params.push(`id_kurikulum=${kurikulumId}`);
+        if (taParam) params.push(`tahun_akademik=${taParam}`);
+        if (params.length) url += '?' + params.join('&');
         $.get(url, function(response) {
             let rows = '';
             if(response.length === 0) {
@@ -923,10 +1000,15 @@ $(document).ready(function() {
         const matkulId = $('#assesment_id_matkul').val();
         const prodiId = $('#assesment_program_id').val();
         const kurikulumId = $('#modalAssesment').data('kurikulum-id') || '';
+        
+        let formData = $(this).serialize();
+        const taParam = getSelectedTahunAkademik();
+        if (taParam) formData += '&tahun_akademik=' + encodeURIComponent(taParam);
+
         $.ajax({
             url: '/assesment',
             type: 'POST',
-            data: $(this).serialize(),
+            data: formData,
             success: function(response) {
                 showAlert('modalAssesment', 'success', response.message);
                 $('#formAssesment')[0].reset();
@@ -989,12 +1071,17 @@ $(document).ready(function() {
         $('#tblBobotAssesmentMatrix thead').empty();
         $('#tblBobotAssesmentMatrix tbody').html('<tr><td class="text-center p-3">Memuat Matriks...</td></tr>');
 
-        const kurParam = kurikulumId ? `?id_kurikulum=${kurikulumId}` : '';
+        const taParam = getSelectedTahunAkademik();
+        const queryParams = [];
+        if (kurikulumId) queryParams.push(`id_kurikulum=${kurikulumId}`);
+        if (taParam) queryParams.push(`tahun_akademik=${taParam}`);
+        const queryString = queryParams.length ? '?' + queryParams.join('&') : '';
+
         // Fetch Assessments, Sub-CPMKs, and existing mappings in parallel
         Promise.all([
-            $.get(`/get-assesment-by-matkul/${matkulId}${kurParam}`),
-            $.get(`/get-subcpmk-by-matkul/${matkulId}${kurParam}`),
-            $.get(`/get-bobot-assesment-by-matkul/${matkulId}${kurParam}`)
+            $.get(`/get-assesment-by-matkul/${matkulId}${queryString}`),
+            $.get(`/get-subcpmk-by-matkul/${matkulId}${queryString}`),
+            $.get(`/get-bobot-assesment-by-matkul/${matkulId}${queryString}`)
         ]).then(([assessments, subCpmks, currentWeights]) => {
             if (assessments.length === 0) {
                 $('#tblBobotAssesmentMatrix tbody').html(
@@ -1431,10 +1518,14 @@ $(document).ready(function() {
             return;
         }
 
+        let formData = $(this).serialize();
+        const taParam = getSelectedTahunAkademik();
+        if (taParam) formData += '&tahun_akademik=' + encodeURIComponent(taParam);
+
         $.ajax({
             url: '/bobot_assesment',
             type: 'POST',
-            data: $(this).serialize(),
+            data: formData,
             success: function(response) {
                 showAlert('modalBobotAssesment', 'success', response.message);
                 // Reload the matrix to ensure latest data is displayed
@@ -1487,13 +1578,17 @@ $(document).ready(function() {
         $('#tblBobotCPLMatrix thead').html('<tr><th class="p-3 text-center">Memuat...</th></tr>');
         $('#tblBobotCPLMatrix tbody').html('');
 
-        const kurParam = kurikulumId ? `&id_kurikulum=${kurikulumId}` : '';
-        const kurQuery = kurikulumId ? `?id_kurikulum=${kurikulumId}` : '';
+        const taParam = getSelectedTahunAkademik();
+        const queryParams = [];
+        if (kurikulumId) queryParams.push(`id_kurikulum=${kurikulumId}`);
+        if (taParam) queryParams.push(`tahun_akademik=${taParam}`);
+        const queryString = queryParams.length ? '?' + queryParams.join('&') : '';
+        const ampersandString = queryParams.length ? '&' + queryParams.join('&') : '';
 
         Promise.all([
-            $.get(`/get-cpmk-by-matkul/${matkulId}${kurQuery}`),
-            $.get(`/get-cpl-by-prodi/${prodiId}?id_matkul=${matkulId}${kurParam}`),
-            $.get(`/get-cpmkcpl-by-matkul/${matkulId}${kurQuery}`)
+            $.get(`/get-cpmk-by-matkul/${matkulId}${queryString}`),
+            $.get(`/get-cpl-by-prodi/${prodiId}?id_matkul=${matkulId}${ampersandString}`),
+            $.get(`/get-cpmkcpl-by-matkul/${matkulId}${queryString}`)
         ]).then(([cpmks, cpls, existingWeights]) => {
             if (cpmks.length === 0) {
                 $('#tblBobotCPLMatrix thead').html('<tr><th class="p-3 text-center text-danger">Mata kuliah ini belum memiliki data CPMK. Silakan isi CPMK terlebih dahulu.</th></tr>');
