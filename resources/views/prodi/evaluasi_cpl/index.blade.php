@@ -253,80 +253,59 @@
                 <input type="hidden" name="active_tab" value="{{ $activeTab }}" class="input-active-tab">
                 <input type="hidden" name="skala_mode" value="{{ $skalaMode }}">
 
-                <div class="row align-items-end">
+                <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
                     {{-- 1. Program Studi --}}
-                    <div class="col-lg-3 col-md-6 mb-2">
-                        <label class="font-weight-bold mb-1 text-dark small">
-                            <i class="fas fa-university text-primary mr-1"></i> Program Studi:
-                        </label>
-                        <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 shadow-sm" style="border-radius: 8px;" {{ count($programs) <= 1 ? 'disabled' : 'onchange=this.form.submit()' }}>
+                    @if(count($programs) > 1)
+                        <select name="program_id" class="form-control form-control-sm" style="min-width: 160px; max-width: 200px; height: 34px; border-radius: 6px;" onchange="this.form['id_kurikulum'].value='all'; this.form.submit()">
                             @foreach($programs as $prog)
                                 <option value="{{ $prog->ID_PRODI }}" {{ ($selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
                                     {{ $prog->NAMA_PRODI }}
                                 </option>
                             @endforeach
                         </select>
-                        @if(count($programs) <= 1)
-                            <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
-                        @endif
-                    </div>
+                    @else
+                        <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+                    @endif
 
                     {{-- 2. Kurikulum --}}
-                    <div class="col-lg-2 col-md-6 mb-2">
-                        <label class="font-weight-bold mb-1 text-dark small">
-                            <i class="fas fa-book text-success mr-1"></i> Kurikulum:
-                        </label>
-                        <select name="id_kurikulum" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 shadow-sm" style="border-radius: 8px;" onchange="this.form.submit()">
-                            <option value="all" {{ $selectedKurikulum === 'all' ? 'selected' : '' }}>-- Semua Kurikulum --</option>
-                            @if(isset($kurikulums))
-                                @foreach($kurikulums as $kur)
-                                    <option value="{{ $kur->id }}" {{ ($selectedKurikulum == $kur->id || $selectedKurikulum == $kur->ID_KURIKULUM) ? 'selected' : '' }}>
-                                        {{ $kur->NAMA_KURIKULUM }}
+                    <select name="id_kurikulum" class="form-control form-control-sm" style="min-width: 150px; max-width: 190px; height: 34px; border-radius: 6px;" onchange="this.form.submit()">
+                        <option value="all" {{ $selectedKurikulum === 'all' ? 'selected' : '' }}>-- Semua Kurikulum --</option>
+                        @if(isset($kurikulums))
+                            @foreach($kurikulums as $kur)
+                                <option value="{{ $kur->id }}" {{ ($selectedKurikulum == $kur->id || $selectedKurikulum == $kur->ID_KURIKULUM) ? 'selected' : '' }}>
+                                    {{ $kur->NAMA_KURIKULUM }}
+                                </option>
+                            @endforeach
+                        @endif
+                    </select>
+
+                    {{-- 3. Jalur Konsentrasi --}}
+                    <select name="konsentrasi" class="form-control form-control-sm" style="min-width: 160px; max-width: 200px; height: 34px; border-radius: 6px;" onchange="this.form.submit()">
+                        <option value="all" {{ $selectedKonsentrasi === 'all' ? 'selected' : '' }}>Semua Konsentrasi</option>
+                        <option value="umum" {{ $selectedKonsentrasi === 'umum' ? 'selected' : '' }}>MK Umum (Sem 1-4)</option>
+                        @if(!empty($konsentrasiList))
+                            <optgroup label="Jalur Paket Peminatan (144 SKS)">
+                                @foreach($konsentrasiList as $k)
+                                    <option value="{{ $k }}" {{ $selectedKonsentrasi === $k ? 'selected' : '' }}>
+                                        Jalur {{ $k }}
                                     </option>
                                 @endforeach
-                            @endif
-                        </select>
-                    </div>
+                            </optgroup>
+                        @endif
+                    </select>
 
-                    {{-- 3. Jalur Konsentrasi (Peminatan 144 SKS) --}}
-                    <div class="col-lg-3 col-md-6 mb-2">
-                        <label class="font-weight-bold mb-1 text-dark small">
-                            <i class="fas fa-compass text-info mr-1"></i> Jalur Konsentrasi:
-                        </label>
-                        <select name="konsentrasi" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 shadow-sm" style="border-radius: 8px;" onchange="this.form.submit()">
-                            <option value="all" {{ $selectedKonsentrasi === 'all' ? 'selected' : '' }}>Semua Konsentrasi / Jalur</option>
-                            <option value="umum" {{ $selectedKonsentrasi === 'umum' ? 'selected' : '' }}>Mata Kuliah Umum (Sem 1 - 4)</option>
-                            @if(!empty($konsentrasiList))
-                                <optgroup label="Jalur Paket Peminatan (144 SKS)">
-                                    @foreach($konsentrasiList as $k)
-                                        <option value="{{ $k }}" {{ $selectedKonsentrasi === $k ? 'selected' : '' }}>
-                                            Jalur {{ $k }}
-                                        </option>
-                                    @endforeach
-                                </optgroup>
-                            @endif
-                        </select>
-                    </div>
+                    {{-- 4. Tahun Akademik --}}
+                    <select name="tahun_akademik" class="form-control form-control-sm" style="min-width: 130px; max-width: 160px; height: 34px; border-radius: 6px;" onchange="this.form.submit()">
+                        <option value="all" {{ $selectedTahunAkademik == 'all' ? 'selected' : '' }}>Semua Tahun</option>
+                        @foreach($tahunAkademikList as $thn)
+                            <option value="{{ $thn }}" {{ $selectedTahunAkademik == $thn ? 'selected' : '' }}>{{ $thn }}</option>
+                        @endforeach
+                    </select>
 
-                    {{-- 4. Tahun Akademik MK --}}
-                    <div class="col-lg-2 col-md-6 mb-2">
-                        <label class="font-weight-bold mb-1 text-dark small">
-                            <i class="fas fa-calendar text-secondary mr-1"></i> TA Perkuliahan:
-                        </label>
-                        <select name="tahun_akademik" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 shadow-sm" style="border-radius: 8px;" onchange="this.form.submit()">
-                            <option value="all" {{ $selectedTahunAkademik == 'all' ? 'selected' : '' }}>Semua Tahun</option>
-                            @foreach($tahunAkademikList as $thn)
-                                <option value="{{ $thn }}" {{ $selectedTahunAkademik == $thn ? 'selected' : '' }}>{{ $thn }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    {{-- 5. Tombol Cetak / PDF --}}
-                    <div class="col-lg-2 col-md-12 mb-2 text-lg-right text-center">
-                        <button type="button" class="btn btn-outline-primary btn-sm font-weight-bold btn-rounded px-3 shadow-sm w-100" onclick="window.print()" title="Cetak Dokumen Transkrip / Laporan">
-                            <i class="fas fa-print mr-1"></i> Cetak Laporan
-                        </button>
-                    </div>
+                    {{-- 5. Tombol Cetak --}}
+                    <button type="button" class="btn btn-outline-primary btn-sm font-weight-bold btn-rounded px-3 shadow-sm" onclick="window.print()" title="Cetak Dokumen Transkrip / Laporan" style="height: 34px; white-space: nowrap;">
+                        <i class="fas fa-print mr-1"></i> Cetak Laporan
+                    </button>
                 </div>
 
                 {{-- Row 2: Secondary Filter Badges & Reset --}}

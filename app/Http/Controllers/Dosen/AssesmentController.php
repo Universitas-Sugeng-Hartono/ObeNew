@@ -53,6 +53,9 @@ class AssesmentController extends Controller
         if ($request->filled('id_matkul')) {
             $query->where('id_matkul', $request->id_matkul);
         }
+        if ($request->filled('id_kurikulum')) {
+            $query->where('id_kurikulum', $request->id_kurikulum);
+        }
 
         // Filter Tahun Akademik with fallback
         $hasYearData = Assesment::where('tahun_akademik', $selectedTahun)->exists();
@@ -96,6 +99,17 @@ class AssesmentController extends Controller
         $tahunAkademik = $request->input('tahun_akademik', $activeTa);
         $semester = $request->input('semester', $activeSem);
 
+        // Resolve id_kurikulum
+        $idKurikulum = $request->input('id_kurikulum');
+        if (empty($idKurikulum) && $request->filled('id_matkul')) {
+            $matkul = Matkul::find($request->id_matkul);
+            $idKurikulum = $matkul->id_kurikulum ?? ($matkul->kurikulumMatkul->id_kurikulum ?? null);
+            if (!$idKurikulum) {
+                $km = \App\Models\KurikulumMatkul::where('id', $request->id_matkul)->orWhere('id_matkul', $request->id_matkul)->first();
+                $idKurikulum = $km->id_kurikulum ?? null;
+            }
+        }
+
         if ($request->has('bulk') && is_array($request->bulk)) {
             $request->validate([
                 'id_matkul' => 'required',
@@ -111,6 +125,7 @@ class AssesmentController extends Controller
                     'bobot'          => $row['bobot'] ?? 0,
                     'tahun_akademik' => $tahunAkademik,
                     'semester'       => $semester,
+                    'id_kurikulum'   => $idKurikulum,
                 ]);
             }
 
@@ -130,6 +145,9 @@ class AssesmentController extends Controller
         }
         if (empty($payload['semester'])) {
             $payload['semester'] = $semester;
+        }
+        if (empty($payload['id_kurikulum'])) {
+            $payload['id_kurikulum'] = $idKurikulum;
         }
 
         $assesment = Assesment::create($payload);
@@ -170,11 +188,21 @@ class AssesmentController extends Controller
         return redirect()->route('assesment.index')->with('success', 'Assesment berhasil dihapus.');
     }
 
-    public function getByMatkul($id_matkul)
+    public function getByMatkul(Request $request, $id_matkul)
     {
         $km = \App\Models\KurikulumMatkul::where('id_matkul', $id_matkul)->orWhere('id', $id_matkul)->first();
         $targetMkIds = array_unique(array_filter([$id_matkul, $km->id ?? null, $km->id_matkul ?? null]));
-        $assesment = Assesment::whereIn('id_matkul', $targetMkIds)->get();
+        $matkul = Matkul::find($id_matkul);
+        $kurId = $request->get('id_kurikulum') ?: ($matkul->id_kurikulum ?? ($km->id_kurikulum ?? null));
+
+        $query = Assesment::whereIn('id_matkul', $targetMkIds);
+        if ($kurId) {
+            $query->where(function($q) use ($kurId) {
+                $q->where('id_kurikulum', $kurId)
+                  ->orWhereNull('id_kurikulum');
+            });
+        }
+        $assesment = $query->get();
         return response()->json($assesment);
     }
 }

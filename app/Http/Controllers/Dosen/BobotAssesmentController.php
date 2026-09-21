@@ -118,32 +118,125 @@ class BobotAssesmentController extends Controller
                 $semester = $currentSem;
             }
 
+            // Resolve id_kurikulum
+            $idKurikulum = $request->input('id_kurikulum');
+            if (empty($idKurikulum) && $request->filled('id_matkul')) {
+                $matkul = Matkul::find($request->id_matkul);
+                $idKurikulum = $matkul->id_kurikulum ?? ($matkul->kurikulumMatkul->id_kurikulum ?? null);
+                if (!$idKurikulum) {
+                    $km = \App\Models\KurikulumMatkul::where('id', $request->id_matkul)->orWhere('id_matkul', $request->id_matkul)->first();
+                    $idKurikulum = $km->id_kurikulum ?? null;
+                }
+            }
+
+            // Pre-process and validate matrix weights
+            $cleanMatrix = [];
+            $cpmkSums = [];
+            $subCpmkIds = [];
+            foreach ($request->matrix as $assessmentId => $subCpmks) {
+                foreach ($subCpmks as $subCpmkId => $bobotValue) {
+                    if ($bobotValue !== null && $bobotValue !== '') {
+                        $cleanVal = (float)str_replace(',', '.', (string)$bobotValue);
+                        if ($cleanVal > 0) {
+                            $cleanMatrix[$assessmentId][$subCpmkId] = $cleanVal;
+                            $subCpmkIds[] = $subCpmkId;
+                        }
+                    }
+                }
+            }
+
+            // Validasi batas kuota per CPMK
+            if (!empty($subCpmkIds)) {
+                $subCpmkModels = \App\Models\SubCPMK::with('cpmks')->whereIn('id', array_unique($subCpmkIds))->get()->keyBy('id');
+                
+                $matkul = Matkul::find($idMatkul);
+                $targetMkIds = array_unique(array_filter([
+                    $idMatkul,
+                    $matkul ? $matkul->id : null,
+                ]));
+                if ($matkul) {
+                    $kmIds = \App\Models\KurikulumMatkul::where('id_matkul', $idMatkul)->orWhere('kode_mk', $matkul->kode_mk)->pluck('id')->toArray();
+                    $targetMkIds = array_unique(array_merge($targetMkIds, $kmIds));
+                }
+
+                $mkCpmkQuery = \App\Models\MKCPMK::whereIn('id_mk', $targetMkIds)
+                    ->where(function($q) use ($tahunAkademik) {
+                        $q->where('tahun_akademik', $tahunAkademik)->orWhereNull('tahun_akademik');
+                    });
+                if ($idKurikulum) {
+                    $mkCpmkQuery->whereHas('cpmks', function($q) use ($idKurikulum) {
+                        $q->where('id_kurikulum', $idKurikulum);
+                    });
+                }
+                $mkCpmksMap = $mkCpmkQuery->pluck('bobot', 'id_cpmk');
+
+                // Hitung akumulasi per CPMK
+                foreach ($cleanMatrix as $assessmentId => $subs) {
+                    foreach ($subs as $sId => $val) {
+                        $sub = $subCpmkModels[$sId] ?? null;
+                        if ($sub && $sub->id_cpmk) {
+                            $cpmkSums[$sub->id_cpmk] = ($cpmkSums[$sub->id_cpmk] ?? 0) + $val;
+                        }
+                    }
+                }
+
+                // Cek apakah ada kelompok CPMK yang melebihi kuota
+                foreach ($cpmkSums as $cId => $sumVal) {
+                    if (isset($mkCpmksMap[$cId])) {
+                        $cpmkLimit = (float)$mkCpmksMap[$cId];
+                        $limitDecimal = ($cpmkLimit > 1) ? ($cpmkLimit / 100.0) : $cpmkLimit;
+                        $limitPct = ($cpmkLimit <= 1) ? ($cpmkLimit * 100.0) : $cpmkLimit;
+
+                        $isDecimal = ($sumVal <= 1.0);
+                        $maxAllowed = $isDecimal ? ($limitDecimal + 0.0001) : ($limitPct + 0.001);
+
+                        if ($sumVal > $maxAllowed) {
+                            $cpmkObj = \App\Models\CPMK::find($cId);
+                            $cpmkKode = $cpmkObj ? $cpmkObj->kode_cpmk : "CPMK #{$cId}";
+                            $displaySum = number_format($sumVal, 2, ',', '');
+                            $displayLimit = $isDecimal ? number_format($limitDecimal, 2, ',', '') : number_format($limitPct, 1, ',', '') . '%';
+                            if ($request->ajax() || $request->wantsJson()) {
+                                return response()->json([
+                                    'success' => false,
+                                    'message' => "Akumulasi bobot seluruh Sub-CPMK di bawah {$cpmkKode} ({$displaySum}) melebihi Kuota Porsi Matriks ({$displayLimit})! Total gabungan Sub-CPMK tidak boleh melebihi kuota CPMK."
+                                ], 422);
+                            }
+                            return redirect()->back()->with('error', "Akumulasi bobot seluruh Sub-CPMK di bawah {$cpmkKode} ({$displaySum}) melebihi Kuota Porsi Matriks ({$displayLimit})! Total gabungan Sub-CPMK tidak boleh melebihi kuota CPMK.");
+                        }
+                    }
+                }
+            }
+
             DB::beginTransaction();
             try {
                 // Delete existing bobot_assesment for this course (id_matkul) and selected tahun_akademik & semester
                 $assessmentIds = Assesment::where('id_matkul', $idMatkul)->pluck('id');
-                BobotAssesment::whereIn('id_assesment', $assessmentIds)
+                $deleteQuery = BobotAssesment::whereIn('id_assesment', $assessmentIds)
                     ->where(function($q) use ($tahunAkademik) {
                         $q->where('tahun_akademik', $tahunAkademik)->orWhereNull('tahun_akademik');
                     })
                     ->where(function($q) use ($semester) {
                         $q->where('semester', $semester)->orWhereNull('semester');
-                    })
-                    ->delete();
+                    });
+                if ($idKurikulum) {
+                    $deleteQuery->where(function($q) use ($idKurikulum) {
+                        $q->where('id_kurikulum', $idKurikulum)->orWhereNull('id_kurikulum');
+                    });
+                }
+                $deleteQuery->delete();
 
                 // Save new mappings
-                foreach ($request->matrix as $assessmentId => $subCpmks) {
-                    foreach ($subCpmks as $subCpmkId => $bobotValue) {
-                        if ($bobotValue !== null && $bobotValue !== '' && (float)$bobotValue > 0) {
-                            BobotAssesment::create([
-                                'id_assesment'   => $assessmentId,
-                                'id_sub_cpmk'    => $subCpmkId,
-                                'bobot'          => (float)$bobotValue,
-                                'tahun_akademik' => $tahunAkademik,
-                                'semester'       => $semester,
-                                'program_id'     => $programId,
-                            ]);
-                        }
+                foreach ($cleanMatrix as $assessmentId => $subCpmks) {
+                    foreach ($subCpmks as $subCpmkId => $cleanBobot) {
+                        BobotAssesment::create([
+                            'id_assesment'   => $assessmentId,
+                            'id_sub_cpmk'    => $subCpmkId,
+                            'bobot'          => $cleanBobot,
+                            'tahun_akademik' => $tahunAkademik,
+                            'semester'       => $semester,
+                            'program_id'     => $programId,
+                            'id_kurikulum'   => $idKurikulum,
+                        ]);
                     }
                 }
 
@@ -176,6 +269,10 @@ class BobotAssesmentController extends Controller
         }
         if (empty($payload['semester'])) {
             $payload['semester'] = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+        }
+        if (empty($payload['id_kurikulum'])) {
+            $sub = \App\Models\SubCPMK::find($request->id_sub_cpmk);
+            $payload['id_kurikulum'] = $sub->id_kurikulum ?? null;
         }
         $bobotAssesment = BobotAssesment::create($payload);
 
@@ -284,8 +381,12 @@ class BobotAssesmentController extends Controller
             });
 
         if ($kurId) {
-            $query->whereHas('subcpmks.cpmks', function($q) use ($kurId) {
-                $q->where('id_kurikulum', $kurId);
+            $query->where(function($q) use ($kurId) {
+                $q->where('id_kurikulum', $kurId)
+                  ->orWhereNull('id_kurikulum')
+                  ->orWhereHas('subcpmks.cpmks', function($sq) use ($kurId) {
+                      $sq->where('id_kurikulum', $kurId);
+                  });
             });
         }
 

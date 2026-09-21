@@ -137,11 +137,28 @@ class CPMKController extends Controller
     {
         $matkul = Matkul::find($id);
         $result = [];
-
         if ($matkul) {
-            $km = \App\Models\KurikulumMatkul::where('id_matkul', $id)->orWhere('id', $id)->first();
-            $targetMkIds = array_unique(array_filter([$id, $km->id ?? null, $km->id_matkul ?? null]));
-            $kurId = request('id_kurikulum') ?: ($matkul->id_kurikulum ?? ($km->id_kurikulum ?? null));
+            $kurId = request('id_kurikulum') ?: $matkul->id_kurikulum;
+
+            $kmQuery = \App\Models\KurikulumMatkul::where(function($q) use ($id, $matkul) {
+                $q->where('id_matkul', $id)->orWhere('id', $id);
+                if ($matkul && $matkul->kode_mk) {
+                    $q->orWhere('kode_mk', $matkul->kode_mk);
+                }
+            });
+            if ($kurId) {
+                $kmQuery->where('id_kurikulum', $kurId);
+            }
+            $kmList = $kmQuery->get();
+            if (!$kurId && $kmList->isNotEmpty()) {
+                $kurId = $kmList->first()->id_kurikulum;
+            }
+
+            $targetMkIds = array_unique(array_filter(array_merge(
+                [$id],
+                $kmList->pluck('id')->toArray(),
+                $kmList->pluck('id_matkul')->toArray()
+            )));
 
             $activeTa = Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
             $hasTaData = \App\Models\MKCPMK::whereIn('id_mk', $targetMkIds)->where('tahun_akademik', $activeTa)->exists();
@@ -160,15 +177,14 @@ class CPMKController extends Controller
 
             if ($hasTaData) {
                 $mappingsQuery->where('tahun_akademik', $activeTa);
-            } else {
-                $mappingsQuery->where(function ($q) use ($activeTa) {
-                    $q->where('tahun_akademik', $activeTa)->orWhereNull('tahun_akademik');
-                });
             }
             $mkCpmks = $mappingsQuery->get();
 
             foreach ($mkCpmks as $item) {
                 if ($item->cpmks) {
+                    $alreadyAdded = collect($result)->contains('kode_cpmk', $item->cpmks->kode_cpmk);
+                    if ($alreadyAdded) continue;
+
                     $rawBobot = (float)$item->bobot;
                     $pct = ($rawBobot > 0 && $rawBobot <= 1) ? round($rawBobot * 100, 1) : round($rawBobot, 1);
                     $bobotLabel = $rawBobot > 0 ? "Porsi: {$pct}% ({$rawBobot})" : null;

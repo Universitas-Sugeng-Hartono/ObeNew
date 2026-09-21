@@ -26,15 +26,14 @@
                                 <a href="/matkul?mode=obe" class="btn btn-rounded btn-outline-secondary btn-sm ml-2 font-weight-bold">🔙 Kembali ke Daftar Matkul OBE</a>
                             @endif
                         </div>
-                        <form method="GET" action="{{ route('cpmk.index') }}" class="form-inline">
+                        <form method="GET" action="{{ route('cpmk.index') }}" class="d-flex align-items-center" style="gap: 8px;">
                             @if(request('id_matkul'))
                                 <input type="hidden" name="id_matkul" value="{{ request('id_matkul') }}">
                             @endif
-                            <div class="input-group">
-                                @if(isset($programs) && count($programs) == 1)
-                                    <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
-                                @endif
-                                <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 220px;" onchange="this.form.submit()" {{ isset($programs) && count($programs) == 1 ? 'disabled' : '' }}>
+                            @if(isset($programs) && count($programs) == 1)
+                                <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+                            @else
+                                <select name="program_id" class="form-control form-control-sm" style="min-width: 180px; max-width: 220px; height: 34px; border-radius: 6px;" onchange="this.form['id_kurikulum'].value=''; this.form.submit()" {{ isset($programs) && count($programs) == 1 ? 'disabled' : '' }}>
                                     @if(!isset($programs) || count($programs) > 1)
                                         <option value="">- Pilih Prodi -</option>
                                     @endif
@@ -46,27 +45,26 @@
                                         @endforeach
                                     @endif
                                 </select>
+                            @endif
 
-                                <select name="id_kurikulum" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 180px;" onchange="this.form.submit()">
-                                    <option value="">-- Semua Kurikulum --</option>
-                                    @if(isset($kurikulums))
-                                        @foreach($kurikulums as $kur)
-                                            <option value="{{ $kur->id }}" {{ (isset($selectedKurikulum) && ($selectedKurikulum == $kur->id || $selectedKurikulum == $kur->ID_KURIKULUM)) ? 'selected' : '' }}>
-                                                {{ $kur->NAMA_KURIKULUM }}
-                                            </option>
-                                        @endforeach
-                                    @endif
-                                </select>
+                            <select name="id_kurikulum" class="form-control form-control-sm" style="min-width: 160px; max-width: 200px; height: 34px; border-radius: 6px;" onchange="this.form.submit()">
+                                <option value="">-- Semua Kurikulum --</option>
+                                @if(isset($kurikulums))
+                                    @foreach($kurikulums as $kur)
+                                        <option value="{{ $kur->id }}" {{ (isset($selectedKurikulum) && ($selectedKurikulum == $kur->id || $selectedKurikulum == $kur->ID_KURIKULUM)) ? 'selected' : '' }}>
+                                            {{ $kur->NAMA_KURIKULUM }}
+                                        </option>
+                                    @endforeach
+                                @endif
+                            </select>
 
-                                <div class="input-group-append mr-2">
-                                    <button class="btn btn-primary btn-sm btn-rounded font-weight-bold px-3" type="submit">
-                                        <i class="fas fa-search mr-1"></i> Filter
-                                    </button>
-                                </div>
-                                <span class="badge badge-secondary px-3 py-2 font-weight-bold text-dark bg-light border" style="border-radius: 8px; font-size: 12px;" title="Tahun Akademik & Semester Aktif">
-                                    <i class="fas fa-calendar-check mr-1 text-info"></i> TA Aktif: {{ $aktifTahunAjaranGlobal ?? '2025/2026' }} ({{ $aktifSemesterGlobal ?? 'Ganjil' }})
-                                </span>
-                            </div>
+                            <button class="btn btn-primary btn-sm btn-rounded font-weight-bold px-3" type="submit" style="height: 34px; white-space: nowrap;">
+                                <i class="fas fa-search mr-1"></i> Filter
+                            </button>
+
+                            <span class="badge badge-secondary px-3 py-2 font-weight-bold text-dark bg-light border" style="border-radius: 8px; font-size: 12px; white-space: nowrap;" title="Tahun Akademik & Semester Aktif">
+                                <i class="fas fa-calendar-check mr-1 text-info"></i> TA: {{ $aktifTahunAjaranGlobal ?? '2025/2026' }} ({{ $aktifSemesterGlobal ?? 'Ganjil' }})
+                            </span>
                         </form>
                     </div>
 

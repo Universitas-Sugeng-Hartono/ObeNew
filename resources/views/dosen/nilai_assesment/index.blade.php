@@ -120,6 +120,20 @@
                             </div>
                         @endif
 
+                        @if($selectedMatkul)
+                            @php
+                                $mObj = \App\Models\Matkul::find($selectedMatkul);
+                                $kName = $mObj->kurikulums->NAMA_KURIKULUM ?? ($mObj->kurikulumMatkul->kurikulum->NAMA_KURIKULUM ?? null);
+                            @endphp
+                            @if($kName)
+                                <div class="mb-3">
+                                    <span class="badge px-3 py-2 text-white font-weight-bold" style="background-color: #0284c7; border: 1px solid #0369a1; border-radius: 6px; font-size: 13px;">
+                                        <i class="fas fa-bookmark mr-1"></i> Kurikulum Aktif: {{ $kName }}
+                                    </span>
+                                </div>
+                            @endif
+                        @endif
+
                         {{-- Action Toolbar --}}
                         <div class="d-flex flex-wrap mb-3 no-print" style="gap: 8px;">
                             <a href="{{ route('nilai_assesment.create', ['program_id' => $selectedProgram, 'id_matkul' => $selectedMatkul, 'kelas' => $selectedKelas, 'tahun_ajaran' => $tahunAjaran]) }}"
@@ -273,19 +287,59 @@
                 <div class="table-responsive">
                     <table class="table table-bordered table-striped align-middle">
                         <thead class="bg-primary text-white text-center">
-                            <tr><th>NO</th><th>ASSESSMENT</th><th>KODE</th><th>STATUS</th></tr>
+                            <tr><th>NO</th><th>ASSESSMENT</th><th style="min-width: 250px;">SUB-CPMK TERKAIT</th><th>STATUS</th></tr>
                         </thead>
                         <tbody>
                             @if(!empty($assesments))
                                 @foreach($assesments as $i => $as)
                                     @php
-                                        $bobotMapping = \App\Models\BobotAssesment::with('subcpmks')->where('id_assesment', $as->id)->first();
-                                        $subCpmkKode = $bobotMapping && $bobotMapping->subcpmks ? $bobotMapping->subcpmks->kode_sub_cpmk : '-';
+                                        $bobotMappings = \App\Models\BobotAssesment::with('subcpmks.cpmks')
+                                            ->where('id_assesment', $as->id)
+                                            ->where('bobot', '>', 0)
+                                            ->get();
+
+                                        $subCpmkBadges = $bobotMappings->map(function($b) {
+                                            $cpmk = $b->subcpmks && $b->subcpmks->cpmks ? strtolower(trim($b->subcpmks->cpmks->kode_cpmk)) : '';
+                                            $cpmkLabel = $b->subcpmks && $b->subcpmks->cpmks ? $b->subcpmks->cpmks->kode_cpmk : '';
+                                            $sub = $b->subcpmks ? $b->subcpmks->kode_sub_cpmk : '';
+                                            return [
+                                                'cpmk'       => $cpmk,
+                                                'cpmk_label' => $cpmkLabel,
+                                                'sub'        => $sub,
+                                                'label'      => $cpmkLabel ? "{$cpmkLabel} - {$sub}" : $sub,
+                                                'bobot'      => $b->bobot,
+                                            ];
+                                        })->filter(function($item) { return !empty($item['sub']); })->unique('label')->values();
+
+                                        $colorPalette = [
+                                            'cpmk-1' => '#1d4ed8', // Biru
+                                            'cpmk-2' => '#047857', // Hijau
+                                            'cpmk-3' => '#b45309', // Oranye/Coklat
+                                            'cpmk-4' => '#6d28d9', // Ungu
+                                            'cpmk-5' => '#0e7490', // Teal
+                                        ];
                                     @endphp
                                     <tr>
-                                        <td class="text-center">{{ $i + 1 }}</td>
-                                        <td class="text-center font-weight-bold">{{ $as->nama_assesment }}</td>
-                                        <td class="text-center">{{ $subCpmkKode }}</td>
+                                        <td class="text-center align-middle">{{ $i + 1 }}</td>
+                                        <td class="text-center align-middle font-weight-bold">{{ $as->nama_assesment }}</td>
+                                        <td class="text-center align-middle">
+                                            @if($subCpmkBadges->isNotEmpty())
+                                                <div class="d-flex flex-wrap justify-content-center" style="gap: 5px;">
+                                                    @foreach($subCpmkBadges as $badge)
+                                                        @php
+                                                            $bgColor = $colorPalette[$badge['cpmk']] ?? '#2563eb';
+                                                        @endphp
+                                                        <span class="badge shadow-sm"
+                                                              style="background-color: {{ $bgColor }} !important; color: #ffffff !important; font-size: 11px; padding: 4px 8px; border-radius: 5px; font-weight: 600;"
+                                                              title="Bobot: {{ $badge['bobot'] }}">
+                                                            {{ $badge['label'] }}
+                                                        </span>
+                                                    @endforeach
+                                                </div>
+                                            @else
+                                                <span class="text-muted font-italic">-</span>
+                                            @endif
+                                        </td>
                                         <td class="text-center">
                                             <span class="font-weight-bold {{ $as->is_active ? 'text-success' : 'text-danger' }}">
                                                 {{ $as->is_active ? 'Aktif' : 'Non-Aktif' }}

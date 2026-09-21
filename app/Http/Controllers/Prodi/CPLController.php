@@ -16,7 +16,7 @@ class CPLController extends Controller
 {
     public function index(Request $request)
     {
-        $query = CPL::with(['pls', 'cplPls.pls']);
+        $query = CPL::with(['pls', 'cplPls.pls', 'kurikulums', 'programs']);
 
         $userRole = session('siakad_user_role');
         $token = session('siakad_token');
@@ -65,8 +65,17 @@ class CPLController extends Controller
         })->get();
 
         $selectedKurikulum = $request->get('id_kurikulum');
-        if (!$request->has('id_kurikulum') && $kurikulums->isNotEmpty()) {
+        if ($selectedKurikulum && $kurikulums->isNotEmpty()) {
+            $isValid = $kurikulums->contains(function($k) use ($selectedKurikulum) {
+                return $k->id == $selectedKurikulum || $k->ID_KURIKULUM == $selectedKurikulum;
+            });
+            if (!$isValid) {
+                $selectedKurikulum = $kurikulums->first()->id;
+            }
+        } elseif (!$request->has('id_kurikulum') && $kurikulums->isNotEmpty()) {
             $selectedKurikulum = $kurikulums->first()->id;
+        } elseif ($kurikulums->isEmpty()) {
+            $selectedKurikulum = null;
         }
 
         if ($selectedKurikulum) {
@@ -78,8 +87,52 @@ class CPLController extends Controller
             }
         }
 
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+            $query->where(function($q) use ($search) {
+                $q->where('kode_cpl', 'like', "%{$search}%")
+                  ->orWhere('deskripsi_cpl', 'like', "%{$search}%");
+            });
+        }
+
+        // Calculate KPI Metrics for CPL (using scoped collection)
+        $scopedAll = (clone $query)->get();
+        $kpiTotalCpl = $scopedAll->count();
+        $kpiMappedCpl = $scopedAll->filter(function($item) {
+            return $item->cplPls && $item->cplPls->count() > 0;
+        })->count();
+        $kpiUnmappedCpl = $kpiTotalCpl - $kpiMappedCpl;
+
+        $activeKurikulumName = null;
+        if ($selectedKurikulum) {
+            $activeKur = $kurikulums->first(function($k) use ($selectedKurikulum) {
+                return $k->id == $selectedKurikulum || $k->ID_KURIKULUM == $selectedKurikulum;
+            });
+            $activeKurikulumName = $activeKur ? $activeKur->NAMA_KURIKULUM : null;
+        }
+
+        $activeProdiName = null;
+        if ($selectedProdi && isset($programs)) {
+            $activePr = $programs->first(function($p) use ($selectedProdi) {
+                return $p->ID_PRODI == $selectedProdi;
+            });
+            $activeProdiName = $activePr ? $activePr->NAMA_PRODI : null;
+        }
+
         $data = $query->orderBy('kode_cpl')->paginate(20)->appends($request->all());
-        return view('prodi.cpl.index', compact('data', 'programs', 'kurikulums', 'selectedKurikulum', 'selectedProdi'));
+
+        return view('prodi.cpl.index', compact(
+            'data',
+            'programs',
+            'kurikulums',
+            'selectedKurikulum',
+            'selectedProdi',
+            'kpiTotalCpl',
+            'kpiMappedCpl',
+            'kpiUnmappedCpl',
+            'activeKurikulumName',
+            'activeProdiName'
+        ));
     }
 
     public function create(Request $request)

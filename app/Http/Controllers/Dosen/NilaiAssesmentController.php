@@ -95,7 +95,15 @@ class NilaiAssesmentController extends Controller
         }
 
         if ($selectedMatkul) {
-            $assesments = Assesment::where('id_matkul', $selectedMatkul)->get();
+            $matkulModel = Matkul::find($selectedMatkul);
+            $kurId = $matkulModel->id_kurikulum ?? ($matkulModel->kurikulumMatkul->id_kurikulum ?? null);
+            $assesmentQuery = Assesment::where('id_matkul', $selectedMatkul);
+            if ($kurId) {
+                $assesmentQuery->where(function ($q) use ($kurId) {
+                    $q->where('id_kurikulum', $kurId)->orWhereNull('id_kurikulum');
+                });
+            }
+            $assesments = $assesmentQuery->get();
             foreach ($assesments as $as) {
                 $sumBobot = \App\Models\BobotAssesment::where('id_assesment', $as->id)->sum('bobot');
                 if ($sumBobot > 0) {
@@ -344,7 +352,15 @@ class NilaiAssesmentController extends Controller
         }
 
         if ($selectedMatkul) {
-            $assesments = Assesment::where('id_matkul', $selectedMatkul)->get();
+            $matkulModel = Matkul::find($selectedMatkul);
+            $kurId = $matkulModel->id_kurikulum ?? ($matkulModel->kurikulumMatkul->id_kurikulum ?? null);
+            $assesmentQuery = Assesment::where('id_matkul', $selectedMatkul);
+            if ($kurId) {
+                $assesmentQuery->where(function ($q) use ($kurId) {
+                    $q->where('id_kurikulum', $kurId)->orWhereNull('id_kurikulum');
+                });
+            }
+            $assesments = $assesmentQuery->get();
             foreach ($assesments as $as) {
                 $sumBobot = \App\Models\BobotAssesment::where('id_assesment', $as->id)->sum('bobot');
                 if ($sumBobot > 0) {
@@ -639,6 +655,16 @@ class NilaiAssesmentController extends Controller
         $idMatkul   = $request->id_matkul;
         $matkul     = Matkul::find($idMatkul);
 
+        // Resolve id_kurikulum
+        $idKurikulum = $request->input('id_kurikulum');
+        if (empty($idKurikulum) && $matkul) {
+            $idKurikulum = $matkul->id_kurikulum ?? ($matkul->kurikulumMatkul->id_kurikulum ?? null);
+            if (!$idKurikulum) {
+                $km = \App\Models\KurikulumMatkul::where('id', $idMatkul)->orWhere('id_matkul', $idMatkul)->first();
+                $idKurikulum = $km->id_kurikulum ?? null;
+            }
+        }
+
         // Ambil rumus kustom jika ada
         $rumusKustom = Setting::getByKey('rumus_nilai_akhir_matkul_' . $idMatkul, null);
 
@@ -651,12 +677,12 @@ class NilaiAssesmentController extends Controller
                     if ($nilai !== null && $nilai !== '') {
                         NilaiAssesment::updateOrCreate(
                             ['nim' => $nim, 'id_assesment' => $idAssesment, 'tahun_ajaran' => $tahunAjaran, 'semester' => $activeSemester],
-                            ['nilai' => $nilai, 'program_id' => $programId]
+                            ['nilai' => $nilai, 'program_id' => $programId, 'id_kurikulum' => $idKurikulum]
                         );
                     }
                 }
 
-                $this->calculateObeForStudent($nim, $programId, $tahunAjaran);
+                $this->calculateObeForStudent($nim, $programId, $tahunAjaran, $idKurikulum);
 
                 if (Setting::getByKey('rumus_nilai_akhir', 'obe') === 'obe' && $matkul) {
                     // Ambil assessment AKTIF saja
@@ -743,11 +769,13 @@ class NilaiAssesmentController extends Controller
 
         $assesment = Assesment::find($nilai->id_assesment);
         $idMatkul = $assesment ? $assesment->id_matkul : null;
+        $matkul = $idMatkul ? Matkul::find($idMatkul) : null;
+        $idKurikulum = $nilai->id_kurikulum ?? ($assesment->id_kurikulum ?? ($matkul->id_kurikulum ?? null));
 
         DB::beginTransaction();
         try {
             $nilai->delete();
-            $this->calculateObeForStudent($nim, $programId, $tahunAjaran);
+            $this->calculateObeForStudent($nim, $programId, $tahunAjaran, $idKurikulum);
             $this->calculateGlobalStatistik($programId);
 
             // Recalculate and update the final grade in Nilai table as well!
@@ -844,7 +872,7 @@ class NilaiAssesmentController extends Controller
                 $totalCpmkWeight += $weight;
 
                 // Hitung nilai CPMK mahasiswa
-                $cpmkScore = $this->calculateStudentCpmkScore($nim, $mapping->id_cpmk);
+                $cpmkScore = $this->calculateStudentCpmkScore($nim, $mapping->id_cpmk, null, $idKurikulum);
 
                 if ($cpmkScore !== null) {
                     $totalWeightedCpmk += ($cpmkScore * $weight);
@@ -888,12 +916,17 @@ class NilaiAssesmentController extends Controller
      * PENTING: Filter Sub-CPMK by id_matkul jika tersedia, untuk mencegah
      * nilai dari matkul lain yang kebetulan memakai CPMK yang sama ikut terhitung.
      */
-    private function calculateStudentCpmkScore($nim, $idCpmk, $idMatkul = null)
+    private function calculateStudentCpmkScore($nim, $idCpmk, $idMatkul = null, $idKurikulum = null)
     {
-        // Filter Sub-CPMK by matkul jika tersedia (mencegah cross-matkul bleeding)
+        // Filter Sub-CPMK by matkul & kurikulum jika tersedia (mencegah cross-matkul/kurikulum bleeding)
         $subCpmkQuery = SubCPMK::where('id_cpmk', $idCpmk);
         if ($idMatkul) {
             $subCpmkQuery->where('id_matkul', $idMatkul);
+        }
+        if ($idKurikulum) {
+            $subCpmkQuery->where(function($q) use ($idKurikulum) {
+                $q->where('id_kurikulum', $idKurikulum)->orWhereNull('id_kurikulum');
+            });
         }
         $subCpmks = $subCpmkQuery->get();
 
@@ -909,7 +942,7 @@ class NilaiAssesmentController extends Controller
         $defaultPattern = [0.20, 0.25, 0.25, 0.30];
 
         foreach ($subCpmks as $idx => $subCpmk) {
-            $subCpmkScore = $this->calculateStudentSubCpmkScore($nim, $subCpmk->id);
+            $subCpmkScore = $this->calculateStudentSubCpmkScore($nim, $subCpmk->id, $idKurikulum);
             if ($subCpmkScore !== null) {
                 // Tentukan bobot Sub-CPMK terhadap CPMK
                 $rawBobot = (float)($subCpmk->bobot ?? 0);
@@ -936,10 +969,16 @@ class NilaiAssesmentController extends Controller
     /**
      * HITUNG NILAI SUB-CPMK SEORANG MAHASISWA BERDASARKAN ASSESSMENT
      */
-    private function calculateStudentSubCpmkScore($nim, $idSubCpmk)
+    private function calculateStudentSubCpmkScore($nim, $idSubCpmk, $idKurikulum = null)
     {
         // Cari semua pemetaan Assessment ke Sub-CPMK ini
-        $bobots = BobotAssesment::where('id_sub_cpmk', $idSubCpmk)->get();
+        $bobotQuery = BobotAssesment::where('id_sub_cpmk', $idSubCpmk);
+        if ($idKurikulum) {
+            $bobotQuery->where(function($q) use ($idKurikulum) {
+                $q->where('id_kurikulum', $idKurikulum)->orWhereNull('id_kurikulum');
+            });
+        }
+        $bobots = $bobotQuery->get();
         if ($bobots->isEmpty()) {
             return null;
         }
@@ -949,9 +988,14 @@ class NilaiAssesmentController extends Controller
 
         foreach ($bobots as $bobot) {
             // Cari nilai mahasiswa untuk assessment ini
-            $gradeRecord = NilaiAssesment::where('nim', $nim)
-                ->where('id_assesment', $bobot->id_assesment)
-                ->first();
+            $gradeQuery = NilaiAssesment::where('nim', $nim)
+                ->where('id_assesment', $bobot->id_assesment);
+            if ($idKurikulum) {
+                $gradeQuery->where(function($q) use ($idKurikulum) {
+                    $q->where('id_kurikulum', $idKurikulum)->orWhereNull('id_kurikulum');
+                });
+            }
+            $gradeRecord = $gradeQuery->first();
 
             if ($gradeRecord) {
                 $totalWeightedGrade += ($gradeRecord->nilai * $bobot->bobot);

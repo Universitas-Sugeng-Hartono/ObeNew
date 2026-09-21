@@ -18,6 +18,7 @@ class Assesment extends Model
         'tahun_akademik',
         'semester',
         'program_id',
+        'id_kurikulum',
     ];
 
     public function matkuls()
@@ -28,5 +29,15 @@ class Assesment extends Model
     public function prodis()
     {
         return $this->belongsTo(Prodi::class, 'program_id', 'ID_PRODI');
+    }
+
+    public function kurikulums()
+    {
+        return $this->belongsTo(Kurikulum::class, 'id_kurikulum', 'id');
+    }
+
+    public function kurikulum()
+    {
+        return $this->belongsTo(Kurikulum::class, 'id_kurikulum', 'id');
     }
 }

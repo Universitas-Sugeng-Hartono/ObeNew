@@ -377,11 +377,12 @@ $(document).ready(function() {
         <div class="card-body">
             {{-- Header Toolbar & Filter --}}
             <form method="GET" action="{{ route('cpmkcpl.index') }}" id="filterForm">
-                <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom" style="gap: 10px;">
-                    <div class="d-flex flex-wrap align-items-center" style="gap: 10px;">
+                <div class="d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom flex-wrap" style="gap: 10px;">
+
+                    {{-- Filter Kiri: Prodi + Kurikulum + TA Badge --}}
+                    <div class="d-flex align-items-center" style="gap: 8px; flex-wrap: nowrap;">
                         @if(isset($programs) && count($programs) > 1)
-                            <label class="font-weight-bold mr-2 mb-0 text-dark">Program Studi:</label>
-                            <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0" style="border-radius: 8px; min-width: 220px;" onchange="this.form.submit()">
+                            <select name="program_id" class="form-control form-control-sm" style="min-width: 180px; max-width: 220px; height: 34px; border-radius: 6px;" onchange="this.form['id_kurikulum'].value=''; this.form.submit()">
                                 @foreach($programs as $prog)
                                     <option value="{{ $prog->ID_PRODI }}" {{ (isset($selectedProdi) && $selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
                                         {{ $prog->NAMA_PRODI }}
@@ -392,8 +393,7 @@ $(document).ready(function() {
                             <input type="hidden" name="program_id" value="{{ $selectedProdi ?? '' }}">
                         @endif
 
-                        <label class="font-weight-bold ml-2 mr-2 mb-0 text-dark">Kurikulum:</label>
-                        <select name="id_kurikulum" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0" style="border-radius: 8px; min-width: 180px;" onchange="this.form.submit()">
+                        <select name="id_kurikulum" class="form-control form-control-sm" style="min-width: 160px; max-width: 200px; height: 34px; border-radius: 6px;" onchange="this.form.submit()">
                             <option value="">-- Semua Kurikulum --</option>
                             @if(isset($kurikulums))
                                 @foreach($kurikulums as $kur)
@@ -403,12 +403,14 @@ $(document).ready(function() {
                                 @endforeach
                             @endif
                         </select>
-                        <span class="badge badge-secondary px-3 py-2 font-weight-bold text-dark bg-light border ml-2" style="border-radius: 8px; font-size: 12px;" title="Tahun Akademik & Semester Aktif">
-                            <i class="fas fa-calendar-check mr-1 text-info"></i> TA Aktif: {{ $aktifTahunAjaranGlobal ?? '2025/2026' }} ({{ $aktifSemesterGlobal ?? 'Ganjil' }})
+
+                        <span class="badge badge-secondary px-3 py-2 font-weight-bold text-dark bg-light border" style="border-radius: 8px; font-size: 12px; white-space: nowrap;" title="Tahun Akademik & Semester Aktif">
+                            <i class="fas fa-calendar-check mr-1 text-info"></i> TA: {{ $aktifTahunAjaranGlobal ?? '2025/2026' }} ({{ $aktifSemesterGlobal ?? 'Ganjil' }})
                         </span>
                     </div>
 
-                    <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
+                    {{-- Aksi Kanan: Template Excel, Import, Mode Edit --}}
+                    <div class="d-flex align-items-center" style="gap: 8px; flex-wrap: nowrap;">
                         <button type="button" class="btn btn-outline-info btn-rounded btn-sm font-weight-bold download-template-bobot-cpl">
                             <i class="fas fa-download mr-1"></i> Unduh Template Excel
                         </button>

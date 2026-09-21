@@ -85,11 +85,26 @@
 
 <div class="page-breadcrumb no-print">
     <div class="row">
-        <div class="col-12 d-flex justify-content-between align-items-center">
-            <h4 class="page-title">Portofolio Capaian OBE Mahasiswa</h4>
-            <div>
-                <button onclick="window.print()" class="btn btn-primary btn-rounded shadow"><i class="fas fa-print"></i> Cetak Portofolio (PDF)</button>
-                <a href="{{ request('from') === 'nilai_assesment' ? route('nilai_assesment.index') : route('hasil.index') }}" class="btn btn-outline-secondary btn-rounded ml-2">Kembali</a>
+        <div class="col-12 d-flex justify-content-between align-items-center flex-wrap" style="gap: 10px;">
+            <h4 class="page-title mb-0 font-weight-bold text-dark">Portofolio Capaian OBE Mahasiswa</h4>
+            <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+                @if(isset($kurikulums) && count($kurikulums) > 1)
+                    <form method="GET" action="{{ route('hasil.show', $mahasiswa->nim) }}" class="d-inline-flex align-items-center no-print">
+                        @if(request('from'))
+                            <input type="hidden" name="from" value="{{ request('from') }}">
+                        @endif
+                        <label class="mr-2 mb-0 font-weight-bold text-dark small"><i class="fas fa-book text-primary mr-1"></i> Kurikulum:</label>
+                        <select name="id_kurikulum" class="form-control form-control-sm font-weight-bold" style="border-radius: 6px; min-width: 170px; height: 34px;" onchange="this.form.submit()">
+                            @foreach($kurikulums as $kur)
+                                <option value="{{ $kur->id }}" {{ $resolvedKurikulumId == $kur->id ? 'selected' : '' }}>
+                                    {{ $kur->NAMA_KURIKULUM }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </form>
+                @endif
+                <button onclick="window.print()" class="btn btn-primary btn-sm btn-rounded font-weight-bold shadow-sm" style="height: 34px;"><i class="fas fa-print mr-1"></i> Cetak Portofolio (PDF)</button>
+                <a href="{{ request('from') === 'nilai_assesment' ? route('nilai_assesment.index') : route('hasil.index') }}" class="btn btn-outline-secondary btn-sm btn-rounded font-weight-bold" style="height: 34px; line-height: 22px;">Kembali</a>
             </div>
         </div>
     </div>
@@ -109,17 +124,21 @@
                 <h5 class="opacity-9 mb-2 print-color-black">NIM: <strong>{{ $mahasiswa->nim }}</strong></h5>
                 <hr style="border-top: 1px solid rgba(255,255,255,0.3); margin: 10px 0;" class="no-print">
                 <div class="row text-md-left text-center">
-                    <div class="col-md-4 mb-2">
+                    <div class="col-md-3 col-6 mb-2">
                         <span class="d-block text-white-50 small print-color-black">Fakultas</span>
                         <strong>{{ $mahasiswa->prodis->FAKULTAS ?? '-' }}</strong>
                     </div>
-                    <div class="col-md-4 mb-2">
+                    <div class="col-md-3 col-6 mb-2">
                         <span class="d-block text-white-50 small print-color-black">Program Studi</span>
                         <strong>{{ $mahasiswa->prodis->NAMA_PRODI ?? '-' }}</strong>
                     </div>
-                    <div class="col-md-4 mb-2">
+                    <div class="col-md-3 col-6 mb-2">
                         <span class="d-block text-white-50 small print-color-black">Angkatan</span>
                         <strong>{{ $mahasiswa->angkatan }}</strong>
+                    </div>
+                    <div class="col-md-3 col-6 mb-2">
+                        <span class="d-block text-white-50 small print-color-black">Kurikulum OBE</span>
+                        <strong>{{ $activeKurikulum->NAMA_KURIKULUM ?? 'Kurikulum 2024' }}</strong>
                     </div>
                 </div>
             </div>

@@ -32,42 +32,38 @@
                         <i class="fas fa-copy mr-1"></i> Salin Matriks
                     </button>
                 </div>
-                <form method="GET" action="{{ route('mkcpmk.index') }}" class="form-inline">
-                    <div class="input-group">
-                        <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 200px;" onchange="this.form.submit()">
-                            @if(isset($programs))
-                                @foreach($programs as $prog)
-                                    <option value="{{ $prog->ID_PRODI }}" {{ (request('program_id') == $prog->ID_PRODI || $selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
-                                        {{ $prog->NAMA_PRODI }}
-                                    </option>
-                                @endforeach
-                            @endif
-                        </select>
-                        <select name="id_kurikulum" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 170px;" onchange="this.form.submit()">
-                            <option value="">-- Semua Kurikulum --</option>
-                            @if(isset($kurikulums))
-                                @foreach($kurikulums as $kur)
-                                    <option value="{{ $kur->id }}" {{ (isset($selectedKurikulum) && ($selectedKurikulum == $kur->id || $selectedKurikulum == $kur->ID_KURIKULUM)) ? 'selected' : '' }}>
-                                        {{ $kur->NAMA_KURIKULUM }}
-                                    </option>
-                                @endforeach
-                            @endif
-                        </select>
-                        <select name="tahun_akademik" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2" style="border-radius: 8px; min-width: 150px;" onchange="this.form.submit()">
-                            @if(isset($tahunAkademikList))
-                                @foreach($tahunAkademikList as $ta)
-                                    <option value="{{ $ta }}" {{ $selectedTahun == $ta ? 'selected' : '' }}>
-                                        T.A. {{ $ta }} {{ $ta == $currentTa ? '(Aktif)' : '' }}
-                                    </option>
-                                @endforeach
-                            @endif
-                        </select>
-                        <div class="input-group-append">
-                            <button class="btn btn-primary btn-sm btn-rounded font-weight-bold px-3" type="submit">
-                                <i class="fas fa-search mr-1"></i> Filter
-                            </button>
-                        </div>
-                    </div>
+                <form method="GET" action="{{ route('mkcpmk.index') }}" class="d-flex align-items-center" style="gap: 8px;">
+                    <select name="program_id" class="form-control form-control-sm" style="min-width: 180px; max-width: 220px; height: 34px; border-radius: 6px;" onchange="this.form['id_kurikulum'].value=''; this.form.submit()">
+                        @if(isset($programs))
+                            @foreach($programs as $prog)
+                                <option value="{{ $prog->ID_PRODI }}" {{ (request('program_id') == $prog->ID_PRODI || $selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
+                                    {{ $prog->NAMA_PRODI }}
+                                </option>
+                            @endforeach
+                        @endif
+                    </select>
+                    <select name="id_kurikulum" class="form-control form-control-sm" style="min-width: 160px; max-width: 200px; height: 34px; border-radius: 6px;" onchange="this.form.submit()">
+                        <option value="">-- Semua Kurikulum --</option>
+                        @if(isset($kurikulums))
+                            @foreach($kurikulums as $kur)
+                                <option value="{{ $kur->id }}" {{ (isset($selectedKurikulum) && ($selectedKurikulum == $kur->id || $selectedKurikulum == $kur->ID_KURIKULUM)) ? 'selected' : '' }}>
+                                    {{ $kur->NAMA_KURIKULUM }}
+                                </option>
+                            @endforeach
+                        @endif
+                    </select>
+                    <select name="tahun_akademik" class="form-control form-control-sm" style="min-width: 140px; max-width: 180px; height: 34px; border-radius: 6px;" onchange="this.form.submit()">
+                        @if(isset($tahunAkademikList))
+                            @foreach($tahunAkademikList as $ta)
+                                <option value="{{ $ta }}" {{ $selectedTahun == $ta ? 'selected' : '' }}>
+                                    T.A. {{ $ta }} {{ $ta == $currentTa ? '(Aktif)' : '' }}
+                                </option>
+                            @endforeach
+                        @endif
+                    </select>
+                    <button class="btn btn-primary btn-sm btn-rounded font-weight-bold px-3" type="submit" style="height: 34px; white-space: nowrap;">
+                        <i class="fas fa-search mr-1"></i> Filter
+                    </button>
                 </form>
             </div>
 

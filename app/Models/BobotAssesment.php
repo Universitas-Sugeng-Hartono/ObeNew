@@ -17,6 +17,7 @@ class BobotAssesment extends Model
         'tahun_akademik',
         'semester',
         'program_id',
+        'id_kurikulum',
     ];
 
     public function assesments()
@@ -27,5 +28,15 @@ class BobotAssesment extends Model
     public function subcpmks()
     {
         return $this->belongsTo(SubCPMK::class, 'id_sub_cpmk');
+    }
+
+    public function kurikulums()
+    {
+        return $this->belongsTo(Kurikulum::class, 'id_kurikulum', 'id');
+    }
+
+    public function kurikulum()
+    {
+        return $this->belongsTo(Kurikulum::class, 'id_kurikulum', 'id');
     }
 }

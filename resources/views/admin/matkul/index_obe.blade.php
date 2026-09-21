@@ -390,6 +390,7 @@
                         <form id="formAssesment">
                             <input type="hidden" name="id_matkul" id="assesment_id_matkul">
                             <input type="hidden" name="program_id" id="assesment_program_id">
+                            <input type="hidden" name="id_kurikulum" id="assesment_id_kurikulum">
                             <div class="form-group mb-2">
                                 <label class="small font-weight-bold">Nama Assesment (Ujian/Tugas)</label>
                                 <input type="text" name="nama_assesment" class="form-control form-control-sm" placeholder="Contoh: UTS, UAS, Tugas 1" required>
@@ -470,6 +471,7 @@
                 <form id="formBobotAssesment">
                     <input type="hidden" name="program_id" id="bobot_assesment_program_id">
                     <input type="hidden" name="id_matkul" id="bobot_assesment_id_matkul">
+                    <input type="hidden" name="id_kurikulum" id="bobot_assesment_id_kurikulum">
                     <div class="table-responsive" style="max-height: 450px; overflow-y: auto;">
                         <table class="table table-sm table-bordered text-center mb-0" id="tblBobotAssesmentMatrix">
                             <thead class="bg-success text-white">
@@ -880,8 +882,12 @@ $(document).ready(function() {
 
         $('#assesment_id_matkul').val(matkulId);
         $('#assesment_program_id').val(prodiId);
+        $('#assesment_id_kurikulum').val(kurikulumId);
         $('#modalAssesment .alert-placeholder').empty();
         $('#formAssesment')[0].reset();
+        $('#assesment_id_matkul').val(matkulId);
+        $('#assesment_program_id').val(prodiId);
+        $('#assesment_id_kurikulum').val(kurikulumId);
 
         loadAssesmentTable(matkulId, kurikulumId);
         $('#modalAssesment').modal('show');
@@ -915,6 +921,7 @@ $(document).ready(function() {
     $('#formAssesment').on('submit', function(e) {
         e.preventDefault();
         const matkulId = $('#assesment_id_matkul').val();
+        const prodiId = $('#assesment_program_id').val();
         const kurikulumId = $('#modalAssesment').data('kurikulum-id') || '';
         $.ajax({
             url: '/assesment',
@@ -924,6 +931,8 @@ $(document).ready(function() {
                 showAlert('modalAssesment', 'success', response.message);
                 $('#formAssesment')[0].reset();
                 $('#assesment_id_matkul').val(matkulId);
+                $('#assesment_program_id').val(prodiId);
+                $('#assesment_id_kurikulum').val(kurikulumId);
                 loadAssesmentTable(matkulId, kurikulumId);
             },
             error: function(xhr) {
@@ -944,6 +953,9 @@ $(document).ready(function() {
         $.ajax({
             url: `/assesment/${id}`,
             type: 'DELETE',
+            data: {
+                _token: '{{ csrf_token() }}'
+            },
             success: function(response) {
                 showAlert('modalAssesment', 'success', response.message);
                 loadAssesmentTable(matkulId, kurikulumId);
@@ -966,13 +978,13 @@ $(document).ready(function() {
         const kurikulumId = $(this).data('kurikulum-id');
         const kurikulumName = $(this).data('kurikulum-name');
 
-        $('#modalBobotAssesment').data('matkul-id', matkulId);
         $('#modalBobotAssesment').data('kurikulum-id', kurikulumId);
         $('#modalBobotAssesment .lbl-matkul').text(`${matkulKode} - ${matkulNama}`);
         populateMetadataHeaders('modalBobotAssesment', matkulKode, matkulNama, prodiName, kurikulumName);
 
         $('#bobot_assesment_program_id').val(prodiId);
         $('#bobot_assesment_id_matkul').val(matkulId);
+        $('#bobot_assesment_id_kurikulum').val(kurikulumId);
         $('#modalBobotAssesment .alert-placeholder').empty();
         $('#tblBobotAssesmentMatrix thead').empty();
         $('#tblBobotAssesmentMatrix tbody').html('<tr><td class="text-center p-3">Memuat Matriks...</td></tr>');
@@ -1148,11 +1160,12 @@ $(document).ready(function() {
             $('#tblBobotAssesmentMatrix tbody').html(bodyHtml);
 
             // ============================================================
-            // 3. Build Footer — Total per Sub-CPMK + Total per CPMK group
+            // 3. Build Footer — Total per Sub-CPMK + Akumulasi per CPMK group + Grand Total MK
             // ============================================================
+            // Baris 1 Footer: Total per Sub-CPMK
             let footerHtml = `
-                <tr style="background-color:#c3e6cb;">
-                    <td class="text-left align-middle font-weight-bold" style="font-size:12px; color:#155724;">
+                <tr style="background-color:#d1e7dd;" class="sub-total-row">
+                    <td class="text-left align-middle font-weight-bold" style="font-size:12px; color:#0f5132;">
                         <i class="fas fa-sigma mr-1"></i> Total per Sub-CPMK
                     </td>
             `;
@@ -1165,6 +1178,7 @@ $(document).ready(function() {
                 const bR = isLastOfGroup  ? '2px solid #1e7e34' : '1px solid #aed6b8';
 
                 const groupKode  = group ? group.kode : 'CPMK';
+                const groupId    = group ? group.id : '';
                 const groupBobot = group ? group.bobot : 1.0;
                 const groupPct   = group ? group.pct : 100;
 
@@ -1173,21 +1187,57 @@ $(document).ready(function() {
                         data-sub-id="${sub.id}"
                         data-sub-idx="${idx}"
                         data-sub-kode="${subKode}"
+                        data-cpmk-id="${groupId}"
                         data-cpmk-kode="${groupKode}"
                         data-cpmk-bobot="${groupBobot}"
                         data-cpmk-pct="${groupPct}"
-                        style="border-left:${bL}; border-right:${bR}; color:#155724; font-size:12px;">
-                        0.00%
+                        style="border-left:${bL}; border-right:${bR}; color:#0f5132; font-size:12px;">
+                        0.00
                     </td>
                 `;
             });
-            footerHtml += `
+            footerHtml += `</tr>`;
+
+            // Baris 2 Footer: Akumulasi per CPMK (Dibatasi Kuota Matriks CPMK)
+            let cpmkGroupFooterRow = `
+                <tr style="background-color:#e8f4fd; border-top: 2px solid #0d6efd;" class="cpmk-group-total-row">
+                    <td class="text-left align-middle font-weight-bold" style="font-size:12px; color:#084298;">
+                        <i class="fas fa-chart-pie mr-1"></i> Akumulasi per CPMK<br>
+                        <small class="text-muted font-weight-normal">(Batas Kuota Porsi Matriks)</small>
+                    </td>
+            `;
+            cpmkGroups.forEach(group => {
+                cpmkGroupFooterRow += `
+                    <td colspan="${group.subs.length}"
+                        class="text-center align-middle font-weight-bold cpmk-group-total-cell"
+                        data-cpmk-id="${group.id}"
+                        data-cpmk-kode="${group.kode}"
+                        data-cpmk-bobot="${group.bobot}"
+                        data-cpmk-pct="${group.pct}"
+                        data-cpmk-label="${group.bobotLabel || ''}"
+                        style="border: 2px solid #1e7e34; font-size:12.5px; padding: 6px;">
+                        0.00 / ${group.bobotLabel || group.bobot}
+                    </td>
+                `;
+            });
+            cpmkGroupFooterRow += `</tr>`;
+
+            // Baris 3 Footer: Total Seluruh Asesmen Mata Kuliah (Harus 100% / 1.0)
+            let grandTotalFooterRow = `
+                <tr style="background-color:#f8fafc; border-top: 2px solid #64748b;" class="grand-total-row">
+                    <td class="text-left align-middle font-weight-bold" style="font-size:12px; color:#1e293b;">
+                        <i class="fas fa-check-double mr-1 text-primary"></i> Total Asesmen MK
+                    </td>
+                    <td colspan="${orderedSubs.length}" class="text-center align-middle font-weight-bold grand-total-cell" style="font-size:13px; color:#1e293b; padding: 6px;">
+                        0.00 / 1.00 (100%)
+                    </td>
                 </tr>
             `;
+
             if ($('#tblBobotAssesmentMatrix tfoot').length === 0) {
                 $('#tblBobotAssesmentMatrix').append('<tfoot></tfoot>');
             }
-            $('#tblBobotAssesmentMatrix tfoot').html(footerHtml);
+            $('#tblBobotAssesmentMatrix tfoot').html(footerHtml + cpmkGroupFooterRow + grandTotalFooterRow);
 
             // Initial calculate totals
             calculateAllTotals();
@@ -1208,58 +1258,112 @@ $(document).ready(function() {
         const numCols = $('#tblBobotAssesmentMatrix tbody tr:first .input-matrix-bobot').length;
         if (!numCols) return;
 
+        let hasAnyValue = false;
+        let isDecimalMode = false;
+
+        // 1. Hitung total per kolom Sub-CPMK
         for (let colIdx = 0; colIdx < numCols; colIdx++) {
             let colTotal = 0;
-            let hasValue = false;
-            let isDecimalMode = false;
+            let colHasVal = false;
 
             $('#tblBobotAssesmentMatrix tbody tr').each(function() {
                 const $input = $(this).find('.input-matrix-bobot').eq(colIdx);
                 if ($input.length && $input.val() !== '') {
-                    const val = parseFloat($input.val()) || 0;
+                    const rawVal = $input.val().toString().replace(',', '.');
+                    const val = parseFloat(rawVal) || 0;
                     if (val > 0 && val <= 1) isDecimalMode = true;
                     colTotal += val;
-                    hasValue = true;
+                    colHasVal = true;
+                    hasAnyValue = true;
                 }
             });
 
             const $colCell = $('#tblBobotAssesmentMatrix tfoot td.col-total').eq(colIdx);
             if ($colCell.length) {
-                const cpmkKode  = $colCell.attr('data-cpmk-kode') || 'CPMK';
-                const rawBobot  = parseFloat($colCell.attr('data-cpmk-bobot'));
-                const rawPct    = parseFloat($colCell.attr('data-cpmk-pct'));
-
-                const cpmkBobot = isNaN(rawBobot) ? 1.0 : rawBobot;
-                const cpmkPct   = isNaN(rawPct) ? 100.0 : rawPct;
-
-                const limitStr = isDecimalMode ? `${cpmkBobot}` : `${cpmkPct}%`;
-
                 const displayVal = colTotal.toFixed(2) + (isDecimalMode ? '' : '%');
+                $colCell.text(displayVal);
+                $colCell.attr('data-calculated-total', colTotal.toFixed(4));
+            }
+        }
 
-                const isOverLimit = isDecimalMode ? (colTotal > (cpmkBobot + 0.0001)) : (colTotal > (cpmkPct + 0.001));
-                const isIdeal     = isDecimalMode
-                    ? (Math.abs(colTotal - cpmkBobot) < 0.001)
-                    : (Math.abs(colTotal - cpmkPct) < 0.1);
+        // 2. Hitung akumulasi gabungan Sub-CPMK per kelompok CPMK
+        let grandTotal = 0;
+        $('#tblBobotAssesmentMatrix tfoot td.cpmk-group-total-cell').each(function() {
+            const cpmkId    = $(this).attr('data-cpmk-id');
+            const cpmkKode  = $(this).attr('data-cpmk-kode') || 'CPMK';
+            const rawBobot  = parseFloat($(this).attr('data-cpmk-bobot'));
+            const rawPct    = parseFloat($(this).attr('data-cpmk-pct'));
 
-                // Reset inline color first
-                $colCell.css('color', '').css('background-color', '');
+            const cpmkBobot = isNaN(rawBobot) ? 1.0 : rawBobot;
+            const cpmkPct   = isNaN(rawPct) ? 100.0 : rawPct;
 
-                if (hasValue && isOverLimit) {
-                    $colCell.css({'color': '#721c24', 'background-color': '#f8d7da'});
-                    $colCell.html(`${displayVal}<br><small style="font-size:10px; font-weight:normal;">(Melebihi Kuota ${limitStr}!)</small>`);
-                    $colCell.attr('title', `Total bobot melebihi Kuota Porsi Matriks ${cpmkKode} (${limitStr})!`).tooltip({ boundary: 'window' });
-                } else if (hasValue && isIdeal) {
-                    $colCell.css({'color': '#155724', 'background-color': ''});
-                    $colCell.text(displayVal);
-                    $colCell.removeAttr('title');
-                } else if (hasValue) {
-                    $colCell.css({'color': '#856404', 'background-color': ''});
-                    $colCell.text(displayVal);
-                    $colCell.attr('title', `Total bobot belum mencapai Kuota Porsi Matriks ${cpmkKode} (${limitStr}).`).tooltip({ boundary: 'window' });
-                } else {
-                    $colCell.css({'color': '#6c757d', 'background-color': ''});
-                    $colCell.text(isDecimalMode ? '0.00' : '0.00%');
-                }
+            // Jumlahkan seluruh Sub-CPMK di bawah kelompok CPMK ini
+            let groupSum = 0;
+            let groupHasVal = false;
+            $('#tblBobotAssesmentMatrix tfoot td.col-total[data-cpmk-id="' + cpmkId + '"]').each(function() {
+                const subTot = parseFloat($(this).attr('data-calculated-total')) || 0;
+                groupSum += subTot;
+                if (subTot > 0) groupHasVal = true;
+            });
+
+            grandTotal += groupSum;
+            $(this).attr('data-group-sum', groupSum.toFixed(4));
+
+            const limitVal = isDecimalMode ? cpmkBobot : cpmkPct;
+            const limitStr = isDecimalMode ? `${cpmkBobot.toFixed(2)}` : `${cpmkPct}%`;
+            const displayGroupSum = isDecimalMode ? groupSum.toFixed(2) : (groupSum.toFixed(2) + '%');
+
+            const isOverLimit = isDecimalMode ? (groupSum > (cpmkBobot + 0.0001)) : (groupSum > (cpmkPct + 0.001));
+            const isIdeal     = isDecimalMode
+                ? (Math.abs(groupSum - cpmkBobot) < 0.001)
+                : (Math.abs(groupSum - cpmkPct) < 0.1);
+
+            // Reset styling
+            $(this).css({'color': '', 'background-color': ''});
+
+            if (groupHasVal && isOverLimit) {
+                $(this).css({'color': '#721c24', 'background-color': '#f8d7da'});
+                $(this).html(`<i class="fas fa-times-circle mr-1"></i> ${displayGroupSum} / ${limitStr}<br><span class="badge badge-danger">Melebihi Kuota ${cpmkKode}! (Maks: ${limitStr})</span>`);
+                $(this).attr('title', `Akumulasi Sub-CPMK untuk ${cpmkKode} (${displayGroupSum}) melebihi kuota porsi matriks (${limitStr})!`).tooltip({ boundary: 'window' });
+            } else if (groupHasVal && isIdeal) {
+                $(this).css({'color': '#155724', 'background-color': '#d1e7dd'});
+                $(this).html(`<i class="fas fa-check-circle mr-1"></i> ${displayGroupSum} / ${limitStr} <span class="badge badge-success ml-1">Pas (100%)</span>`);
+                $(this).removeAttr('title');
+            } else if (groupHasVal) {
+                const sisa = limitVal - groupSum;
+                const sisaStr = isDecimalMode ? sisa.toFixed(2) : (sisa.toFixed(2) + '%');
+                $(this).css({'color': '#856404', 'background-color': '#fff3cd'});
+                $(this).html(`${displayGroupSum} / ${limitStr} <span class="badge badge-warning text-dark ml-1">Sisa Kuota: ${sisaStr}</span>`);
+                $(this).attr('title', `Total belum memenuhi kuota ${limitStr}`).tooltip({ boundary: 'window' });
+            } else {
+                $(this).css({'color': '#475569', 'background-color': '#f8fafc'});
+                $(this).html(`0.00 / ${limitStr}`);
+                $(this).removeAttr('title');
+            }
+        });
+
+        // 3. Update Grand Total Keseluruhan Matkul
+        const $grandCell = $('#tblBobotAssesmentMatrix tfoot td.grand-total-cell');
+        if ($grandCell.length) {
+            const targetTotal = isDecimalMode ? 1.0 : 100.0;
+            const targetStr   = isDecimalMode ? '1.00 (100%)' : '100%';
+            const displayGrand = isDecimalMode ? grandTotal.toFixed(2) : (grandTotal.toFixed(2) + '%');
+
+            const isGrandOver  = isDecimalMode ? (grandTotal > (1.0 + 0.0001)) : (grandTotal > (100.0 + 0.001));
+            const isGrandIdeal = isDecimalMode ? (Math.abs(grandTotal - 1.0) < 0.001) : (Math.abs(grandTotal - 100.0) < 0.1);
+
+            if (hasAnyValue && isGrandOver) {
+                $grandCell.css({'color': '#721c24', 'background-color': '#f8d7da'});
+                $grandCell.html(`<i class="fas fa-exclamation-triangle mr-1"></i> Total MK: <strong>${displayGrand}</strong> / ${targetStr} <span class="badge badge-danger ml-2">Melebihi 100%!</span>`);
+            } else if (hasAnyValue && isGrandIdeal) {
+                $grandCell.css({'color': '#155724', 'background-color': '#d1e7dd'});
+                $grandCell.html(`<i class="fas fa-check-circle mr-1"></i> Total MK: <strong>${displayGrand}</strong> / ${targetStr} <span class="badge badge-success ml-2">Sempurna (100%)</span>`);
+            } else if (hasAnyValue) {
+                $grandCell.css({'color': '#856404', 'background-color': '#fff3cd'});
+                $grandCell.html(`Total MK: <strong>${displayGrand}</strong> / ${targetStr} <span class="badge badge-warning text-dark ml-2">Belum Mencapai 100%</span>`);
+            } else {
+                $grandCell.css({'color': '#64748b', 'background-color': '#f8fafc'});
+                $grandCell.html(`0.00 / ${targetStr}`);
             }
         }
     }
@@ -1273,43 +1377,55 @@ $(document).ready(function() {
     $('#formBobotAssesment').on('submit', function(e) {
         e.preventDefault();
         
-        // Validate Column Totals (Sub-CPMK)
         let isValid = true;
         let validationMsg = '';
-        const numCols = $('#tblBobotAssesmentMatrix tbody tr:first .input-matrix-bobot').length;
-        for (let colIdx = 0; colIdx < numCols; colIdx++) {
-            let colTotal = 0;
-            let hasValue = false;
-            let isDecimalMode = false;
 
-            $('#tblBobotAssesmentMatrix tbody tr').each(function() {
-                const $input = $(this).find('.input-matrix-bobot').eq(colIdx);
-                if ($input.length && $input.val() !== '') {
-                    const val = parseFloat($input.val()) || 0;
-                    if (val > 0 && val <= 1) isDecimalMode = true;
-                    colTotal += val;
-                    hasValue = true;
-                }
-            });
+        // Deteksi mode desimal vs persen
+        let isDecimalMode = false;
+        $('#tblBobotAssesmentMatrix tbody input.input-matrix-bobot').each(function() {
+            const rawVal = $(this).val().toString().replace(',', '.');
+            const val = parseFloat(rawVal) || 0;
+            if (val > 0 && val <= 1) isDecimalMode = true;
+        });
 
-            const $colCell  = $('#tblBobotAssesmentMatrix tfoot td.col-total').eq(colIdx);
-            const subKode   = $colCell.data('sub-kode') || (`Sub-CPMK #${colIdx + 1}`);
-            const cpmkKode  = $colCell.data('cpmk-kode') || 'CPMK';
-            const rawBobot  = parseFloat($colCell.data('cpmk-bobot'));
-            const rawPct    = parseFloat($colCell.data('cpmk-pct'));
+        // Validasi Akumulasi Gabungan Sub-CPMK per Kelompok CPMK
+        $('#tblBobotAssesmentMatrix tfoot td.cpmk-group-total-cell').each(function() {
+            const cpmkId    = $(this).attr('data-cpmk-id');
+            const cpmkKode  = $(this).attr('data-cpmk-kode') || 'CPMK';
+            const rawBobot  = parseFloat($(this).attr('data-cpmk-bobot'));
+            const rawPct    = parseFloat($(this).attr('data-cpmk-pct'));
 
             const cpmkBobot = isNaN(rawBobot) ? 1.0 : rawBobot;
             const cpmkPct   = isNaN(rawPct) ? 100.0 : rawPct;
+            const limitStr  = isDecimalMode ? `${cpmkBobot.toFixed(2)}` : `${cpmkPct}%`;
 
-            const limitStr = isDecimalMode ? `${cpmkBobot}` : `${cpmkPct}%`;
-            const isOverLimit = isDecimalMode ? (colTotal > (cpmkBobot + 0.0001)) : (colTotal > (cpmkPct + 0.001));
+            let groupSum = 0;
+            $('#tblBobotAssesmentMatrix tfoot td.col-total[data-cpmk-id="' + cpmkId + '"]').each(function() {
+                groupSum += parseFloat($(this).attr('data-calculated-total')) || 0;
+            });
 
-            if (hasValue && isOverLimit) {
+            const isOverLimit = isDecimalMode ? (groupSum > (cpmkBobot + 0.0001)) : (groupSum > (cpmkPct + 0.001));
+
+            if (groupSum > 0 && isOverLimit) {
                 isValid = false;
-                validationMsg += `Total bobot untuk Sub-CPMK <strong>${subKode}</strong> (${colTotal.toFixed(2)}) melebihi Kuota Porsi Matriks <strong>${cpmkKode}</strong> (${limitStr})!<br>`;
+                const groupDisplay = isDecimalMode ? groupSum.toFixed(2) : (groupSum.toFixed(2) + '%');
+                validationMsg += `Akumulasi seluruh Sub-CPMK di bawah <strong>${cpmkKode}</strong> (${groupDisplay}) melebihi Kuota Porsi Matriks (${limitStr})! Total gabungan semua Sub-CPMK di ${cpmkKode} tidak boleh melebihi ${limitStr}.<br>`;
             }
+        });
+
+        // Validasi Grand Total Keseluruhan Matkul
+        let grandTotal = 0;
+        $('#tblBobotAssesmentMatrix tfoot td.cpmk-group-total-cell').each(function() {
+            grandTotal += parseFloat($(this).attr('data-group-sum')) || 0;
+        });
+        const isGrandOver = isDecimalMode ? (grandTotal > (1.0 + 0.0001)) : (grandTotal > (100.0 + 0.001));
+        if (grandTotal > 0 && isGrandOver) {
+            isValid = false;
+            const grandDisplay = isDecimalMode ? grandTotal.toFixed(2) : (grandTotal.toFixed(2) + '%');
+            const grandLimit = isDecimalMode ? '1.00' : '100%';
+            validationMsg += `Total bobot seluruh asesmen mata kuliah (${grandDisplay}) melebihi 100% (${grandLimit})!<br>`;
         }
-        
+
         if (!isValid) {
             showAlert('modalBobotAssesment', 'danger', validationMsg);
             return;

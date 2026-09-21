@@ -131,18 +131,58 @@ class HasilController extends Controller
         return view('dosen.hasil.index', compact('students', 'programs'));
     }
 
-    public function show($nim)
+    public function show(Request $request, $nim)
     {
         // 1. Get the student details
         $mahasiswa = Mahasiswa::with('prodis')->where('nim', $nim)->firstOrFail();
         
+        // 2. Resolve kurikulum for student
+        $kurikulums = \App\Models\Kurikulum::where('ID_PRODI', $mahasiswa->prodi)->get();
+
+        $resolvedKurikulumId = $request->input('id_kurikulum');
+        if (!$resolvedKurikulumId) {
+            // Prioritas 1: kurikulum dari nilai asesmen yang sudah dimiliki mahasiswa ini
+            $resolvedKurikulumId = NilaiAssesment::where('nim', $nim)
+                ->whereNotNull('id_kurikulum')
+                ->latest('id')
+                ->value('id_kurikulum');
+        }
+        if (!$resolvedKurikulumId) {
+            // Prioritas 2: kurikulum dari kurikulum_matkul mata kuliah yang pernah dinilai
+            $gradedMatkulIds = NilaiAssesment::where('nim', $nim)
+                ->with('assesment')
+                ->get()
+                ->pluck('assesment.id_matkul')
+                ->filter()
+                ->unique();
+            if ($gradedMatkulIds->isNotEmpty()) {
+                $kmKurId = \App\Models\KurikulumMatkul::whereIn('id_matkul', $gradedMatkulIds)
+                    ->orWhereIn('id', $gradedMatkulIds)
+                    ->whereNotNull('id_kurikulum')
+                    ->value('id_kurikulum');
+                if ($kmKurId) {
+                    $resolvedKurikulumId = $kmKurId;
+                }
+            }
+        }
+        if (!$resolvedKurikulumId) {
+            // Prioritas 3: fallback ke kurikulum prodi terbaru / pertama
+            $resolvedKurikulumId = $kurikulums->last()->id ?? null;
+        }
+
+        $activeKurikulum = $kurikulums->firstWhere('id', $resolvedKurikulumId);
+
         // Build CPMK score map: [cpmk_id => score] and achievements list
         $cpmkScoreMap     = [];
         $cpmkAchievements = [];
         $processedCpmkIds = [];
 
-        // A. Process CPMKs defined for this student's program
-        $prodiCpmks = \App\Models\CPMK::where('program_id', $mahasiswa->prodi)->get();
+        // A. Process CPMKs defined for this student's program & curriculum
+        $cpmkQuery = \App\Models\CPMK::where('program_id', $mahasiswa->prodi);
+        if ($resolvedKurikulumId) {
+            $cpmkQuery->where('id_kurikulum', $resolvedKurikulumId);
+        }
+        $prodiCpmks = $cpmkQuery->get();
 
         foreach ($prodiCpmks as $cpmk) {
             $matkul = $this->getMatkulForCpmk($cpmk, $nim);
@@ -174,9 +214,30 @@ class HasilController extends Controller
             $matkul = \App\Models\Matkul::find($mkId);
             if (!$matkul) continue;
 
-            $mkCpmkIds = \App\Models\MKCPMK::where('id_mk', $mkId)->pluck('id_cpmk');
-            $directCpmkIds = \App\Models\CPMK::where('id_cpmk', $mkId)->pluck('id');
-            $subCpmkCpmkIds = \App\Models\SubCPMK::where('id_matkul', $mkId)->pluck('id_cpmk');
+            $mkCpmkQuery = \App\Models\MKCPMK::where('id_mk', $mkId);
+            if ($resolvedKurikulumId) {
+                $mkCpmkQuery->whereHas('cpmks', function($q) use ($resolvedKurikulumId) {
+                    $q->where('id_kurikulum', $resolvedKurikulumId);
+                });
+            }
+            $mkCpmkIds = $mkCpmkQuery->pluck('id_cpmk');
+
+            $directCpmkQuery = \App\Models\CPMK::where('id_cpmk', $mkId);
+            if ($resolvedKurikulumId) {
+                $directCpmkQuery->where('id_kurikulum', $resolvedKurikulumId);
+            }
+            $directCpmkIds = $directCpmkQuery->pluck('id');
+
+            $subCpmkQuery = \App\Models\SubCPMK::where('id_matkul', $mkId);
+            if ($resolvedKurikulumId) {
+                $subCpmkQuery->where(function($q) use ($resolvedKurikulumId) {
+                    $q->where('id_kurikulum', $resolvedKurikulumId)
+                      ->orWhereHas('cpmks', function($cq) use ($resolvedKurikulumId) {
+                          $cq->where('id_kurikulum', $resolvedKurikulumId);
+                      });
+                });
+            }
+            $subCpmkCpmkIds = $subCpmkQuery->pluck('id_cpmk');
             $allCpmkIds = $mkCpmkIds->merge($directCpmkIds)->merge($subCpmkCpmkIds)->filter()->unique();
 
             foreach ($allCpmkIds as $cpmkId) {
@@ -200,9 +261,13 @@ class HasilController extends Controller
             }
         }
 
-        // 3. Calculate CPL scores from CPMK scores via cpmk_cpl mapping
+        // 3. Calculate CPL scores from CPMK scores via cpmk_cpl mapping (filtered by kurikulum)
         $cplAchievements = collect();
-        $cpls = \App\Models\CPL::where('program_id', $mahasiswa->prodi)->get();
+        $cplQuery = \App\Models\CPL::where('program_id', $mahasiswa->prodi);
+        if ($resolvedKurikulumId) {
+            $cplQuery->where('id_kurikulum', $resolvedKurikulumId);
+        }
+        $cpls = $cplQuery->get();
 
         foreach ($cpls as $cpl) {
             $cpmkCplMappings = \App\Models\CPMKCPL::where('id_cpl', $cpl->id)->get();
@@ -252,9 +317,13 @@ class HasilController extends Controller
             }
         }
 
-        // 4. Calculate PL scores from CPL scores via cpl_pl mapping
+        // 4. Calculate PL scores from CPL scores via cpl_pl mapping (filtered by kurikulum)
         $plAchievements = [];
-        $pls = \App\Models\PL::where('program_id', $mahasiswa->prodi)->get();
+        $plQuery = \App\Models\PL::where('program_id', $mahasiswa->prodi);
+        if ($resolvedKurikulumId) {
+            $plQuery->where('id_kurikulum', $resolvedKurikulumId);
+        }
+        $pls = $plQuery->get();
 
         foreach ($pls as $pl) {
             $mappings = \App\Models\CPLPL::where('id_pl', $pl->id)->get();
@@ -279,7 +348,7 @@ class HasilController extends Controller
             }
         }
 
-        return view('dosen.hasil.show', compact('mahasiswa', 'cplAchievements', 'cpmkAchievements', 'plAchievements'));
+        return view('dosen.hasil.show', compact('mahasiswa', 'cplAchievements', 'cpmkAchievements', 'plAchievements', 'kurikulums', 'resolvedKurikulumId', 'activeKurikulum'));
     }
 
     /**

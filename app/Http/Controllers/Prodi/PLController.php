@@ -16,7 +16,7 @@ class PLController extends Controller
 {
     public function index(Request $request)
     {
-        $query = PL::with('kurikulums');
+        $query = PL::with(['kurikulums', 'programs', 'cpl_pls.cpls']);
 
         $userRole = session('siakad_user_role');
         $token = session('siakad_token');
@@ -84,8 +84,14 @@ class PLController extends Controller
             $selectedProdi = $request->get('program_id');
         }
 
-        if ($request->has('search') && !empty($request->search)) {
-            $query->where('jenis_pl', 'like', '%' . $request->search . '%');
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+            $query->where(function($q) use ($search) {
+                $q->where('kode_pl', 'like', "%{$search}%")
+                  ->orWhere('jenis_pl', 'like', "%{$search}%")
+                  ->orWhere('deskripsi_pl', 'like', "%{$search}%")
+                  ->orWhere('capaian_pl', 'like', "%{$search}%");
+            });
         }
 
         $kurikulumQuery = \App\Models\Kurikulum::query();
@@ -97,8 +103,17 @@ class PLController extends Controller
         $kurikulums = $kurikulumQuery->get();
 
         $selectedKurikulum = $request->get('id_kurikulum');
-        if (!$request->has('id_kurikulum') && $kurikulums->isNotEmpty()) {
+        if ($selectedKurikulum && $kurikulums->isNotEmpty()) {
+            $isValid = $kurikulums->contains(function($k) use ($selectedKurikulum) {
+                return $k->id == $selectedKurikulum || $k->ID_KURIKULUM == $selectedKurikulum;
+            });
+            if (!$isValid) {
+                $selectedKurikulum = $kurikulums->first()->id;
+            }
+        } elseif (!$request->has('id_kurikulum') && $kurikulums->isNotEmpty()) {
             $selectedKurikulum = $kurikulums->first()->id;
+        } elseif ($kurikulums->isEmpty()) {
+            $selectedKurikulum = null;
         }
 
         if ($selectedKurikulum) {
@@ -110,9 +125,49 @@ class PLController extends Controller
             }
         }
 
-        $data = $query->get();
+        $data = $query->orderBy('kode_pl')->get();
 
-        return view('prodi.pl.index', compact('data', 'kurikulums', 'selectedKurikulum', 'programs', 'selectedProdi'));
+        // Calculate KPI Metrics for PL
+        $kpiTotalPl = $data->count();
+        $kpiProdiPl = $data->filter(function($item) {
+            return strtolower($item->jenis_pl) === 'prodi';
+        })->count();
+        $kpiFakultasPl = $data->filter(function($item) {
+            return in_array(strtolower($item->jenis_pl), ['fakultas', 'universitas']);
+        })->count();
+        $kpiMappedPl = $data->filter(function($item) {
+            return $item->cpl_pls && $item->cpl_pls->count() > 0;
+        })->count();
+
+        $activeKurikulumName = null;
+        if ($selectedKurikulum) {
+            $activeKur = $kurikulums->first(function($k) use ($selectedKurikulum) {
+                return $k->id == $selectedKurikulum || $k->ID_KURIKULUM == $selectedKurikulum;
+            });
+            $activeKurikulumName = $activeKur ? $activeKur->NAMA_KURIKULUM : null;
+        }
+
+        $activeProdiName = null;
+        if ($selectedProdi && isset($programs)) {
+            $activePr = $programs->first(function($p) use ($selectedProdi) {
+                return $p->ID_PRODI == $selectedProdi;
+            });
+            $activeProdiName = $activePr ? $activePr->NAMA_PRODI : null;
+        }
+
+        return view('prodi.pl.index', compact(
+            'data',
+            'kurikulums',
+            'selectedKurikulum',
+            'programs',
+            'selectedProdi',
+            'kpiTotalPl',
+            'kpiProdiPl',
+            'kpiFakultasPl',
+            'kpiMappedPl',
+            'activeKurikulumName',
+            'activeProdiName'
+        ));
     }
 
     public function create(Request $request)

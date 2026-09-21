@@ -62,6 +62,7 @@
                             <thead class="bg-light font-weight-bold text-dark" style="color: #000; border-bottom: 2px solid #ced4da;">
                                 <tr>
                                     <th style="color: #000;" class="font-weight-bold">Program Studi</th>
+                                    <th style="color: #000;" class="font-weight-bold">Kurikulum</th>
                                     <th style="color: #000;" class="font-weight-bold">Mata Kuliah</th>
                                     <th class="text-center font-weight-bold" width="8%" style="color: #000;">Semester</th>
                                     <th style="color: #000;" class="font-weight-bold">Sub CPMK Target</th>
@@ -74,6 +75,9 @@
                                 @forelse ($data as $item)
                                 <tr>
                                     <td>{{ $item->subcpmks->prodis->NAMA_PRODI ?? '-' }}</td>
+                                    <td>
+                                        <span class="badge badge-info">{{ $item->kurikulums->NAMA_KURIKULUM ?? ($item->subcpmks->kurikulums->NAMA_KURIKULUM ?? ($item->assesments->kurikulums->NAMA_KURIKULUM ?? '-')) }}</span>
+                                    </td>
                                     <td>{{ $item->assesments->matkuls->kode_mk ?? '-' }} - {{ $item->assesments->matkuls->nama_mk ?? '-' }}</td>
                                     <td class="text-center align-middle">
                                         <span class="badge badge-dark px-2 py-1 font-weight-bold" style="background-color: #212529 !important; color: #ffffff !important; font-size: 12px; border-radius: 4px;">
@@ -93,7 +97,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="7" class="text-center">Tidak ada data.</td>
+                                    <td colspan="8" class="text-center">Tidak ada data.</td>
                                 </tr>
                                 @endforelse
                             </tbody>

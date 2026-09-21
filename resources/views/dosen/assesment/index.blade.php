@@ -59,6 +59,7 @@
                             <thead>
                                 <tr>
                                     <th>Program Studi</th>
+                                    <th>Kurikulum</th>
                                     <th>Mata Kuliah</th>
                                     <th>Nama Assesment</th>
                                     <th>Aksi</th>
@@ -68,6 +69,9 @@
                                 @forelse ($data as $item)
                                 <tr>
                                     <td>{{ $item->prodis->NAMA_PRODI ?? '-' }}</td>
+                                    <td>
+                                        <span class="badge badge-info">{{ $item->kurikulums->NAMA_KURIKULUM ?? ($item->matkuls->kurikulums->NAMA_KURIKULUM ?? '-') }}</span>
+                                    </td>
                                     <td>{{ $item->matkuls->kode_mk ?? '-' }} - {{ $item->matkuls->nama_mk ?? '-' }}</td>
                                     <td>{{ $item->nama_assesment }}</td>
                                     <td>
@@ -80,7 +84,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="4" class="text-center">Tidak ada data.</td>
+                                    <td colspan="5" class="text-center">Tidak ada data.</td>
                                 </tr>
                                 @endforelse
                             </tbody>

@@ -52,13 +52,11 @@
                 </div>
 
                 {{-- Right: Filter Form --}}
-                <form method="GET" action="{{ route('cplpl.index') }}" class="form-inline ml-auto">
-                    <div class="input-group">
-                        {{-- Dropdown Prodi --}}
-                        <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2 shadow-sm" style="border-radius: 8px; min-width: 200px;" onchange="this.form.submit()" {{ isset($programs) && count($programs) == 1 ? 'disabled' : '' }}>
-                            @if(!isset($programs) || count($programs) > 1)
-                                <option value="">- Pilih Program Studi -</option>
-                            @endif
+                <form method="GET" action="{{ route('cplpl.index') }}" class="d-flex align-items-center" style="gap: 8px;">
+                    {{-- Dropdown Prodi --}}
+                    @if(isset($programs) && count($programs) > 1)
+                        <select name="program_id" class="form-control form-control-sm" style="min-width: 180px; max-width: 220px; height: 34px; border-radius: 6px;" onchange="this.form['id_kurikulum'].value=''; this.form.submit()">
+                            <option value="">- Pilih Program Studi -</option>
                             @if(isset($programs))
                                 @foreach($programs as $prog)
                                     <option value="{{ $prog->ID_PRODI }}" {{ (request('program_id') == $prog->ID_PRODI || $selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
@@ -67,26 +65,25 @@
                                 @endforeach
                             @endif
                         </select>
-                        @if(isset($programs) && count($programs) == 1)
-                            <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+                    @else
+                        <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+                    @endif
+
+                    {{-- Dropdown Kurikulum --}}
+                    <select name="id_kurikulum" class="form-control form-control-sm" style="min-width: 160px; max-width: 200px; height: 34px; border-radius: 6px;" onchange="this.form.submit()">
+                        <option value="">-- Semua Kurikulum --</option>
+                        @if(isset($kurikulums))
+                            @foreach($kurikulums as $kur)
+                                <option value="{{ $kur->id }}" {{ (isset($selectedKurikulum) && ($selectedKurikulum == $kur->id || $selectedKurikulum == $kur->ID_KURIKULUM)) ? 'selected' : '' }}>
+                                    {{ $kur->NAMA_KURIKULUM }}
+                                </option>
+                            @endforeach
                         @endif
+                    </select>
 
-                        {{-- Dropdown Kurikulum --}}
-                        <select name="id_kurikulum" class="form-control form-control-sm bg-light text-dark font-weight-bold border-0 mr-2 shadow-sm" style="border-radius: 8px; min-width: 190px;" onchange="this.form.submit()">
-                            <option value="">-- Semua Kurikulum --</option>
-                            @if(isset($kurikulums))
-                                @foreach($kurikulums as $kur)
-                                    <option value="{{ $kur->id }}" {{ (isset($selectedKurikulum) && ($selectedKurikulum == $kur->id || $selectedKurikulum == $kur->ID_KURIKULUM)) ? 'selected' : '' }}>
-                                        {{ $kur->NAMA_KURIKULUM }}
-                                    </option>
-                                @endforeach
-                            @endif
-                        </select>
-
-                        <button class="btn btn-primary btn-sm btn-rounded font-weight-bold px-3 shadow-sm" type="submit">
-                            <i class="fas fa-filter mr-1"></i> Filter
-                        </button>
-                    </div>
+                    <button class="btn btn-primary btn-sm btn-rounded font-weight-bold px-3 shadow-sm" type="submit" style="height: 34px; white-space: nowrap;">
+                        <i class="fas fa-filter mr-1"></i> Filter
+                    </button>
                 </form>
             </div>
 

@@ -145,10 +145,10 @@ class MKCPMKController extends Controller
                     $q->where('semester', $selectedSemester)
                       ->orWhereNull('semester');
                 });
-        } else {
-            $mappingsQuery->where(function ($q) use ($selectedTahun) {
-                $q->where('tahun_akademik', $selectedTahun)
-                  ->orWhereNull('tahun_akademik');
+        } elseif ($kurikulumObj) {
+            $mappingsQuery->where(function ($q) use ($kurikulumObj) {
+                $q->where('id_kurikulum', $kurikulumObj->id)
+                  ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM);
             });
         }
 
@@ -251,12 +251,18 @@ class MKCPMKController extends Controller
                     ->delete();
 
                 if ($bobot > 0) {
+                    $kurIdToSave = $request->input('id_kurikulum');
+                    if (!$kurIdToSave) {
+                        $cpmkObj = CPMK::find($idCpmk);
+                        $kurIdToSave = $cpmkObj ? $cpmkObj->id_kurikulum : null;
+                    }
                     MKCPMK::create([
                         'id_mk' => $idMk,
                         'id_cpmk' => $idCpmk,
                         'tahun_akademik' => $selectedTahun,
                         'semester' => $selectedSemester,
                         'program_id' => $itemProgramId,
+                        'id_kurikulum' => $kurIdToSave,
                         'bobot' => $bobot
                     ]);
                 }
