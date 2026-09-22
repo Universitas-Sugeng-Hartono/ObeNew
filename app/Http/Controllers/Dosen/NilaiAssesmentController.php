@@ -33,6 +33,9 @@ class NilaiAssesmentController extends Controller
         $userName = session('siakad_user_name');
         $dosenNip = session('siakad_user_nidn');
 
+        $tahunAjaran = $request->tahun_ajaran ?? Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $semesterSetting = $request->semester ?? Setting::getByKey('aktif_semester', 'Ganjil');
+
         $prodiId = session('siakad_user_prodi_id');
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
@@ -40,15 +43,13 @@ class NilaiAssesmentController extends Controller
             $programs = Prodi::getFacultyProdisForDekan();
             $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
         } elseif ($userRole == 5) {
-            $taughtMatkuls = Matkul::getTaughtMatkulCodes();
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes($tahunAjaran, $semesterSetting);
             $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->filter()->unique()->toArray();
             $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
         } else {
             $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
         }
 
-        $tahunAjaran = $request->tahun_ajaran ?? Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-        $semesterSetting = Setting::getByKey('aktif_semester', 'Ganjil');
 
         $taughtMatkuls = ($userRole == 5) ? ($taughtMatkuls ?? []) : [];
 
@@ -306,37 +307,7 @@ class NilaiAssesmentController extends Controller
         // If user is Dosen (Role 5), filter prodis and matkuls!
         $taughtMatkuls = [];
         if ($userRole == 5) {
-            if ($token) {
-                try {
-                    $tahunAjaranSetting = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-                    $semesterSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
-                    $response = Http::withToken($token)
-                        ->acceptJson()
-                        ->get('http://127.0.0.1:8081/api/lecturer-courses', [
-                            'tahun_ajaran' => $tahunAjaranSetting,
-                            'semester' => $semesterSetting
-                        ]);
-
-                    if ($response->successful()) {
-                        $siakadCourses = $response->json('data') ?? [];
-                        \App\Models\Matkul::syncTaughtCourses($siakadCourses);
-                        $taughtMatkuls = array_column($siakadCourses, 'code');
-                    }
-                } catch (\Exception $e) {
-                    \Log::error('Gagal mengambil mata kuliah dosen dari SIAKAD: ' . $e->getMessage());
-                }
-            }
-
-            if (empty($taughtMatkuls)) {
-                $dosenNip = session('siakad_user_nidn');
-                if ($dosenNip) {
-                    $normalizedNip = ltrim($dosenNip, '0');
-                    $dosen = Dosen::whereRaw("TRIM(LEADING '0' FROM nip) = ?", [$normalizedNip])->first();
-                    if ($dosen) {
-                        $taughtMatkuls = DosenMatkul::where('nip', $dosen->nip)->pluck('kode_mk')->toArray();
-                    }
-                }
-            }
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes($tahunAjaran, request('semester') ?? Setting::getByKey('aktif_semester', 'Ganjil'));
             
             // Filter programs based on prodis of taught courses
             $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->unique()->toArray();
@@ -562,7 +533,7 @@ class NilaiAssesmentController extends Controller
         $token = session('siakad_token');
         $userRole = session('siakad_user_role');
         $tahunAjaran = $request->query('tahun_ajaran') ?? Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-        $semesterSetting = Setting::getByKey('aktif_semester', 'Ganjil');
+        $semesterSetting = $request->query('semester') ?? Setting::getByKey('aktif_semester', 'Ganjil');
 
         $taughtMatkuls = [];
         if ($userRole == 5) {
@@ -609,7 +580,7 @@ class NilaiAssesmentController extends Controller
     {
         $token = session('siakad_token');
         $tahunAjaran = $request->query('tahun_ajaran') ?? Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-        $semesterSetting = Setting::getByKey('aktif_semester', 'Ganjil');
+        $semesterSetting = $request->query('semester') ?? Setting::getByKey('aktif_semester', 'Ganjil');
 
         $matkul = Matkul::find($id_matkul);
         if (!$matkul) {

@@ -25,6 +25,15 @@ class NilaiController extends Controller
         $query = Nilai::with('mahasiswas', 'matkuls', 'dosenmatkuls');
         $programs = collect();
 
+        $currentTa = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $selectedTahun = $request->get('tahun_akademik', $currentTa);
+        $selectedSemester = $request->get('semester', '');
+        
+        $dbYears = \App\Models\BobotAssesment::whereNotNull('tahun_akademik')->pluck('tahun_akademik')->unique()->toArray();
+        $defaultYears = ['2023/2024', '2024/2025', '2025/2026', '2026/2027', $currentTa];
+        $tahunAkademikList = array_values(array_unique(array_merge($defaultYears, $dbYears)));
+        sort($tahunAkademikList);
+
         if ((int)$userRole === 17) {
             $programs = \App\Models\Prodi::getFacultyProdisForDekan();
             $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
@@ -53,35 +62,7 @@ class NilaiController extends Controller
                 });
             }
         } elseif ($userRole == 5) {
-            $taughtMatkuls = [];
-            if ($token) {
-                try {
-                    $tahunAjaranSetting = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-                    $semesterSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
-                    $response = Http::withToken($token)
-                        ->acceptJson()
-                        ->get('http://127.0.0.1:8081/api/lecturer-courses', [
-                            'tahun_ajaran' => $tahunAjaranSetting,
-                            'semester' => $semesterSetting
-                        ]);
-
-                    if ($response->successful()) {
-                        $siakadCourses = $response->json('data') ?? [];
-                        \App\Models\Matkul::syncTaughtCourses($siakadCourses);
-                        $taughtMatkuls = array_column($siakadCourses, 'code');
-                    }
-                } catch (\Exception $e) {
-                    \Log::error('Gagal mengambil matkul dosen di NilaiController: ' . $e->getMessage());
-                }
-            }
-
-            if (empty($taughtMatkuls) && $dosenNip) {
-                $normalizedNip = ltrim($dosenNip, '0');
-                $dosen = \App\Models\Dosen::whereRaw("TRIM(LEADING '0' FROM nip) = ?", [$normalizedNip])->first();
-                if ($dosen) {
-                    $taughtMatkuls = DosenMatkul::where('nip', $dosen->nip)->pluck('kode_mk')->toArray();
-                }
-            }
+            $taughtMatkuls = \App\Models\Matkul::getTaughtMatkulCodes($selectedTahun, $selectedSemester);
 
             if (!empty($taughtMatkuls)) {
                 $query->whereIn('kode_mk', $taughtMatkuls);
@@ -102,7 +83,7 @@ class NilaiController extends Controller
             ->simplePaginate(15)
             ->withQueryString();
 
-        return view('dosen.nilai.index', compact('data', 'search', 'programs', 'selectedProdi'));
+        return view('dosen.nilai.index', compact('data', 'search', 'programs', 'selectedProdi', 'tahunAkademikList', 'selectedTahun', 'selectedSemester'));
     }
 
     public function syncFromAPI()

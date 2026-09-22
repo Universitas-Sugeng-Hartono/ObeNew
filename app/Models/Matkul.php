@@ -90,7 +90,7 @@ class Matkul extends Model
         }
     }
 
-    public static function getTaughtMatkulCodes()
+    public static function getTaughtMatkulCodes($tahunAkademik = null, $semester = null)
     {
         $token = session('siakad_token');
         $dosenNip = session('siakad_user_nidn');
@@ -98,8 +98,11 @@ class Matkul extends Model
         $taughtMatkuls = [];
         if ($token) {
             try {
-                $tahunAjaranSetting = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-                $semesterSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+                $tahunAjaranSetting = !empty($tahunAkademik) ? $tahunAkademik : \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+                $semesterSetting = !empty($semester) ? $semester : \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
+                if (is_numeric($semesterSetting)) {
+                    $semesterSetting = ((int)$semesterSetting % 2 != 0) ? 'Ganjil' : 'Genap';
+                }
                 $response = \Illuminate\Support\Facades\Http::withToken($token)
                     ->acceptJson()
                     ->get('http://127.0.0.1:8081/api/lecturer-courses', [

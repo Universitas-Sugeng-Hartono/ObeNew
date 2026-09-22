@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\{
     CPL, CPMK, SubCPMK, Hasil, Mahasiswa, Matkul, Prodi, Dosen, 
     Assesment, NilaiAssesment, Setting, MKCPMK, CPMKCPL, MKCPL,
-    Kurikulum, KurikulumMatkul, PL, CPLPL
+    Kurikulum, KurikulumMatkul, PL, CPLPL, BobotAssesment
 };
 use Illuminate\Http\Request;
 use DB;
@@ -75,6 +75,10 @@ class EvaluasiCPLController extends Controller
         if (!$activeTab) {
             if ($request->has('id_cpl')) {
                 $activeTab = 'analisis-cpl';
+            } elseif ($request->has('id_cpmk')) {
+                $activeTab = 'analisis-cpmk';
+            } elseif ($request->has('id_sub_mk') || $request->has('id_subcpmk')) {
+                $activeTab = 'analisis-subcpmk';
             } elseif ($request->has('nim')) {
                 $activeTab = 'analisis-mhs';
             } elseif ($request->has('id_matkul')) {
@@ -167,12 +171,77 @@ class EvaluasiCPLController extends Controller
             }
         }
 
-        // 3. Data Mahasiswa & Dosen
+        // 3. Data Mahasiswa & Dosen (Dinamis tersaring per Kurikulum, Angkatan, dan Tahun Akademik)
         $mhsQuery = Mahasiswa::where('prodi', $selectedProdi);
+
+        // Jika filter Angkatan spesifik dipilih
         if ($selectedAngkatan !== 'all') {
             $mhsQuery->where('angkatan', $selectedAngkatan);
+        } elseif ($selectedKurikulum !== 'all') {
+            // Pemetaan kurikulum ke mahasiswa:
+            // 1. Mahasiswa yang memiliki nilai asesmen pada kurikulum ini
+            $nimsInKurikulum = NilaiAssesment::where('id_kurikulum', $selectedKurikulum)
+                ->where('program_id', $selectedProdi)
+                ->whereNotNull('nilai')
+                ->distinct('nim')
+                ->pluck('nim')
+                ->toArray();
+
+            // 2. Pemetaan angkatan berbasis kurikulum aktif
+            $kurName = $kurikulumObj ? $kurikulumObj->NAMA_KURIKULUM : '';
+            preg_match('/\b(20\d{2})\b/', $kurName, $kmYearMatch);
+            $targetAngkatans = [];
+            if (!empty($kmYearMatch[1])) {
+                $baseYear = (int)$kmYearMatch[1];
+                if ($baseYear == 2026) {
+                    $targetAngkatans = ['2026'];
+                } elseif ($baseYear == 2024) {
+                    $targetAngkatans = ['2024', '2025'];
+                } elseif ($baseYear == 2022) {
+                    $targetAngkatans = ['2022', '2023'];
+                } else {
+                    $targetAngkatans = [(string)$baseYear];
+                }
+            }
+
+            $mhsQuery->where(function($q) use ($nimsInKurikulum, $targetAngkatans) {
+                if (!empty($nimsInKurikulum)) {
+                    $q->whereIn('nim', $nimsInKurikulum);
+                }
+                if (!empty($targetAngkatans)) {
+                    if (!empty($nimsInKurikulum)) {
+                        $q->orWhereIn('angkatan', $targetAngkatans);
+                    } else {
+                        $q->whereIn('angkatan', $targetAngkatans);
+                    }
+                }
+            });
         }
-        $students = $mhsQuery->get();
+
+        // Jika filter Tahun Akademik spesifik dipilih (misal 2024/2025)
+        if ($selectedTahunAkademik !== 'all') {
+            $nimsInTa = NilaiAssesment::where('tahun_ajaran', $selectedTahunAkademik)
+                ->where('program_id', $selectedProdi)
+                ->whereNotNull('nilai')
+                ->distinct('nim')
+                ->pluck('nim')
+                ->toArray();
+
+            preg_match('/^(\d{4})/', $selectedTahunAkademik, $taYearMatch);
+            if (!empty($taYearMatch[1])) {
+                $maxEntryYear = (int)$taYearMatch[1];
+                $mhsQuery->where(function($q) use ($nimsInTa, $maxEntryYear) {
+                    if (!empty($nimsInTa)) {
+                        $q->whereIn('nim', $nimsInTa)
+                          ->orWhere('angkatan', '<=', $maxEntryYear);
+                    } else {
+                        $q->where('angkatan', '<=', $maxEntryYear);
+                    }
+                });
+            }
+        }
+
+        $students = $mhsQuery->orderBy('nim', 'asc')->get();
         $dosens   = Dosen::all();
 
         // Pilihan Tahun Akademik secara dinamis dari Settings & DB
@@ -191,7 +260,71 @@ class EvaluasiCPLController extends Controller
             ->values()
             ->toArray();
 
-        $years = !empty($dbYears) ? $dbYears : [2022, 2023, 2024, 2025, 2026];
+        // Tentukan tahun awal dan batas masa berlaku kurikulum aktif
+        $baseKurikulumYear = null;
+        $endKurikulumYear = null;
+        if ($selectedKurikulum !== 'all' && $kurikulumObj) {
+            preg_match('/\b(20\d{2})\b/', $kurikulumObj->NAMA_KURIKULUM, $kmYearMatch);
+            if (!empty($kmYearMatch[1])) {
+                $baseKurikulumYear = (int)$kmYearMatch[1];
+            }
+
+            // Cari kurikulum berikutnya yang lebih baru dan memiliki CPL/MK aktif
+            $nextKur = Kurikulum::where('ID_PRODI', $selectedProdi)
+                ->where('id', '!=', $selectedKurikulum)
+                ->get()
+                ->filter(function($other) use ($baseKurikulumYear) {
+                    preg_match('/\b(20\d{2})\b/', $other->NAMA_KURIKULUM, $om);
+                    $hasCplOrMk = CPL::where('id_kurikulum', $other->id)->count() > 0 
+                        || KurikulumMatkul::where('id_kurikulum', $other->id)->count() > 0;
+                    return !empty($om[1]) && (int)$om[1] > $baseKurikulumYear && $hasCplOrMk;
+                })
+                ->sortBy(function($other) {
+                    preg_match('/\b(20\d{2})\b/', $other->NAMA_KURIKULUM, $om);
+                    return (int)$om[1];
+                })
+                ->first();
+
+            if ($nextKur) {
+                preg_match('/\b(20\d{2})\b/', $nextKur->NAMA_KURIKULUM, $nom);
+                if (!empty($nom[1])) {
+                    $endKurikulumYear = (int)$nom[1] - 1;
+                }
+            }
+        }
+
+        // Tentukan batas maksimal angkatan berdasarkan Tahun Akademik yang dipilih (jika ada)
+        $maxAngkatanInTa = null;
+        if ($selectedTahunAkademik !== 'all') {
+            preg_match('/^(\d{4})/', $selectedTahunAkademik, $taYearMatch);
+            if (!empty($taYearMatch[1])) {
+                $maxAngkatanInTa = (int)$taYearMatch[1];
+            }
+        }
+
+        // Tentukan angkatan yang ditampilkan:
+        // HANYA angkatan yang SUDAH ADA di database mahasiswa (tidak memunculkan tahun masa depan seperti 2028/2029 yang belum ada mahasiswanya)
+        if ($baseKurikulumYear) {
+            $filteredYears = array_values(array_filter($dbYears, function($y) use ($baseKurikulumYear, $endKurikulumYear) {
+                $yInt = (int)$y;
+                if ($yInt < $baseKurikulumYear) return false;
+                if ($endKurikulumYear !== null && $yInt > $endKurikulumYear) return false;
+                return true;
+            }));
+            $years = !empty($filteredYears) ? $filteredYears : [$baseKurikulumYear];
+        } else {
+            $years = !empty($dbYears) ? $dbYears : [2022, 2023, 2024, 2025, 2026];
+        }
+
+        // Pembagian Siklus Multi-Tahun
+        if (count($years) >= 2) {
+            $midYearIdx = (int)ceil(count($years) / 2);
+            $siklus1Years = array_values(array_slice($years, 0, $midYearIdx));
+            $siklus2Years = array_values(array_slice($years, $midYearIdx));
+        } else {
+            $siklus1Years = $years;
+            $siklus2Years = [];
+        }
 
         $tahunanMatrix = [];
         $tahunanAvgPerCpl = [];
@@ -219,23 +352,45 @@ class EvaluasiCPLController extends Controller
             $assIds = Assesment::whereIn('id_matkul', $cplTargetMks)->pluck('id');
 
             foreach ($years as $yr) {
+                // Jika tahun angkatan melebihi Tahun Akademik yang dipilih, mahasiswa belum aktif/masuk
+                if ($maxAngkatanInTa !== null && (int)$yr > $maxAngkatanInTa) {
+                    $tahunanMatrix[$cpl->id][$yr] = null;
+                    continue;
+                }
+
                 $nims = Mahasiswa::where('prodi', $selectedProdi)
                     ->where('angkatan', $yr)
                     ->pluck('nim');
 
                 $avgScore = null;
                 if ($nims->isNotEmpty()) {
-                    $avgHasil = Hasil::whereIn('nim', $nims)
-                        ->where('id_cpl', $cpl->id)
-                        ->avg('nilai_cpl');
+                    $hasilQuery = Hasil::whereIn('nim', $nims)->where('id_cpl', $cpl->id);
+                    if ($selectedTahunAkademik !== 'all') {
+                        preg_match('/^(\d{4})/', $selectedTahunAkademik, $taYearMatch);
+                        $taYearVal = $taYearMatch[1] ?? $selectedTahunAkademik;
+                        $hasilQuery->where(function($hq) use ($selectedTahunAkademik, $taYearVal) {
+                            $hq->where('tahun_akademik', $selectedTahunAkademik)
+                               ->orWhere('tahun_akademik', $taYearVal)
+                               ->orWhere('tahun_akademik', '<=', $taYearVal);
+                        });
+                    }
+                    $avgHasil = $hasilQuery->avg('nilai_cpl');
 
                     if ($avgHasil !== null) {
                         $avgScore = $avgHasil;
                     } elseif ($assIds->isNotEmpty()) {
-                        $avgScore = NilaiAssesment::whereIn('id_assesment', $assIds)
+                        $naQuery = NilaiAssesment::whereIn('id_assesment', $assIds)
                             ->whereIn('nim', $nims)
-                            ->whereNotNull('nilai')
-                            ->avg('nilai');
+                            ->whereNotNull('nilai');
+                        if ($selectedTahunAkademik !== 'all') {
+                            $naQuery->where(function($nq) use ($selectedTahunAkademik, $maxAngkatanInTa) {
+                                $nq->where('tahun_ajaran', $selectedTahunAkademik);
+                                if ($maxAngkatanInTa !== null) {
+                                    $nq->orWhereRaw("CAST(SUBSTRING(tahun_ajaran, 1, 4) AS UNSIGNED) <= ?", [$maxAngkatanInTa]);
+                                }
+                            });
+                        }
+                        $avgScore = $naQuery->avg('nilai');
                     }
                 }
 
@@ -253,18 +408,6 @@ class EvaluasiCPLController extends Controller
         }
 
         // 5. Evaluasi CPL Tiap Siklus Multi-Tahun
-        if (count($years) >= 2) {
-            $midYearIdx = (int)ceil(count($years) / 2);
-            $siklus1Years = array_values(array_slice($years, 0, $midYearIdx));
-            $siklus2Years = array_values(array_slice($years, $midYearIdx));
-            if (empty($siklus2Years)) {
-                $siklus2Years = $siklus1Years;
-            }
-        } else {
-            $siklus1Years = !empty($years) ? $years : [2024, 2025];
-            $siklus2Years = !empty($years) ? $years : [2025, 2026];
-        }
-
         $siklusMatrix = [];
         foreach ($cpls as $cpl) {
             $scores1 = [];
@@ -346,10 +489,18 @@ class EvaluasiCPLController extends Controller
                     if ($assIdsSem->isEmpty()) {
                         $valSem = null;
                     } else {
-                        $avgSem = NilaiAssesment::whereIn('id_assesment', $assIdsSem)
+                        $naSemQuery = NilaiAssesment::whereIn('id_assesment', $assIdsSem)
                             ->whereIn('nim', $studentNims)
-                            ->whereNotNull('nilai')
-                            ->avg('nilai');
+                            ->whereNotNull('nilai');
+                        if ($selectedTahunAkademik !== 'all') {
+                            $naSemQuery->where(function($nq) use ($selectedTahunAkademik, $maxAngkatanInTa) {
+                                $nq->where('tahun_ajaran', $selectedTahunAkademik);
+                                if ($maxAngkatanInTa !== null) {
+                                    $nq->orWhereRaw("CAST(SUBSTRING(tahun_ajaran, 1, 4) AS UNSIGNED) <= ?", [$maxAngkatanInTa]);
+                                }
+                            });
+                        }
+                        $avgSem = $naSemQuery->avg('nilai');
                         $valSem = $avgSem !== null ? round((float)$avgSem, 2) : null;
                     }
                 }
@@ -389,9 +540,10 @@ class EvaluasiCPLController extends Controller
         $selectedMk = Matkul::find($selectedMkId);
 
         $mkDistribution = [];
-        $totalRealKurang = 0;
-        $totalRealSesuai = 0;
-        $totalRealMelebihi = 0;
+        $totalRealSangatBaik = 0;
+        $totalRealBaik       = 0;
+        $totalRealCukup      = 0;
+        $totalRealKurang     = 0;
         $totalRealGradesCount = 0;
 
         foreach ($matkuls as $mk) {
@@ -410,13 +562,10 @@ class EvaluasiCPLController extends Controller
                 $avgScoreMk = round($mkGrades->avg(), 2);
                 $hasData    = true;
 
-                $pctDibawah  = round(($kurang / $totalMhsMk) * 100, 1);
-                $pctSesuai   = round((($cukup + $baik) / $totalMhsMk) * 100, 1);
-                $pctMelebihi = round(($sangatBaik / $totalMhsMk) * 100, 1);
-
-                $totalRealKurang += $kurang;
-                $totalRealSesuai += ($cukup + $baik);
-                $totalRealMelebihi += $sangatBaik;
+                $totalRealSangatBaik += $sangatBaik;
+                $totalRealBaik       += $baik;
+                $totalRealCukup      += $cukup;
+                $totalRealKurang     += $kurang;
                 $totalRealGradesCount += $totalMhsMk;
             } else {
                 $hasData    = false;
@@ -425,9 +574,6 @@ class EvaluasiCPLController extends Controller
                 $cukup      = 0;
                 $kurang     = 0;
                 $avgScoreMk = 0;
-                $pctDibawah  = 0;
-                $pctSesuai   = 0;
-                $pctMelebihi = 0;
             }
 
             $mkDistribution[$mk->id] = [
@@ -437,23 +583,21 @@ class EvaluasiCPLController extends Controller
                 'total_mhs'        => $totalMhsMk,
                 'avg_score'        => $avgScoreMk,
                 'sangat_baik'      => $sangatBaik,
-                'cukup'            => $cukup,
                 'baik'             => $baik,
+                'cukup'            => $cukup,
                 'kurang'           => $kurang,
-                'dibawah_standar'  => $pctDibawah,
-                'sesuai_standar'   => $pctSesuai,
-                'melebihi_standar' => $pctMelebihi,
             ];
         }
 
         if ($totalRealGradesCount > 0) {
             $overallSebaran = [
+                round(($totalRealSangatBaik / $totalRealGradesCount) * 100, 1),
+                round(($totalRealBaik / $totalRealGradesCount) * 100, 1),
+                round(($totalRealCukup / $totalRealGradesCount) * 100, 1),
                 round(($totalRealKurang / $totalRealGradesCount) * 100, 1),
-                round(($totalRealSesuai / $totalRealGradesCount) * 100, 1),
-                round(($totalRealMelebihi / $totalRealGradesCount) * 100, 1)
             ];
         } else {
-            $overallSebaran = [0, 0, 0];
+            $overallSebaran = [0, 0, 0, 0];
         }
 
         // 8. Analisis Berdasarkan CP Prodi - Peta Output by MK (TAB 4)
@@ -462,6 +606,7 @@ class EvaluasiCPLController extends Controller
 
         $radarCpmkLabels = [];
         $radarCpmkData   = [];
+        $cplCpmkBreakdown = [];
 
         if ($selectedCpl) {
             $cpmkIdsForCpl = CPMKCPL::where('id_cpl', $selectedCplId)->pluck('id_cpmk');
@@ -492,14 +637,173 @@ class EvaluasiCPLController extends Controller
                     $radarCpmkData[] = $skalaMode === '4' ? round($sc100 / 25, 2) : round($sc100, 1);
                 }
             }
+
+            // Breakdown CPMK & Sub-CPMK untuk CPL yang dipilih
+            $mappedCpmks = CPMK::whereIn('id', $cpmkIdsForCpl)->get();
+            foreach ($mappedCpmks as $cpmk) {
+                $subs = SubCPMK::where('id_cpmk', $cpmk->id)->with('matkuls')->get();
+                $cpmkSubData = [];
+                foreach ($subs as $sub) {
+                    $subAssIds = Assesment::where('id_matkul', $sub->id_matkul)->pluck('id');
+                    $subAvg = ($subAssIds->isNotEmpty() && $studentNims->isNotEmpty())
+                        ? NilaiAssesment::whereIn('id_assesment', $subAssIds)->whereIn('nim', $studentNims)->whereNotNull('nilai')->avg('nilai')
+                        : null;
+                    $subVal100 = $subAvg !== null ? round((float)$subAvg, 1) : null;
+                    $cpmkSubData[] = [
+                        'kode' => $sub->kode_sub_cpmk ?: 'Sub-'.$sub->id,
+                        'deskripsi' => $sub->deskripsi_subcpmk ?? $sub->deskripsi,
+                        'mk' => $sub->matkuls ? ($sub->matkuls->kode_mk . ' - ' . $sub->matkuls->nama_mk) : '-',
+                        'bobot' => (float)$sub->bobot * ($sub->bobot <= 1 ? 100 : 1),
+                        'nilai_100' => $subVal100,
+                        'nilai_4' => $subVal100 !== null ? round($subVal100 / 25, 2) : null,
+                        'status' => ($subVal100 === null) ? 'Belum Ada Data' : ($subVal100 >= 70 ? 'Tercapai' : 'Perlu Perbaikan'),
+                        'badge' => ($subVal100 === null) ? 'badge-secondary' : ($subVal100 >= 70 ? 'badge-success' : 'badge-danger'),
+                    ];
+                }
+
+                $cpmkAssIds = Assesment::whereIn('id_matkul', $subs->pluck('id_matkul')->filter()->unique())->pluck('id');
+                $cpmkAvg = ($cpmkAssIds->isNotEmpty() && $studentNims->isNotEmpty())
+                    ? NilaiAssesment::whereIn('id_assesment', $cpmkAssIds)->whereIn('nim', $studentNims)->whereNotNull('nilai')->avg('nilai')
+                    : null;
+                $cpmkVal100 = $cpmkAvg !== null ? round((float)$cpmkAvg, 1) : null;
+
+                $cplCpmkBreakdown[] = [
+                    'kode_cpmk' => $cpmk->kode_cpmk,
+                    'deskripsi' => $cpmk->deskripsi_cpmk ?? $cpmk->deskripsi,
+                    'nilai_100' => $cpmkVal100,
+                    'nilai_4' => $cpmkVal100 !== null ? round($cpmkVal100 / 25, 2) : null,
+                    'status' => ($cpmkVal100 === null) ? 'Belum Ada Data' : ($cpmkVal100 >= 70 ? 'Tercapai' : 'Perlu Perbaikan'),
+                    'badge' => ($cpmkVal100 === null) ? 'badge-secondary' : ($cpmkVal100 >= 70 ? 'badge-success' : 'badge-danger'),
+                    'subs' => $cpmkSubData
+                ];
+            }
         }
 
-        // 9. Analisis Berdasarkan Mahasiswa (TAB 5)
-        $selectedNim = $request->get('nim', $students->first()->nim ?? null);
-        $selectedStudent = Mahasiswa::where('nim', $selectedNim)->first();
-        if (!$selectedStudent && $students->isNotEmpty()) {
+        // 8B. Analisis Mandiri CPMK (TAB 5)
+        $cpmkQuery = CPMK::where('program_id', $selectedProdi);
+        if ($kurikulumObj) {
+            $cpmkQuery->where(function($q) use ($kurikulumObj) {
+                $q->where('id_kurikulum', $kurikulumObj->id)
+                  ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM);
+            });
+        }
+        $cpmkList = $cpmkQuery->get();
+        if ($cpmkList->isEmpty()) {
+            $cpmkList = CPMK::where('program_id', $selectedProdi)->get();
+        }
+
+        $cpmkAttainmentList = [];
+        $cpmkRadarLabels = [];
+        $cpmkRadarData = [];
+
+        foreach ($cpmkList as $cpmk) {
+            $cplIds = CPMKCPL::where('id_cpmk', $cpmk->id)->pluck('id_cpl')->toArray();
+            $mappedCpls = $cpls->whereIn('id', $cplIds);
+            $cplCodes = $mappedCpls->map(fn($c) => $c->kode_cpl ?: 'CPL-'.$c->id)->toArray();
+
+            $subs = SubCPMK::where('id_cpmk', $cpmk->id)->get();
+            $subCount = $subs->count();
+            $mkIds = $subs->pluck('id_matkul')->filter()->unique()->toArray();
+            if (empty($mkIds)) {
+                $mkIds = MKCPMK::where('id_cpmk', $cpmk->id)->pluck('id_mk')->toArray();
+            }
+
+            $assIds = Assesment::whereIn('id_matkul', $mkIds)->pluck('id');
+            $cpmkAvg = ($assIds->isNotEmpty() && $studentNims->isNotEmpty())
+                ? NilaiAssesment::whereIn('id_assesment', $assIds)->whereIn('nim', $studentNims)->whereNotNull('nilai')->avg('nilai')
+                : null;
+
+            $val100 = $cpmkAvg !== null ? round((float)$cpmkAvg, 1) : null;
+            $val4 = $val100 !== null ? round($val100 / 25, 2) : null;
+
+            $status = ($val100 === null) ? 'Belum Ada Data' : ($val100 >= 70 ? 'Tercapai' : 'Perlu Perbaikan');
+            $badge = ($val100 === null) ? 'badge-secondary' : ($val100 >= 70 ? 'badge-success' : 'badge-danger');
+
+            $cpmkAttainmentList[] = [
+                'id' => $cpmk->id,
+                'kode_cpmk' => $cpmk->kode_cpmk,
+                'deskripsi' => $cpmk->deskripsi_cpmk ?? $cpmk->deskripsi,
+                'cpl_codes' => $cplCodes,
+                'sub_count' => $subCount,
+                'nilai_100' => $val100,
+                'nilai_4' => $val4,
+                'status' => $status,
+                'badge' => $badge,
+            ];
+
+            if ($val100 !== null) {
+                $cpmkRadarLabels[] = $cpmk->kode_cpmk ?: 'CPMK-'.$cpmk->id;
+                $cpmkRadarData[] = $skalaMode === '4' ? $val4 : $val100;
+            }
+        }
+
+        // 8C. Analisis Mandiri Sub-CPMK (TAB 6)
+        $selectedSubMkId = $request->get('id_sub_mk', 'all');
+        $subCpmkQuery = SubCPMK::where('program_id', $selectedProdi)->with(['cpmks', 'matkuls']);
+        if ($kurikulumObj) {
+            $subCpmkQuery->where(function($q) use ($kurikulumObj) {
+                $q->where('id_kurikulum', $kurikulumObj->id)
+                  ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM);
+            });
+        }
+        if ($selectedSubMkId !== 'all') {
+            $subCpmkQuery->where('id_matkul', $selectedSubMkId);
+        }
+        $subCpmkList = $subCpmkQuery->get();
+        if ($subCpmkList->isEmpty() && $selectedSubMkId === 'all') {
+            $subCpmkList = SubCPMK::where('program_id', $selectedProdi)->with(['cpmks', 'matkuls'])->get();
+        }
+
+        $subCpmkAttainmentList = [];
+        $subCpmkChartLabels = [];
+        $subCpmkChartData = [];
+
+        foreach ($subCpmkList as $sub) {
+            $mk = $sub->matkuls;
+            $cpmk = $sub->cpmks;
+
+            $bobots = BobotAssesment::where('id_sub_cpmk', $sub->id)->pluck('id_assesment');
+            if ($bobots->isNotEmpty()) {
+                $subAvg = NilaiAssesment::whereIn('id_assesment', $bobots)->whereIn('nim', $studentNims)->whereNotNull('nilai')->avg('nilai');
+            } elseif ($sub->id_matkul) {
+                $assIds = Assesment::where('id_matkul', $sub->id_matkul)->pluck('id');
+                $subAvg = NilaiAssesment::whereIn('id_assesment', $assIds)->whereIn('nim', $studentNims)->whereNotNull('nilai')->avg('nilai');
+            } else {
+                $subAvg = null;
+            }
+
+            $val100 = $subAvg !== null ? round((float)$subAvg, 1) : null;
+            $val4 = $val100 !== null ? round($val100 / 25, 2) : null;
+
+            $status = ($val100 === null) ? 'Belum Ada Data' : ($val100 >= 70 ? 'Tercapai' : 'Perlu Perbaikan');
+            $badge = ($val100 === null) ? 'badge-secondary' : ($val100 >= 70 ? 'badge-success' : 'badge-danger');
+
+            $subCpmkAttainmentList[] = [
+                'id' => $sub->id,
+                'kode_sub_cpmk' => $sub->kode_sub_cpmk ?: 'Sub-'.$sub->id,
+                'deskripsi' => $sub->deskripsi_subcpmk ?? $sub->deskripsi,
+                'kode_cpmk' => $cpmk->kode_cpmk ?? '-',
+                'nama_mk' => $mk ? "{$mk->kode_mk} - {$mk->nama_mk}" : '-',
+                'bobot' => (float)$sub->bobot * ($sub->bobot <= 1 ? 100 : 1),
+                'nilai_100' => $val100,
+                'nilai_4' => $val4,
+                'status' => $status,
+                'badge' => $badge,
+            ];
+
+            if ($val100 !== null && count($subCpmkChartLabels) < 15) {
+                $subCpmkChartLabels[] = $sub->kode_sub_cpmk ?: 'Sub-'.$sub->id;
+                $subCpmkChartData[] = $skalaMode === '4' ? $val4 : $val100;
+            }
+        }
+
+        // 9. Analisis Berdasarkan Mahasiswa (TAB 7)
+        $selectedNim = $request->get('nim');
+        if ($selectedNim && $students->where('nim', $selectedNim)->isNotEmpty()) {
+            $selectedStudent = $students->firstWhere('nim', $selectedNim);
+        } else {
             $selectedStudent = $students->first();
-            $selectedNim = $selectedStudent->nim;
+            $selectedNim = $selectedStudent->nim ?? null;
         }
 
         $studentRadarLabels = [];
@@ -669,7 +973,9 @@ class EvaluasiCPLController extends Controller
             'programs', 'selectedProdi', 'cpls', 'years', 'tahunanMatrix', 
             'tahunanAvgPerCpl', 'siklus1Years', 'siklus2Years', 'siklusMatrix', 'siklusSemesterMatrix',
             'matkuls', 'mkDistribution', 'overallSebaran', 'selectedMk', 'selectedMkId', 
-            'selectedCpl', 'selectedCplId', 'radarCpmkLabels', 'radarCpmkData', 
+            'selectedCpl', 'selectedCplId', 'radarCpmkLabels', 'radarCpmkData', 'cplCpmkBreakdown',
+            'cpmkAttainmentList', 'cpmkRadarLabels', 'cpmkRadarData',
+            'subCpmkAttainmentList', 'subCpmkChartLabels', 'subCpmkChartData', 'selectedSubMkId',
             'students', 'selectedNim', 'selectedStudent', 'studentRadarLabels', 'studentRadarData',
             'dosens', 'selectedNip', 'selectedDosen', 'dosenMkDistribution', 'dosenRadarLabels', 'dosenRadarData',
             'pls', 'plAttainment',

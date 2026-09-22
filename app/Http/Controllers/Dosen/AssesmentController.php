@@ -35,7 +35,7 @@ class AssesmentController extends Controller
         $programs = Prodi::all();
 
         if ($userRole == 5) {
-            $taughtMatkuls = Matkul::getTaughtMatkulCodes();
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes($selectedTahun, $selectedSemester);
             $prodiIds = [];
             if (!empty($taughtMatkuls)) {
                 $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->filter()->unique()->toArray();

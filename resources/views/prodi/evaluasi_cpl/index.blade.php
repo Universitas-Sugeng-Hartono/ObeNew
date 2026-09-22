@@ -67,6 +67,50 @@
         border-radius: 6px;
     }
 
+    /* HIGH-CONTRAST SOLID BADGES (Fix for Bootstrap 5 text-white/transparent issue) */
+    .badge {
+        display: inline-block !important;
+        font-weight: 700 !important;
+        border-radius: 6px !important;
+        padding: 4px 9px !important;
+        letter-spacing: 0.3px;
+        line-height: 1.2 !important;
+        text-shadow: none !important;
+    }
+    .badge-primary, .badge.bg-primary {
+        background-color: #1e40af !important;
+        color: #ffffff !important;
+    }
+    .badge-info, .badge.bg-info {
+        background-color: #0284c7 !important;
+        color: #ffffff !important;
+    }
+    .badge-success, .badge.bg-success {
+        background-color: #059669 !important;
+        color: #ffffff !important;
+    }
+    .badge-danger, .badge.bg-danger {
+        background-color: #dc2626 !important;
+        color: #ffffff !important;
+    }
+    .badge-warning, .badge.bg-warning {
+        background-color: #d97706 !important;
+        color: #ffffff !important;
+    }
+    .badge-secondary, .badge.bg-secondary {
+        background-color: #475569 !important;
+        color: #ffffff !important;
+    }
+    .badge-dark, .badge.bg-dark {
+        background-color: #0f172a !important;
+        color: #ffffff !important;
+    }
+    .badge-light, .badge.bg-light {
+        background-color: #f1f5f9 !important;
+        color: #1e293b !important;
+        border: 1px solid #cbd5e1 !important;
+    }
+
     .chart-container-radar {
         position: relative;
         margin: auto;
@@ -159,7 +203,7 @@
     </div>
 </div>
 
-<div class="container-fluid mt-3">
+<div class="px-3 px-md-4 mt-3">
 
     {{-- EXECUTIVE KPI SUMMARY METRICS (TOP CARDS) --}}
     <div class="row mb-3 no-print">
@@ -339,7 +383,7 @@
         </div>
     </div>
 
-    {{-- NAV TABS (8 TABS OBE EVALUATION) --}}
+    {{-- NAV TABS (10 TABS OBE EVALUATION) --}}
     <ul class="nav nav-tabs evaluasi-tab mb-3 no-print bg-white p-2 rounded shadow-sm border-0" id="evaluasiTab" role="tablist">
         <li class="nav-item">
             <a class="nav-link {{ $activeTab == 'tahunan' ? 'active' : '' }}" id="tab-tahunan" data-toggle="tab" href="#tahunan" role="tab">
@@ -362,23 +406,33 @@
             </a>
         </li>
         <li class="nav-item">
+            <a class="nav-link {{ $activeTab == 'analisis-cpmk' ? 'active' : '' }}" id="tab-analisis-cpmk" data-toggle="tab" href="#analisis-cpmk" role="tab">
+                <i class="fas fa-bullseye mr-1"></i> 5. Analisis CPMK
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ $activeTab == 'analisis-subcpmk' ? 'active' : '' }}" id="tab-analisis-subcpmk" data-toggle="tab" href="#analisis-subcpmk" role="tab">
+                <i class="fas fa-tasks mr-1"></i> 6. Analisis Sub-CPMK
+            </a>
+        </li>
+        <li class="nav-item">
             <a class="nav-link {{ $activeTab == 'analisis-mhs' ? 'active' : '' }}" id="tab-analisis-mhs" data-toggle="tab" href="#analisis-mhs" role="tab">
-                <i class="fas fa-user-graduate mr-1"></i> 5. Analisis Mahasiswa
+                <i class="fas fa-user-graduate mr-1"></i> 7. Analisis Mahasiswa
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link {{ $activeTab == 'analisis-dosen' ? 'active' : '' }}" id="tab-analisis-dosen" data-toggle="tab" href="#analisis-dosen" role="tab">
-                <i class="fas fa-chalkboard-teacher mr-1"></i> 6. Analisis Dosen
+                <i class="fas fa-chalkboard-teacher mr-1"></i> 8. Analisis Dosen
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link {{ $activeTab == 'dokumen-cpl' ? 'active' : '' }}" id="tab-dokumen-cpl" data-toggle="tab" href="#dokumen-cpl" role="tab">
-                <i class="fas fa-file-invoice mr-1 text-primary"></i> 7. Dokumen CP (SKPI)
+                <i class="fas fa-file-invoice mr-1 text-primary"></i> 9. Dokumen CP (SKPI)
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link {{ $activeTab == 'evaluasi-pl' ? 'active' : '' }}" id="tab-evaluasi-pl" data-toggle="tab" href="#evaluasi-pl" role="tab">
-                <i class="fas fa-briefcase mr-1"></i> 8. Evaluasi PL
+                <i class="fas fa-briefcase mr-1"></i> 10. Evaluasi PL
             </a>
         </li>
     </ul>
@@ -672,8 +726,8 @@
                                             <th>No</th>
                                             <th class="text-left">Mata Kuliah</th>
                                             <th>Sangat Baik (≥80)</th>
-                                            <th>Cukup (60-69)</th>
                                             <th>Baik (70-79)</th>
+                                            <th>Cukup (60-69)</th>
                                             <th>Kurang (<60)</th>
                                         </tr>
                                     </thead>
@@ -686,8 +740,8 @@
                                                 </td>
                                                 @if($dist['has_data'])
                                                     <td class="text-success font-weight-bold">{{ $dist['sangat_baik'] }}</td>
-                                                    <td class="text-primary font-weight-bold">{{ $dist['cukup'] }}</td>
-                                                    <td class="text-warning font-weight-bold">{{ $dist['baik'] }}</td>
+                                                    <td class="text-primary font-weight-bold">{{ $dist['baik'] }}</td>
+                                                    <td class="text-warning font-weight-bold">{{ $dist['cukup'] }}</td>
                                                     <td class="text-danger font-weight-bold">{{ $dist['kurang'] }}</td>
                                                 @else
                                                     <td class="text-muted font-italic">-</td>
@@ -716,9 +770,10 @@
                                 <canvas id="barSebaranChart"></canvas>
                             </div>
                             <div class="mt-3 text-center text-muted small">
-                                <span class="mr-3"><i class="fas fa-square text-danger mr-1"></i> Dibawah Standar</span>
-                                <span class="mr-3"><i class="fas fa-square text-primary mr-1"></i> Sesuai Standar</span>
-                                <span><i class="fas fa-square text-success mr-1"></i> Melebihi Standar</span>
+                                <span class="mr-3"><i class="fas fa-square mr-1" style="color: #10b981;"></i> Sangat Baik (≥80)</span>
+                                <span class="mr-3"><i class="fas fa-square mr-1" style="color: #2563eb;"></i> Baik (70-79)</span>
+                                <span class="mr-3"><i class="fas fa-square mr-1" style="color: #f59e0b;"></i> Cukup (60-69)</span>
+                                <span><i class="fas fa-square mr-1" style="color: #ef4444;"></i> Kurang (<60)</span>
                             </div>
                         </div>
                     </div>
@@ -794,11 +849,309 @@
                             </div>
                         </div>
                     </div>
+
+                    {{-- Peta Hirarki Hubungan & Capaian CPMK dan Sub-CPMK Pendukung CPL --}}
+                    <div class="mt-4 pt-3 border-top">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div>
+                                <h6 class="font-weight-bold text-dark mb-0">
+                                    <i class="fas fa-sitemap text-primary mr-1"></i> Peta Hirarki Capaian CPMK & Sub-CPMK untuk {{ $selectedCpl->kode_cpl ?? 'CPL Terpilih' }}
+                                </h6>
+                                <small class="text-muted">Daftar CPMK dan Sub-CPMK penyusun capaian lulusan ini beserta status pemenuhan asesmen</small>
+                            </div>
+                            <span class="badge badge-primary px-2 py-1">{{ count($cplCpmkBreakdown) }} CPMK Terkait</span>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered align-middle mb-0" style="font-size: 13px;">
+                                <thead class="bg-light font-weight-bold text-dark text-center">
+                                    <tr>
+                                        <th style="width: 140px;">CPMK</th>
+                                        <th style="width: 130px;">Kode Sub-CPMK</th>
+                                        <th class="text-left" style="min-width: 250px;">Deskripsi Sub-CPMK</th>
+                                        <th class="text-left" style="min-width: 180px;">Mata Kuliah</th>
+                                        <th style="width: 80px;">Bobot</th>
+                                        <th style="width: 100px;">Nilai</th>
+                                        <th style="width: 130px;">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($cplCpmkBreakdown as $bCpmk)
+                                        <tr style="background-color: #f1f5f9; border-top: 2px solid #cbd5e1;">
+                                            <td colspan="5" class="text-left font-weight-bold text-dark">
+                                                <span class="badge badge-info mr-2 px-2 py-1"><i class="fas fa-bullseye mr-1"></i> {{ strtoupper($bCpmk['kode_cpmk']) }}</span>
+                                                <span class="text-dark">{{ $bCpmk['deskripsi'] }}</span>
+                                            </td>
+                                            <td class="text-center font-weight-bold" style="font-size: 13.5px;">
+                                                @if($bCpmk['nilai_100'] !== null)
+                                                    <span style="color: {{ $bCpmk['nilai_100'] >= 70 ? '#059669' : '#dc2626' }};">
+                                                        {{ $skalaMode === '4' ? number_format($bCpmk['nilai_4'], 2) : number_format($bCpmk['nilai_100'], 1) }}
+                                                    </span>
+                                                @else
+                                                    <span class="text-muted font-italic">-</span>
+                                                @endif
+                                            </td>
+                                            <td class="text-center">
+                                                @if($bCpmk['status'] === 'Tercapai')
+                                                    <span class="badge badge-success px-2 py-1" style="font-size: 11px;">
+                                                        <i class="fas fa-check-circle mr-1"></i> Tercapai
+                                                    </span>
+                                                @elseif($bCpmk['status'] === 'Perlu Perbaikan')
+                                                    <span class="badge badge-danger px-2 py-1" style="font-size: 11px;">
+                                                        <i class="fas fa-exclamation-triangle mr-1"></i> Perlu Perbaikan
+                                                    </span>
+                                                @else
+                                                    <span class="badge badge-secondary px-2 py-1" style="font-size: 11px;">
+                                                        Belum Ada Data
+                                                    </span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                        @forelse($bCpmk['subs'] as $bSub)
+                                            <tr>
+                                                <td class="text-muted text-center" style="font-size: 11px;"><span class="badge badge-light border text-muted">↳ Sub-CPMK</span></td>
+                                                <td class="text-center font-weight-bold"><span class="badge badge-dark px-2 py-1">{{ strtoupper($bSub['kode']) }}</span></td>
+                                                <td class="text-left font-weight-medium text-dark">{{ $bSub['deskripsi'] }}</td>
+                                                <td class="text-left text-secondary font-weight-bold">{{ $bSub['mk'] }}</td>
+                                                <td class="text-center font-weight-bold"><span class="badge badge-light border text-dark">{{ $bSub['bobot'] }}%</span></td>
+                                                <td class="text-center font-weight-bold" style="font-size: 13.5px;">
+                                                    @if($bSub['nilai_100'] !== null)
+                                                        <span style="color: {{ $bSub['nilai_100'] >= 70 ? '#059669' : '#dc2626' }};">
+                                                            {{ $skalaMode === '4' ? number_format($bSub['nilai_4'], 2) : number_format($bSub['nilai_100'], 1) }}
+                                                        </span>
+                                                    @else
+                                                        <span class="text-muted font-italic">-</span>
+                                                    @endif
+                                                </td>
+                                                <td class="text-center">
+                                                    @if($bSub['status'] === 'Tercapai')
+                                                        <span class="badge badge-success px-2 py-1" style="font-size: 11px;">
+                                                            <i class="fas fa-check-circle mr-1"></i> Tercapai
+                                                        </span>
+                                                    @elseif($bSub['status'] === 'Perlu Perbaikan')
+                                                        <span class="badge badge-danger px-2 py-1" style="font-size: 11px;">
+                                                            <i class="fas fa-exclamation-triangle mr-1"></i> Perlu Perbaikan
+                                                        </span>
+                                                    @else
+                                                        <span class="badge badge-secondary px-2 py-1" style="font-size: 11px;">
+                                                            Belum Ada Data
+                                                        </span>
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr>
+                                                <td></td>
+                                                <td colspan="6" class="text-muted font-italic small py-2 pl-3">Belum ada Sub-CPMK terdaftar pada CPMK ini.</td>
+                                            </tr>
+                                        @endforelse
+                                    @empty
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted py-4">Belum ada CPMK yang dipetakan ke CPL ini.</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
 
-        {{-- TAB 5 - ANALISIS BERDASARKAN MAHASISWA --}}
+        {{-- TAB 5 - ANALISIS BERDASARKAN CPMK --}}
+        <div class="tab-pane fade {{ $activeTab == 'analisis-cpmk' ? 'show active' : '' }}" id="analisis-cpmk" role="tabpanel">
+            <div class="row">
+                <div class="col-lg-5 mb-4">
+                    <div class="card shadow-sm border-0 h-100" style="border-radius: 12px;">
+                        <div class="card-header bg-white font-weight-bold border-bottom text-primary py-3">
+                            <i class="fas fa-chart-pie mr-2"></i> Radar Capaian CPMK
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container-radar" style="height: 380px;">
+                                @if(count($cpmkRadarData) > 0)
+                                    <canvas id="radarCpmkOverviewChart"></canvas>
+                                @else
+                                    <div class="alert alert-light text-center py-5 border rounded text-muted font-weight-bold">
+                                        <i class="fas fa-info-circle fa-2x mb-2 text-info d-block"></i>
+                                        Belum ada data nilai riil asesmen untuk CPMK pada kurikulum ini.
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-7 mb-4">
+                    <div class="card shadow-sm border-0 h-100" style="border-radius: 12px;">
+                        <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
+                            <span class="text-primary font-weight-bold"><i class="fas fa-bullseye mr-2"></i> Daftar Capaian CPMK</span>
+                            <span class="badge badge-light border text-muted">Total: {{ count($cpmkAttainmentList) }} CPMK</span>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
+                                <table class="table table-bordered text-center align-middle mb-0" style="font-size: 13px;">
+                                    <thead class="bg-light font-weight-bold text-dark">
+                                        <tr>
+                                            <th style="width: 40px;">No</th>
+                                            <th style="width: 110px;">Kode CPMK</th>
+                                            <th class="text-left" style="min-width: 220px;">Deskripsi CPMK</th>
+                                            <th style="width: 100px;">Terkait CPL</th>
+                                            <th style="width: 80px;">Sub-CPMK</th>
+                                            <th style="width: 100px;">Skor Nilai</th>
+                                            <th style="width: 120px;">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse($cpmkAttainmentList as $item)
+                                            <tr>
+                                                <td class="font-weight-bold bg-light">{{ $loop->iteration }}</td>
+                                                <td><span class="badge badge-info px-2 py-1 font-weight-bold" style="font-size: 12px;">{{ strtoupper($item['kode_cpmk'] ?: 'CPMK-'.$item['id']) }}</span></td>
+                                                <td class="text-left font-weight-medium text-dark">{{ $item['deskripsi'] }}</td>
+                                                <td>
+                                                    @if(!empty($item['cpl_codes']))
+                                                        @foreach($item['cpl_codes'] as $cCode)
+                                                            <span class="badge badge-primary px-2 py-1 mr-1 mb-1 font-weight-bold" style="font-size: 11px;">{{ strtoupper($cCode) }}</span>
+                                                        @endforeach
+                                                    @else
+                                                        <span class="text-muted small">-</span>
+                                                    @endif
+                                                </td>
+                                                <td class="font-weight-bold">{{ $item['sub_count'] }}</td>
+                                                <td class="font-weight-bold" style="font-size: 13.5px;">
+                                                    @if($item['nilai_100'] !== null)
+                                                        <span style="color: {{ $item['nilai_100'] >= 70 ? '#059669' : '#dc2626' }};">
+                                                            {{ $skalaMode === '4' ? number_format($item['nilai_4'], 2) : number_format($item['nilai_100'], 1) }}
+                                                        </span>
+                                                    @else
+                                                        <span class="text-muted font-italic">-</span>
+                                                    @endif
+                                                </td>
+                                                <td>
+                                                    @if($item['status'] === 'Tercapai')
+                                                        <span class="badge badge-success px-2 py-1" style="font-size: 11.5px;">
+                                                            <i class="fas fa-check-circle mr-1"></i> Tercapai
+                                                        </span>
+                                                    @elseif($item['status'] === 'Perlu Perbaikan')
+                                                        <span class="badge badge-danger px-2 py-1" style="font-size: 11.5px;">
+                                                            <i class="fas fa-exclamation-triangle mr-1"></i> Perlu Perbaikan
+                                                        </span>
+                                                    @else
+                                                        <span class="badge badge-secondary px-2 py-1" style="font-size: 11.5px;">
+                                                            Belum Ada Data
+                                                        </span>
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr><td colspan="7" class="py-4 text-muted text-center">Belum ada data CPMK untuk prodi/kurikulum ini.</td></tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- TAB 6 - ANALISIS BERDASARKAN SUB-CPMK --}}
+        <div class="tab-pane fade {{ $activeTab == 'analisis-subcpmk' ? 'show active' : '' }}" id="analisis-subcpmk" role="tabpanel">
+            <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
+                <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3 flex-wrap" style="gap: 10px;">
+                    <div>
+                        <span class="text-primary font-weight-bold" style="font-size: 16px;">
+                            <i class="fas fa-tasks mr-2"></i> Analisis Capaian Sub-CPMK
+                        </span>
+                        <div class="small text-muted mt-1">Detail Pemenuhan Asesmen Berbasis Komponen Sub-CPMK & Mata Kuliah</div>
+                    </div>
+                    <form method="GET" action="{{ route('evaluasi_cpl.index') }}" class="d-flex align-items-center" style="gap: 8px;">
+                        <input type="hidden" name="active_tab" value="analisis-subcpmk" class="input-active-tab">
+                        <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+                        <input type="hidden" name="skala_mode" value="{{ $skalaMode }}">
+                        <input type="hidden" name="id_kurikulum" value="{{ $selectedKurikulum }}">
+                        <input type="hidden" name="konsentrasi" value="{{ $selectedKonsentrasi }}">
+                        <input type="hidden" name="tahun_akademik" value="{{ $selectedTahunAkademik }}">
+                        <input type="hidden" name="semester_type" value="{{ $selectedSemester }}">
+                        <input type="hidden" name="angkatan" value="{{ $selectedAngkatan }}">
+                        <label class="mb-0 font-weight-bold small"><i class="fas fa-filter text-primary mr-1"></i> Filter Mata Kuliah:</label>
+                        <select name="id_sub_mk" class="form-control form-control-sm font-weight-bold shadow-sm" style="min-width: 240px; max-width: 320px;" onchange="this.form.submit()">
+                            <option value="all" {{ $selectedSubMkId === 'all' ? 'selected' : '' }}>-- Semua Mata Kuliah --</option>
+                            @foreach($matkuls as $mk)
+                                <option value="{{ $mk->id }}" {{ $selectedSubMkId == $mk->id ? 'selected' : '' }}>
+                                    {{ $mk->kode_mk }} - {{ Str::limit($mk->nama_mk, 35) }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </form>
+                </div>
+                <div class="card-body">
+                    @if(count($subCpmkChartData) > 0)
+                        <div class="mb-4 p-3 bg-light rounded">
+                            <h6 class="font-weight-bold text-dark mb-3"><i class="fas fa-chart-bar mr-2 text-primary"></i> Grafik Ketercapaian Sub-CPMK (Sampel 15 Teratas)</h6>
+                            <div style="height: 240px;">
+                                <canvas id="barSubCpmkChart"></canvas>
+                            </div>
+                        </div>
+                    @endif
+
+                    <div class="table-responsive">
+                        <table class="table table-bordered text-center align-middle mb-0" style="font-size: 13px;">
+                            <thead class="bg-light font-weight-bold text-dark">
+                                <tr>
+                                    <th style="width: 40px;">No</th>
+                                    <th style="width: 120px;">Kode Sub-CPMK</th>
+                                    <th class="text-left" style="min-width: 250px;">Deskripsi Sub-CPMK</th>
+                                    <th style="width: 110px;">Induk CPMK</th>
+                                    <th class="text-left" style="min-width: 180px;">Mata Kuliah</th>
+                                    <th style="width: 80px;">Bobot</th>
+                                    <th style="width: 100px;">Skor Nilai</th>
+                                    <th style="width: 130px;">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($subCpmkAttainmentList as $subItem)
+                                    <tr>
+                                        <td class="font-weight-bold bg-light">{{ $loop->iteration }}</td>
+                                        <td><span class="badge badge-dark px-2 py-1 font-weight-bold" style="font-size: 12px;">{{ strtoupper($subItem['kode_sub_cpmk']) }}</span></td>
+                                        <td class="text-left font-weight-medium text-dark">{{ $subItem['deskripsi'] }}</td>
+                                        <td><span class="badge badge-info px-2 py-1 font-weight-bold" style="font-size: 11.5px;">{{ strtoupper($subItem['kode_cpmk']) }}</span></td>
+                                        <td class="text-left font-weight-bold text-secondary">{{ $subItem['nama_mk'] }}</td>
+                                        <td class="font-weight-bold"><span class="badge badge-light border text-dark">{{ $subItem['bobot'] }}%</span></td>
+                                        <td class="font-weight-bold" style="font-size: 13.5px;">
+                                            @if($subItem['nilai_100'] !== null)
+                                                <span style="color: {{ $subItem['nilai_100'] >= 70 ? '#059669' : '#dc2626' }};">
+                                                    {{ $skalaMode === '4' ? number_format($subItem['nilai_4'], 2) : number_format($subItem['nilai_100'], 1) }}
+                                                </span>
+                                            @else
+                                                <span class="text-muted font-italic">-</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            @if($subItem['status'] === 'Tercapai')
+                                                <span class="badge badge-success px-2 py-1" style="font-size: 11.5px;">
+                                                    <i class="fas fa-check-circle mr-1"></i> Tercapai
+                                                </span>
+                                            @elseif($subItem['status'] === 'Perlu Perbaikan')
+                                                <span class="badge badge-danger px-2 py-1" style="font-size: 11.5px;">
+                                                    <i class="fas fa-exclamation-triangle mr-1"></i> Perlu Perbaikan
+                                                </span>
+                                            @else
+                                                <span class="badge badge-secondary px-2 py-1" style="font-size: 11.5px;">
+                                                    Belum Ada Data
+                                                </span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="8" class="py-4 text-muted text-center">Belum ada data Sub-CPMK untuk filter mata kuliah yang dipilih.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- TAB 7 - ANALISIS BERDASARKAN MAHASISWA --}}
         <div class="tab-pane fade {{ $activeTab == 'analisis-mhs' ? 'show active' : '' }}" id="analisis-mhs" role="tabpanel">
             <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
                 <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
@@ -818,10 +1171,10 @@
                         <select name="nim" class="form-control form-control-sm font-weight-bold shadow-sm" style="min-width: 260px;" onchange="this.form.submit()">
                             @forelse($students as $mhs)
                                 <option value="{{ $mhs->nim }}" {{ ($selectedNim == $mhs->nim) ? 'selected' : '' }}>
-                                    {{ $mhs->nim }} - {{ $mhs->nama }}
+                                    {{ $mhs->nim }} - {{ $mhs->nama }} (Angkatan {{ $mhs->angkatan }})
                                 </option>
                             @empty
-                                <option value="">(Belum Ada Mahasiswa Terdata)</option>
+                                <option value="">(Belum Ada Mahasiswa pada Kurikulum / TA ini)</option>
                             @endforelse
                         </select>
                     </form>
@@ -868,16 +1221,16 @@
                             </div>
                         </div>
                     @else
-                        <div class="alert alert-light text-center py-5 border rounded text-muted font-weight-bold">
+                        <div class="alert alert-light text-center py-5 border rounded text-muted font-weight-bold my-3 shadow-sm">
                             <i class="fas fa-user-graduate fa-2x mb-2 text-info d-block"></i>
-                            Belum ada data mahasiswa terdaftar pada prodi ini.
+                            Belum ada data mahasiswa yang terdaftar atau memiliki rekaman nilai untuk filter Kurikulum / Tahun Akademik yang dipilih.
                         </div>
                     @endif
                 </div>
             </div>
         </div>
 
-        {{-- TAB 6 - ANALISIS BERDASARKAN DOSEN --}}
+        {{-- TAB 8 - ANALISIS BERDASARKAN DOSEN --}}
         <div class="tab-pane fade {{ $activeTab == 'analisis-dosen' ? 'show active' : '' }}" id="analisis-dosen" role="tabpanel">
             <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
                 <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
@@ -945,7 +1298,7 @@
             </div>
         </div>
 
-        {{-- TAB 7 - DOKUMEN CP MAHASISWA (TRANSKRIP RESMI USH - SKPI) --}}
+        {{-- TAB 9 - DOKUMEN CP MAHASISWA (TRANSKRIP RESMI USH - SKPI) --}}
         <div class="tab-pane fade {{ $activeTab == 'dokumen-cpl' ? 'show active' : '' }}" id="dokumen-cpl" role="tabpanel">
             <div class="d-flex justify-content-between align-items-center mb-3 no-print">
                 <form method="GET" action="{{ route('evaluasi_cpl.index') }}" class="d-flex align-items-center" style="gap: 8px;">
@@ -956,11 +1309,13 @@
                     <input type="hidden" name="konsentrasi" value="{{ $selectedKonsentrasi }}">
                     <label class="mb-0 font-weight-bold small"><i class="fas fa-user-graduate text-success mr-1"></i> Pilih Mahasiswa:</label>
                     <select name="nim" class="form-control form-control-sm font-weight-bold shadow-sm" style="min-width: 260px;" onchange="this.form.submit()">
-                        @foreach($students as $mhs)
+                        @forelse($students as $mhs)
                             <option value="{{ $mhs->nim }}" {{ ($selectedNim == $mhs->nim) ? 'selected' : '' }}>
-                                {{ $mhs->nim }} - {{ $mhs->nama }}
+                                {{ $mhs->nim }} - {{ $mhs->nama }} (Angkatan {{ $mhs->angkatan }})
                             </option>
-                        @endforeach
+                        @empty
+                            <option value="">(Belum Ada Mahasiswa pada Kurikulum / TA ini)</option>
+                        @endforelse
                     </select>
                 </form>
                 <button type="button" class="btn btn-primary font-weight-bold shadow-sm px-4" onclick="window.print()">
@@ -1075,15 +1430,15 @@
                         </div>
                     </div>
                 @else
-                    <div class="alert alert-light text-center py-5 border rounded text-muted font-weight-bold">
+                    <div class="alert alert-light text-center py-5 border rounded text-muted font-weight-bold my-3 shadow-sm">
                         <i class="fas fa-info-circle fa-2x mb-2 text-info d-block"></i>
-                        Pilih mahasiswa untuk mencetak Dokumen Transkrip Capaian Pembelajaran.
+                        Belum ada data mahasiswa yang terdaftar atau memiliki rekaman nilai untuk filter Kurikulum / Tahun Akademik yang dipilih.
                     </div>
                 @endif
             </div>
         </div>
 
-        {{-- TAB 8 - EVALUASI PROFIL LULUSAN (PL) --}}
+        {{-- TAB 10 - EVALUASI PROFIL LULUSAN (PL) --}}
         <div class="tab-pane fade {{ $activeTab == 'evaluasi-pl' ? 'show active' : '' }}" id="evaluasi-pl" role="tabpanel">
             <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
                 <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
@@ -1223,10 +1578,10 @@ $(document).ready(function() {
         new Chart(ctxBar.getContext('2d'), {
             type: 'bar',
             data: {
-                labels: ['1. Dibawah Standar', '2. Sesuai Standar', '3. Melebihi Standar'],
+                labels: ['Sangat Baik (≥80)', 'Baik (70-79)', 'Cukup (60-69)', 'Kurang (<60)'],
                 datasets: [{
                     data: @json($overallSebaran),
-                    backgroundColor: ['#ef4444', '#2563eb', '#10b981'],
+                    backgroundColor: ['#10b981', '#2563eb', '#f59e0b', '#ef4444'],
                     borderRadius: 6
                 }]
             },
@@ -1257,7 +1612,49 @@ $(document).ready(function() {
         });
     }
 
-    // 3. RADAR CHART MAHASISWA (TAB 5)
+    // 2B. RADAR CHART CPMK (TAB 5)
+    const cpmkLabels = @json($cpmkRadarLabels);
+    const cpmkData = @json($cpmkRadarData);
+    const ctxCpmk = document.getElementById('radarCpmkOverviewChart');
+    if (ctxCpmk && cpmkLabels.length > 0) {
+        new Chart(ctxCpmk.getContext('2d'), {
+            type: 'radar',
+            data: { labels: cpmkLabels, datasets: createRadarDatasets(cpmkLabels, cpmkData) },
+            options: getRadarOptions()
+        });
+    }
+
+    // 2C. BAR CHART SUB-CPMK (TAB 6)
+    const subCpmkLabels = @json($subCpmkChartLabels);
+    const subCpmkData = @json($subCpmkChartData);
+    const ctxSubCpmk = document.getElementById('barSubCpmkChart');
+    if (ctxSubCpmk && subCpmkLabels.length > 0) {
+        new Chart(ctxSubCpmk.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: subCpmkLabels,
+                datasets: [{
+                    label: 'Skor Sub-CPMK',
+                    data: subCpmkData,
+                    backgroundColor: subCpmkData.map(v => (v >= (isGpaScale ? 2.80 : 70) ? '#10b981' : '#ef4444')),
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: (isGpaScale ? 4.0 : 100)
+                    }
+                }
+            }
+        });
+    }
+
+    // 3. RADAR CHART MAHASISWA (TAB 7)
     const mhsLabels = @json($studentRadarLabels);
     const mhsData = @json($studentRadarData);
     const ctxMhsCpl = document.getElementById('radarMhsCplChart');
@@ -1269,7 +1666,7 @@ $(document).ready(function() {
         });
     }
 
-    // 4. RADAR CHART DOSEN (TAB 6)
+    // 4. RADAR CHART DOSEN (TAB 8)
     const dosenLabels = @json($dosenRadarLabels);
     const dosenData = @json($dosenRadarData);
     const ctxDosen = document.getElementById('radarDosenChart');
@@ -1281,7 +1678,7 @@ $(document).ready(function() {
         });
     }
 
-    // 5. RADAR CHART TRANSKRIP DOKUMEN CP MAHASISWA (TAB 7)
+    // 5. RADAR CHART TRANSKRIP DOKUMEN CP MAHASISWA (TAB 9)
     const ctxTranscript = document.getElementById('radarTranscriptChart');
     if (ctxTranscript && mhsLabels.length > 0) {
         new Chart(ctxTranscript.getContext('2d'), {

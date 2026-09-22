@@ -30,7 +30,7 @@
 .grade-input:focus { border-color: #007bff !important; box-shadow: 0 0 0 2px rgba(0,123,255,0.25); }
 </style>
 
-<div class="container-fluid">
+<div class="px-3 px-md-4 mt-3">
     <div class="row">
         <div class="col-12">
             <div class="card shadow-sm border-0" style="border-radius: 12px;">
@@ -61,7 +61,25 @@
 
                     <form method="GET" action="{{ route('nilai_assesment.create') }}" id="filterForm">
                         <div class="row mb-3">
-                            <div class="col-md-3">
+                            <div class="col-md-2">
+                                <label class="small font-weight-bold text-muted text-uppercase">Tahun Ajaran</label>
+                                <select name="tahun_ajaran" class="form-control" required style="border-radius: 6px;" onchange="this.form.submit()">
+                                    @foreach ($academicYears as $year)
+                                        @php $yearName = is_array($year) ? $year['name'] : $year->name; @endphp
+                                        <option value="{{ $yearName }}" {{ $tahunAjaran == $yearName ? 'selected' : '' }}>{{ $yearName }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="small font-weight-bold text-muted text-uppercase">Semester</label>
+                                <select name="semester" class="form-control" style="border-radius: 6px;" onchange="this.form.submit()">
+                                    <option value="">Semua Sem.</option>
+                                    @for($i = 1; $i <= 10; $i++)
+                                        <option value="{{ $i }}" {{ request('semester') == $i ? 'selected' : '' }}>Semester {{ $i }}</option>
+                                    @endfor
+                                </select>
+                            </div>
+                            <div class="col-md-2">
                                 <label class="small font-weight-bold text-muted text-uppercase">Program Studi</label>
                                 <select id="program_id" name="program_id" class="form-control" required style="border-radius: 6px;">
                                     <option value="">Pilih Prodi</option>
@@ -72,7 +90,7 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-4">
                                 <label class="small font-weight-bold text-muted text-uppercase">Mata Kuliah</label>
                                 <select id="id_matkul" name="id_matkul" class="form-control" required style="border-radius: 6px;" {{ empty($selectedProgram) ? 'disabled' : '' }}>
                                     <option value="">Pilih Mata Kuliah</option>
@@ -83,11 +101,11 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-2">
                                 <label class="small font-weight-bold text-muted text-uppercase">Kelas</label>
                                 <select id="kelas" name="kelas" class="form-control" style="border-radius: 6px;" {{ empty($selectedMatkul) ? 'disabled' : '' }}>
                                     @if(empty($selectedMatkul))
-                                        <option value="">Pilih Mata Kuliah Terlebih Dahulu</option>
+                                        <option value="">Pilih MK Dahulu</option>
                                     @else
                                         <option value="">Semua Kelas</option>
                                         @foreach ($classes as $cls)
@@ -96,15 +114,6 @@
                                             </option>
                                         @endforeach
                                     @endif
-                                </select>
-                            </div>
-                            <div class="col-md-3">
-                                <label class="small font-weight-bold text-muted text-uppercase">Tahun Ajaran</label>
-                                <select name="tahun_ajaran" class="form-control" required style="border-radius: 6px;" onchange="this.form.submit()">
-                                    @foreach ($academicYears as $year)
-                                        @php $yearName = is_array($year) ? $year['name'] : $year->name; @endphp
-                                        <option value="{{ $yearName }}" {{ $tahunAjaran == $yearName ? 'selected' : '' }}>{{ $yearName }}</option>
-                                    @endforeach
                                 </select>
                             </div>
                         </div>
@@ -672,21 +681,25 @@ $(document).ready(function() {
     $('#program_id').on('change', function() {
         var programId = $(this).val();
         var ta = $('select[name="tahun_ajaran"]').val();
+        var sem = $('select[name="semester"]').val();
         $('#id_matkul').html('<option value="">Memuat...</option>').prop('disabled', true);
         $('#kelas').html('<option value="">Pilih MK Dulu</option>').prop('disabled', true);
         if (programId) {
             $.ajax({
-                url: '/get-matkul-by-prodi-active/' + programId + '?tahun_ajaran=' + encodeURIComponent(ta),
+                url: '/get-matkul-by-prodi-active/' + programId + '?tahun_ajaran=' + encodeURIComponent(ta) + '&semester=' + encodeURIComponent(sem),
                 type: 'GET',
                 success: function(r) {
                     var o = '<option value="">Pilih Mata Kuliah</option>';
                     r.forEach(function(mk) { 
                         var semStr = mk.semester ? ' (Semester ' + mk.semester + ')' : '';
-                        o += '<option value="' + mk.id + '">' + mk.kode_mk + ' - ' + mk.nama_mk + semStr + '</option>'; 
+                        o += '<option value="'+mk.id+'">'+mk.kode_mk+' - '+mk.nama_mk+semStr+'</option>'; 
                     });
                     $('#id_matkul').html(o).prop('disabled', false);
                 },
-                error: function() { $('#id_matkul').html('<option value="">Pilih Mata Kuliah</option>').prop('disabled', false); }
+                error: function(xhr) {
+                    console.error(xhr.responseText);
+                    $('#id_matkul').html('<option value="">Gagal memuat mata kuliah</option>');
+                }
             });
         }
     });
@@ -694,10 +707,11 @@ $(document).ready(function() {
     $('#id_matkul').on('change', function() {
         var idMatkul = $(this).val();
         var ta = $('select[name="tahun_ajaran"]').val();
+        var sem = $('select[name="semester"]').val();
         $('#kelas').html('<option value="">Memuat...</option>').prop('disabled', true);
         if (idMatkul) {
             $.ajax({
-                url: '/get-kelas-by-matkul-active/' + idMatkul + '?tahun_ajaran=' + encodeURIComponent(ta),
+                url: '/get-kelas-by-matkul-active/' + idMatkul + '?tahun_ajaran=' + encodeURIComponent(ta) + '&semester=' + encodeURIComponent(sem),
                 type: 'GET',
                 success: function(r) {
                     var o = '<option value="">Semua Kelas</option>';

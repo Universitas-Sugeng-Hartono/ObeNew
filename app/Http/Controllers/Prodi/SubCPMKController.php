@@ -161,7 +161,7 @@ class SubCPMKController extends Controller
         ]);
 
         if ($userRole == 5) {
-            $taughtMatkuls = Matkul::getTaughtMatkulCodes();
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes($request->tahun_akademik, $request->semester);
             if (!empty($taughtMatkuls)) {
                 $targetMatkul = null;
                 if ($request->filled('id_matkul')) {
@@ -247,7 +247,7 @@ class SubCPMKController extends Controller
         }
 
         if ($userRole == 5) {
-            $taughtMatkuls = Matkul::getTaughtMatkulCodes();
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes($request->tahun_akademik, $request->semester);
             if (!empty($taughtMatkuls)) {
                 $targetMatkul = null;
                 if ($subcpmk->id_matkul) {
@@ -354,7 +354,7 @@ class SubCPMKController extends Controller
         ]);
 
         if ($userRole == 5) {
-            $taughtMatkuls = Matkul::getTaughtMatkulCodes();
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes($request->tahun_akademik, $request->semester);
             if (!empty($taughtMatkuls)) {
                 $targetMatkul = null;
                 $mkId = $request->filled('id_matkul') ? $request->id_matkul : $subcpmk->id_matkul;
@@ -433,7 +433,7 @@ class SubCPMKController extends Controller
         }
 
         if ($userRole == 5) {
-            $taughtMatkuls = Matkul::getTaughtMatkulCodes();
+            $taughtMatkuls = Matkul::getTaughtMatkulCodes($request->tahun_akademik, $request->semester);
             if (!empty($taughtMatkuls)) {
                 $targetMatkul = null;
                 if ($subcpmk->id_matkul) {

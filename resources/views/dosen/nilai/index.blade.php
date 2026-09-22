@@ -10,7 +10,7 @@
     </div>
 </div>
 
-<div class="container-fluid">
+<div class="px-3 px-md-4 mt-3">
     <div class="row">
         <div class="col-12">
             <div class="card shadow-sm border-0" style="border-radius: 12px;">
@@ -36,20 +36,31 @@
                     </div>
 
                     @if(session('success'))
-                        <div class="alert alert-success border-0 shadow-sm alert-dismissible fade show" role="alert" style="border-radius: 8px;">
-                            <i class="fas fa-check-circle mr-2"></i> {{ session('success') }}
-                            <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+                        <div class="alert alert-success border-0 shadow-sm" style="border-radius: 8px;">
+                            <i class="fas fa-check-circle mr-1"></i> {{ session('success') }}
                         </div>
                     @endif
                     @if(session('error'))
-                        <div class="alert alert-danger border-0 shadow-sm alert-dismissible fade show" role="alert" style="border-radius: 8px;">
-                            <i class="fas fa-exclamation-circle mr-2"></i> {{ session('error') }}
-                            <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+                        <div class="alert alert-danger border-0 shadow-sm" style="border-radius: 8px;">
+                            <i class="fas fa-exclamation-triangle mr-1"></i> {{ session('error') }}
                         </div>
                     @endif
 
                     <!-- Search Bar -->
                     <form method="GET" action="{{ route('nilai.index') }}" class="mb-4 d-flex flex-wrap align-items-center" style="gap: 8px;">
+                        <select name="tahun_akademik" class="form-control form-control-sm bg-light text-dark font-weight-bold" style="border-radius: 8px; max-width: 150px; height: 38px;" onchange="this.form.submit()">
+                            @foreach($tahunAkademikList ?? [] as $ta)
+                                <option value="{{ $ta }}" {{ ($selectedTahun ?? '') == $ta ? 'selected' : '' }}>{{ $ta }}</option>
+                            @endforeach
+                        </select>
+
+                        <select name="semester" class="form-control form-control-sm bg-light text-dark font-weight-bold" style="border-radius: 8px; max-width: 120px; height: 38px;" onchange="this.form.submit()">
+                            <option value="">Semua Sem.</option>
+                            @for($i = 1; $i <= 10; $i++)
+                                <option value="{{ $i }}" {{ ($selectedSemester ?? '') == $i ? 'selected' : '' }}>Semester {{ $i }}</option>
+                            @endfor
+                        </select>
+
                         @if(isset($programs) && count($programs) > 1)
                             <select name="program_id" class="form-control form-control-sm bg-light text-dark font-weight-bold" style="border-radius: 8px; max-width: 220px; height: 38px;" onchange="this.form.submit()">
                                 <option value="">-- Semua Prodi Fakultas --</option>
@@ -62,6 +73,7 @@
                         @elseif(isset($programs) && count($programs) == 1)
                             <input type="hidden" name="program_id" value="{{ $programs->first()->ID_PRODI }}">
                         @endif
+
                         <div class="input-group" style="max-width: 480px;">
                             <input type="text" name="search" class="form-control" 
                                    placeholder="Cari NIM, nama mahasiswa, atau kode/nama mata kuliah..."

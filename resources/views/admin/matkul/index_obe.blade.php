@@ -199,9 +199,8 @@
 
 <!-- ========================================== -->
 <!-- 1. MODAL CPMK -->
-<!-- ========================================== -->
 <div class="modal fade" id="modalCPMK" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-xl" role="document" style="max-width: 95%;">
+    <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
             <div class="modal-header bg-danger text-white" style="border-top-left-radius: 12px; border-top-right-radius: 12px;">
                 <h5 class="modal-title font-weight-bold text-white"><i class="fas fa-eye mr-1"></i> Preview CPMK & Bobot Matriks - <span class="lbl-matkul"></span></h5>
@@ -262,7 +261,7 @@
 <!-- 1b. MODAL SUB CPMK -->
 <!-- ========================================== -->
 <div class="modal fade" id="modalSubCPMK" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-xl" role="document" style="max-width: 95%;">
+    <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
             <div class="modal-header text-white" style="background-color: #6f42c1; border-top-left-radius: 12px; border-top-right-radius: 12px;">
                 <h5 class="modal-title font-weight-bold text-white"><i class="fas fa-layer-group mr-1"></i> Kelola Sub CPMK - <span class="lbl-matkul"></span></h5>
@@ -352,7 +351,7 @@
 <!-- 2. MODAL ASSESSMENT -->
 <!-- ========================================== -->
 <div class="modal fade" id="modalAssesment" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-xl" role="document" style="max-width: 95%;">
+    <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header bg-warning text-white">
                 <h5 class="modal-title font-weight-bold">Pengaturan Assesment - <span class="lbl-matkul"></span></h5>
@@ -434,8 +433,8 @@
 <!-- 3. MODAL BOBOT ASSESSMENT (RELASI UJIAN KE SUB CPMK) -->
 <!-- ========================================== -->
 <div class="modal fade" id="modalBobotAssesment" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-xl" role="document" style="max-width: 95%;">
-        <div class="modal-content">
+    <div class="modal-dialog modal-xl" role="document">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
             <div class="modal-header bg-success text-white">
                 <h5 class="modal-title font-weight-bold">Bobot Assesment - <span class="lbl-matkul"></span></h5>
                 <button type="button" class="close text-white" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
@@ -504,8 +503,8 @@
 <!-- 4. MODAL BOBOT CPL (CPMK - CPL MAPPING) -->
 <!-- ========================================== -->
 <div class="modal fade" id="modalBobotCPL" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-xl" role="document" style="max-width: 95%;">
-        <div class="modal-content">
+    <div class="modal-dialog modal-xl" role="document">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
             <div class="modal-header bg-info text-white">
                 <h5 class="modal-title font-weight-bold"><i class="fas fa-eye mr-1"></i> Preview Bobot CPL (CPMK - CPL) - <span class="lbl-matkul"></span></h5>
                 <button type="button" class="close text-white" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
