@@ -149,7 +149,7 @@
         <div class="page-wrapper">
             @yield('inti')
             <footer class="footer text-center text-muted">
-                All Rights Reserved 2025. Designed and Developed by <a href="https://sugenghartono.ac.id/">Universitas
+                All Rights Reserved 2026. Designed and Developed by <a href="https://sugenghartono.ac.id/">Universitas
                     Sugeng Hartono</a>.
             </footer>
         </div>

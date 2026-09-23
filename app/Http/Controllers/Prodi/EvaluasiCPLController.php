@@ -130,6 +130,12 @@ class EvaluasiCPLController extends Controller
         $kmMatkulIds = $kmList->pluck('id_matkul')->filter()->unique()->toArray();
         $kmKodeMks   = $kmList->pluck('kode_mk')->filter()->unique()->toArray();
         $kmMatkulIdMap = $kmList->pluck('id_matkul', 'id')->toArray();
+        $kmByMatkulId = [];
+        foreach ($kmList as $km) {
+            if ($km->id_matkul && !isset($kmByMatkulId[$km->id_matkul])) {
+                $kmByMatkulId[$km->id_matkul] = $km;
+            }
+        }
 
         $matkulsQuery = Matkul::where('id_prodi', $selectedProdi);
         if ($kmList->isNotEmpty()) {
@@ -638,43 +644,109 @@ class EvaluasiCPLController extends Controller
                 }
             }
 
-            // Breakdown CPMK & Sub-CPMK untuk CPL yang dipilih
+            // Breakdown CPMK & Sub-CPMK untuk CPL yang dipilih (Hirarkis: CPMK -> Mata Kuliah -> Sub-CPMK)
+            $cpmkCplMappings = \DB::table('cpmk_cpl')
+                ->where('id_cpl', $selectedCplId)
+                ->get()
+                ->keyBy('id_cpmk');
+
             $mappedCpmks = CPMK::whereIn('id', $cpmkIdsForCpl)->get();
             foreach ($mappedCpmks as $cpmk) {
-                $subs = SubCPMK::where('id_cpmk', $cpmk->id)->with('matkuls')->get();
-                $cpmkSubData = [];
-                foreach ($subs as $sub) {
-                    $subAssIds = Assesment::where('id_matkul', $sub->id_matkul)->pluck('id');
-                    $subAvg = ($subAssIds->isNotEmpty() && $studentNims->isNotEmpty())
-                        ? NilaiAssesment::whereIn('id_assesment', $subAssIds)->whereIn('nim', $studentNims)->whereNotNull('nilai')->avg('nilai')
-                        : null;
-                    $subVal100 = $subAvg !== null ? round((float)$subAvg, 1) : null;
-                    $cpmkSubData[] = [
-                        'kode' => $sub->kode_sub_cpmk ?: 'Sub-'.$sub->id,
-                        'deskripsi' => $sub->deskripsi_subcpmk ?? $sub->deskripsi,
-                        'mk' => $sub->matkuls ? ($sub->matkuls->kode_mk . ' - ' . $sub->matkuls->nama_mk) : '-',
-                        'bobot' => (float)$sub->bobot * ($sub->bobot <= 1 ? 100 : 1),
-                        'nilai_100' => $subVal100,
-                        'nilai_4' => $subVal100 !== null ? round($subVal100 / 25, 2) : null,
-                        'status' => ($subVal100 === null) ? 'Belum Ada Data' : ($subVal100 >= 70 ? 'Tercapai' : 'Perlu Perbaikan'),
-                        'badge' => ($subVal100 === null) ? 'badge-secondary' : ($subVal100 >= 70 ? 'badge-success' : 'badge-danger'),
+                $cpmkWeightRow = $cpmkCplMappings->get($cpmk->id);
+                $rawBobotCpmk = $cpmkWeightRow ? (float)$cpmkWeightRow->bobot : 0;
+                $bobotCpmkPct = $rawBobotCpmk <= 1 ? round($rawBobotCpmk * 100, 1) : round($rawBobotCpmk, 1);
+
+                $subQuery = SubCPMK::where('id_cpmk', $cpmk->id)->with('matkuls');
+                if (!empty($targetMkIds)) {
+                    $subQuery->whereIn('id_matkul', $targetMkIds);
+                } elseif (!empty($activeMatkulIds)) {
+                    $subQuery->whereIn('id_matkul', $activeMatkulIds);
+                }
+                $rawSubs = $subQuery->get();
+
+                // Deduplikasi Sub-CPMK (id_matkul + kode_sub_cpmk) agar tidak terulang lintas TA
+                $uniqueSubs = $rawSubs->unique(function($item) {
+                    return $item->id_matkul . '_' . strtolower(trim($item->kode_sub_cpmk));
+                });
+
+                $mkGroups = [];
+                $groupedByMk = $uniqueSubs->groupBy('id_matkul');
+
+                foreach ($groupedByMk as $mkId => $subsInMk) {
+                    $firstSub = $subsInMk->first();
+                    $mkObj = $firstSub->matkuls;
+                    $kmObj = $kmByMatkulId[$mkId] ?? null;
+                    $sem = $kmObj ? $kmObj->semester : ($kmSemesterMap[$mkObj->kode_mk ?? ''] ?? ($mkObj ? $mkObj->semester : 1));
+                    $sks = $kmObj ? $kmObj->sks : ($mkObj ? $mkObj->sks : 3);
+                    $mkName = $mkObj ? ($mkObj->kode_mk . ' - ' . $mkObj->nama_mk) : "MK ID #$mkId";
+                    $kodeMk = $mkObj ? $mkObj->kode_mk : "MK-$mkId";
+
+                    $subItems = [];
+                    foreach ($subsInMk as $sub) {
+                        $bobots = BobotAssesment::where('id_sub_cpmk', $sub->id)->pluck('id_assesment');
+                        if ($bobots->isNotEmpty()) {
+                            $subAvg = NilaiAssesment::whereIn('id_assesment', $bobots)->whereIn('nim', $studentNims)->whereNotNull('nilai')->avg('nilai');
+                        } elseif ($sub->id_matkul) {
+                            $assIds = Assesment::where('id_matkul', $sub->id_matkul)->pluck('id');
+                            $subAvg = NilaiAssesment::whereIn('id_assesment', $assIds)->whereIn('nim', $studentNims)->whereNotNull('nilai')->avg('nilai');
+                        } else {
+                            $subAvg = null;
+                        }
+
+                        $subVal100 = $subAvg !== null ? round((float)$subAvg, 1) : null;
+                        $rawSubBobot = (float)$sub->bobot;
+                        $subBobotPct = round($rawSubBobot * ($rawSubBobot <= 1 ? 100 : 1), 1);
+
+                        $subItems[] = [
+                            'id' => $sub->id,
+                            'kode' => $sub->kode_sub_cpmk ?: 'Sub-'.$sub->id,
+                            'deskripsi' => $sub->deskripsi_subcpmk ?? $sub->deskripsi,
+                            'mk' => $mkName,
+                            'bobot' => $subBobotPct,
+                            'nilai_100' => $subVal100,
+                            'nilai_4' => $subVal100 !== null ? round($subVal100 / 25, 2) : null,
+                            'status' => ($subVal100 === null) ? 'Belum Ada Data' : ($subVal100 >= 70 ? 'Tercapai' : 'Perlu Perbaikan'),
+                            'badge' => ($subVal100 === null) ? 'badge-secondary' : ($subVal100 >= 70 ? 'badge-success' : 'badge-danger'),
+                        ];
+                    }
+
+                    $mkGroups[] = [
+                        'id_matkul' => $mkId,
+                        'kode_mk' => $kodeMk,
+                        'nama_mk' => $mkName,
+                        'semester' => $sem,
+                        'sks' => $sks,
+                        'subs_count' => count($subItems),
+                        'subs' => $subItems,
                     ];
                 }
 
-                $cpmkAssIds = Assesment::whereIn('id_matkul', $subs->pluck('id_matkul')->filter()->unique())->pluck('id');
-                $cpmkAvg = ($cpmkAssIds->isNotEmpty() && $studentNims->isNotEmpty())
-                    ? NilaiAssesment::whereIn('id_assesment', $cpmkAssIds)->whereIn('nim', $studentNims)->whereNotNull('nilai')->avg('nilai')
-                    : null;
-                $cpmkVal100 = $cpmkAvg !== null ? round((float)$cpmkAvg, 1) : null;
+                $allSubVals = [];
+                $allFlatSubs = [];
+                foreach ($mkGroups as $g) {
+                    foreach ($g['subs'] as $si) {
+                        if ($si['nilai_100'] !== null) {
+                            $allSubVals[] = $si['nilai_100'];
+                        }
+                        $allFlatSubs[] = $si;
+                    }
+                }
+                $cpmkVal100 = !empty($allSubVals) ? round(array_sum($allSubVals) / count($allSubVals), 1) : null;
+                $totalSubsCount = array_sum(array_column($mkGroups, 'subs_count'));
 
                 $cplCpmkBreakdown[] = [
+                    'id' => $cpmk->id,
                     'kode_cpmk' => $cpmk->kode_cpmk,
                     'deskripsi' => $cpmk->deskripsi_cpmk ?? $cpmk->deskripsi,
+                    'bobot_thd_cpl' => $bobotCpmkPct,
                     'nilai_100' => $cpmkVal100,
                     'nilai_4' => $cpmkVal100 !== null ? round($cpmkVal100 / 25, 2) : null,
                     'status' => ($cpmkVal100 === null) ? 'Belum Ada Data' : ($cpmkVal100 >= 70 ? 'Tercapai' : 'Perlu Perbaikan'),
                     'badge' => ($cpmkVal100 === null) ? 'badge-secondary' : ($cpmkVal100 >= 70 ? 'badge-success' : 'badge-danger'),
-                    'subs' => $cpmkSubData
+                    'total_subs_count' => $totalSubsCount > 0 ? $totalSubsCount : 1,
+                    'has_subs' => $totalSubsCount > 0,
+                    'mk_groups' => $mkGroups,
+                    'subs' => $allFlatSubs,
                 ];
             }
         }
@@ -757,44 +829,101 @@ class EvaluasiCPLController extends Controller
         $subCpmkAttainmentList = [];
         $subCpmkChartLabels = [];
         $subCpmkChartData = [];
+        $subCpmkHierarchical = [];
 
-        foreach ($subCpmkList as $sub) {
-            $mk = $sub->matkuls;
-            $cpmk = $sub->cpmks;
+        // Kelompokkan Sub-CPMK secara berjenjang: Mata Kuliah -> CPMK Induk -> Sub-CPMK (Format Sheet SubCPMK-CPMK Excel)
+        $groupedByMk = $subCpmkList->groupBy('id_matkul');
 
-            $bobots = BobotAssesment::where('id_sub_cpmk', $sub->id)->pluck('id_assesment');
-            if ($bobots->isNotEmpty()) {
-                $subAvg = NilaiAssesment::whereIn('id_assesment', $bobots)->whereIn('nim', $studentNims)->whereNotNull('nilai')->avg('nilai');
-            } elseif ($sub->id_matkul) {
-                $assIds = Assesment::where('id_matkul', $sub->id_matkul)->pluck('id');
-                $subAvg = NilaiAssesment::whereIn('id_assesment', $assIds)->whereIn('nim', $studentNims)->whereNotNull('nilai')->avg('nilai');
-            } else {
-                $subAvg = null;
+        foreach ($groupedByMk as $mkId => $subsInMk) {
+            $firstSub = $subsInMk->first();
+            $mk = $firstSub->matkuls;
+            $sem = $kmSemesterMap[$mk->kode_mk ?? ''] ?? ($mk->semester ?? '-');
+            $sks = $mk->sks ?? 2;
+            $mkName = $mk ? "{$mk->kode_mk} - {$mk->nama_mk}" : "Mata Kuliah #{$mkId}";
+
+            $cpmkGroups = [];
+            foreach ($subsInMk->groupBy('id_cpmk') as $cpmkId => $subList) {
+                $cpmk = $subList->first()->cpmks;
+                $kodeCpmk = $cpmk ? ($cpmk->kode_cpmk ?: 'CPMK-'.$cpmk->id) : 'CPMK-'.$cpmkId;
+
+                // Bobot CPMK terhadap MK (dari matriks MK-CPMK)
+                $rawCpmkBobot = \DB::table('mk_cpmk')
+                    ->where('id_mk', $mkId)
+                    ->where('id_cpmk', $cpmkId)
+                    ->value('bobot');
+                if ($rawCpmkBobot !== null) {
+                    $cpmkBobotPct = round((float)$rawCpmkBobot * ($rawCpmkBobot <= 1 ? 100 : 1), 1);
+                } else {
+                    $cpmkBobotPct = 100 / max(1, $subsInMk->groupBy('id_cpmk')->count());
+                    $cpmkBobotPct = round($cpmkBobotPct, 1);
+                }
+
+                $items = [];
+                foreach ($subList as $sub) {
+                    $bobots = BobotAssesment::where('id_sub_cpmk', $sub->id)->pluck('id_assesment');
+                    if ($bobots->isNotEmpty()) {
+                        $subAvg = NilaiAssesment::whereIn('id_assesment', $bobots)->whereIn('nim', $studentNims)->whereNotNull('nilai')->avg('nilai');
+                    } elseif ($sub->id_matkul) {
+                        $assIds = Assesment::where('id_matkul', $sub->id_matkul)->pluck('id');
+                        $subAvg = NilaiAssesment::whereIn('id_assesment', $assIds)->whereIn('nim', $studentNims)->whereNotNull('nilai')->avg('nilai');
+                    } else {
+                        $subAvg = null;
+                    }
+
+                    $val100 = $subAvg !== null ? round((float)$subAvg, 1) : null;
+                    $val4 = $val100 !== null ? round($val100 / 25, 2) : null;
+
+                    $status = ($val100 === null) ? 'Belum Ada Data' : ($val100 >= 70 ? 'Tercapai' : 'Perlu Perbaikan');
+                    $badge = ($val100 === null) ? 'badge-secondary' : ($val100 >= 70 ? 'badge-success' : 'badge-danger');
+
+                    $rawSubBobot = (float)$sub->bobot;
+                    $subBobotPct = round($rawSubBobot * ($rawSubBobot <= 1 ? 100 : 1), 1);
+                    $bobotThdMk = round(($cpmkBobotPct * $subBobotPct) / 100, 2);
+
+                    $subItemData = [
+                        'id' => $sub->id,
+                        'kode_sub_cpmk' => $sub->kode_sub_cpmk ?: 'Sub-'.$sub->id,
+                        'deskripsi' => $sub->deskripsi_subcpmk ?? $sub->deskripsi,
+                        'kode_cpmk' => $kodeCpmk,
+                        'nama_mk' => $mkName,
+                        'bobot_cpmk' => $cpmkBobotPct,
+                        'bobot_thd_cpmk' => $subBobotPct,
+                        'bobot_thd_mk' => $bobotThdMk,
+                        'bobot' => $subBobotPct,
+                        'nilai_100' => $val100,
+                        'nilai_4' => $val4,
+                        'status' => $status,
+                        'badge' => $badge,
+                    ];
+
+                    $items[] = $subItemData;
+                    $subCpmkAttainmentList[] = $subItemData;
+
+                    if ($val100 !== null && count($subCpmkChartLabels) < 15) {
+                        $subCpmkChartLabels[] = $sub->kode_sub_cpmk ?: 'Sub-'.$sub->id;
+                        $subCpmkChartData[] = $skalaMode === '4' ? $val4 : $val100;
+                    }
+                }
+
+                $cpmkGroups[] = [
+                    'cpmk_id' => $cpmkId,
+                    'kode_cpmk' => $kodeCpmk,
+                    'bobot_cpmk' => $cpmkBobotPct,
+                    'sub_items' => $items,
+                    'count' => count($items),
+                ];
             }
 
-            $val100 = $subAvg !== null ? round((float)$subAvg, 1) : null;
-            $val4 = $val100 !== null ? round($val100 / 25, 2) : null;
+            $totalSubsInThisMk = array_sum(array_column($cpmkGroups, 'count'));
 
-            $status = ($val100 === null) ? 'Belum Ada Data' : ($val100 >= 70 ? 'Tercapai' : 'Perlu Perbaikan');
-            $badge = ($val100 === null) ? 'badge-secondary' : ($val100 >= 70 ? 'badge-success' : 'badge-danger');
-
-            $subCpmkAttainmentList[] = [
-                'id' => $sub->id,
-                'kode_sub_cpmk' => $sub->kode_sub_cpmk ?: 'Sub-'.$sub->id,
-                'deskripsi' => $sub->deskripsi_subcpmk ?? $sub->deskripsi,
-                'kode_cpmk' => $cpmk->kode_cpmk ?? '-',
-                'nama_mk' => $mk ? "{$mk->kode_mk} - {$mk->nama_mk}" : '-',
-                'bobot' => (float)$sub->bobot * ($sub->bobot <= 1 ? 100 : 1),
-                'nilai_100' => $val100,
-                'nilai_4' => $val4,
-                'status' => $status,
-                'badge' => $badge,
+            $subCpmkHierarchical[] = [
+                'mk_id' => $mkId,
+                'semester' => $sem,
+                'nama_mk' => $mkName,
+                'sks' => $sks,
+                'total_count' => $totalSubsInThisMk,
+                'cpmk_groups' => $cpmkGroups,
             ];
-
-            if ($val100 !== null && count($subCpmkChartLabels) < 15) {
-                $subCpmkChartLabels[] = $sub->kode_sub_cpmk ?: 'Sub-'.$sub->id;
-                $subCpmkChartData[] = $skalaMode === '4' ? $val4 : $val100;
-            }
         }
 
         // 9. Analisis Berdasarkan Mahasiswa (TAB 7)
@@ -975,7 +1104,7 @@ class EvaluasiCPLController extends Controller
             'matkuls', 'mkDistribution', 'overallSebaran', 'selectedMk', 'selectedMkId', 
             'selectedCpl', 'selectedCplId', 'radarCpmkLabels', 'radarCpmkData', 'cplCpmkBreakdown',
             'cpmkAttainmentList', 'cpmkRadarLabels', 'cpmkRadarData',
-            'subCpmkAttainmentList', 'subCpmkChartLabels', 'subCpmkChartData', 'selectedSubMkId',
+            'subCpmkAttainmentList', 'subCpmkChartLabels', 'subCpmkChartData', 'selectedSubMkId', 'subCpmkHierarchical',
             'students', 'selectedNim', 'selectedStudent', 'studentRadarLabels', 'studentRadarData',
             'dosens', 'selectedNip', 'selectedDosen', 'dosenMkDistribution', 'dosenRadarLabels', 'dosenRadarData',
             'pls', 'plAttainment',

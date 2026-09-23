@@ -71,6 +71,15 @@ class NilaiController extends Controller
             }
         }
 
+        if ($selectedSemester !== '') {
+            $query->whereHas('matkuls', function($q) use ($selectedSemester) {
+                $q->where('semester', (string)$selectedSemester)
+                  ->orWhereHas('kurikulumMatkul', function($sq) use ($selectedSemester) {
+                      $sq->where('semester', $selectedSemester);
+                  });
+            });
+        }
+
         $data = $query->when($search, function ($q) use ($search) {
                 $q->where(function($sq) use ($search) {
                     $sq->where('nim', 'like', "%{$search}%")

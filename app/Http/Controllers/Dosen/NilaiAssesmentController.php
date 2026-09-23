@@ -58,18 +58,31 @@ class NilaiAssesmentController extends Controller
             $selectedProgram = $programs->first()->ID_PRODI ?? null;
         }
 
+        $selectedSemester = $request->semester;
+
         $matkuls = [];
         if ($selectedProgram) {
             $matkulsQuery = Matkul::where('id_prodi', $selectedProgram);
             if ($userRole == 5 && !empty($taughtMatkuls)) {
                 $matkulsQuery->whereIn('kode_mk', $taughtMatkuls);
             }
+            if (!empty($selectedSemester)) {
+                $matkulsQuery->where(function($q) use ($selectedSemester) {
+                    $q->where('semester', (string)$selectedSemester)
+                      ->orWhereHas('kurikulumMatkul', function($sq) use ($selectedSemester) {
+                          $sq->where('semester', $selectedSemester);
+                      });
+                });
+            }
             $matkuls = $matkulsQuery->get();
         }
 
         $selectedMatkul = $request->id_matkul;
+        if ($selectedMatkul && !$matkuls->pluck('id')->contains($selectedMatkul)) {
+            $selectedMatkul = null;
+        }
 
-        $selectedKelas = $request->kelas;
+        $selectedKelas = $selectedMatkul ? $request->kelas : null;
         $assesments = [];
         $students = [];
         $existingGrades = [];
@@ -103,6 +116,22 @@ class NilaiAssesmentController extends Controller
                 $assesmentQuery->where(function ($q) use ($kurId) {
                     $q->where('id_kurikulum', $kurId)->orWhereNull('id_kurikulum');
                 });
+            }
+            if ($tahunAjaran) {
+                $hasTaData = (clone $assesmentQuery)->where('tahun_akademik', $tahunAjaran)->exists();
+                if ($hasTaData) {
+                    $assesmentQuery->where('tahun_akademik', $tahunAjaran);
+                } else {
+                    $hasNullTa = (clone $assesmentQuery)->whereNull('tahun_akademik')->exists();
+                    if ($hasNullTa) {
+                        $assesmentQuery->whereNull('tahun_akademik');
+                    } else {
+                        $fallbackTa = (clone $assesmentQuery)->whereNotNull('tahun_akademik')->orderBy('tahun_akademik', 'desc')->value('tahun_akademik');
+                        if ($fallbackTa) {
+                            $assesmentQuery->where('tahun_akademik', $fallbackTa);
+                        }
+                    }
+                }
             }
             $assesments = $assesmentQuery->get();
             foreach ($assesments as $as) {
@@ -213,7 +242,9 @@ class NilaiAssesmentController extends Controller
                 $subs = SubCPMK::where('id_cpmk', $cpmk->id)->get();
                 $subData = [];
                 foreach ($subs as $sub) {
-                    $bobots = BobotAssesment::where('id_sub_cpmk', $sub->id)->get();
+                    $bobots = BobotAssesment::where('id_sub_cpmk', $sub->id)
+                        ->whereIn('id_assesment', $assesments->pluck('id'))
+                        ->get();
                     $bobotData = [];
                     foreach ($bobots as $b) {
                         $bobotData[] = [
@@ -314,12 +345,27 @@ class NilaiAssesmentController extends Controller
             $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
         }
 
+        $selectedSemester = $request->semester;
+
         if ($selectedProgram) {
             $matkulsQuery = Matkul::where('id_prodi', $selectedProgram);
             if ($userRole == 5) {
                 $matkulsQuery->whereIn('kode_mk', $taughtMatkuls);
             }
+            if (!empty($selectedSemester)) {
+                $matkulsQuery->where(function($q) use ($selectedSemester) {
+                    $q->where('semester', (string)$selectedSemester)
+                      ->orWhereHas('kurikulumMatkul', function($sq) use ($selectedSemester) {
+                          $sq->where('semester', $selectedSemester);
+                      });
+                });
+            }
             $matkuls = $matkulsQuery->get();
+        }
+
+        if ($selectedMatkul && !$matkuls->pluck('id')->contains($selectedMatkul)) {
+            $selectedMatkul = null;
+            $selectedKelas = null;
         }
 
         if ($selectedMatkul) {
@@ -330,6 +376,22 @@ class NilaiAssesmentController extends Controller
                 $assesmentQuery->where(function ($q) use ($kurId) {
                     $q->where('id_kurikulum', $kurId)->orWhereNull('id_kurikulum');
                 });
+            }
+            if ($tahunAjaran) {
+                $hasTaData = (clone $assesmentQuery)->where('tahun_akademik', $tahunAjaran)->exists();
+                if ($hasTaData) {
+                    $assesmentQuery->where('tahun_akademik', $tahunAjaran);
+                } else {
+                    $hasNullTa = (clone $assesmentQuery)->whereNull('tahun_akademik')->exists();
+                    if ($hasNullTa) {
+                        $assesmentQuery->whereNull('tahun_akademik');
+                    } else {
+                        $fallbackTa = (clone $assesmentQuery)->whereNotNull('tahun_akademik')->orderBy('tahun_akademik', 'desc')->value('tahun_akademik');
+                        if ($fallbackTa) {
+                            $assesmentQuery->where('tahun_akademik', $fallbackTa);
+                        }
+                    }
+                }
             }
             $assesments = $assesmentQuery->get();
             foreach ($assesments as $as) {
@@ -483,7 +545,9 @@ class NilaiAssesmentController extends Controller
                 $subs = SubCPMK::where('id_cpmk', $cpmk->id)->get();
                 $subData = [];
                 foreach ($subs as $sub) {
-                    $bobots = BobotAssesment::where('id_sub_cpmk', $sub->id)->get();
+                    $bobots = BobotAssesment::where('id_sub_cpmk', $sub->id)
+                        ->whereIn('id_assesment', $assesments->pluck('id'))
+                        ->get();
                     $bobotData = [];
                     foreach ($bobots as $b) {
                         $bobotData[] = [
@@ -568,10 +632,21 @@ class NilaiAssesmentController extends Controller
                 }
             }
 
-            $matkuls = Matkul::where('id_prodi', $program_id)->whereIn('kode_mk', $taughtMatkuls)->get();
+            $matkulsQuery = Matkul::where('id_prodi', $program_id)->whereIn('kode_mk', $taughtMatkuls);
         } else {
-            $matkuls = Matkul::where('id_prodi', $program_id)->get();
+            $matkulsQuery = Matkul::where('id_prodi', $program_id);
         }
+
+        $selectedSemester = $request->query('semester');
+        if (!empty($selectedSemester)) {
+            $matkulsQuery->where(function($q) use ($selectedSemester) {
+                $q->where('semester', (string)$selectedSemester)
+                  ->orWhereHas('kurikulumMatkul', function($sq) use ($selectedSemester) {
+                      $sq->where('semester', $selectedSemester);
+                  });
+            });
+        }
+        $matkuls = $matkulsQuery->get();
 
         return response()->json($matkuls);
     }
@@ -656,8 +731,15 @@ class NilaiAssesmentController extends Controller
                 $this->calculateObeForStudent($nim, $programId, $tahunAjaran, $idKurikulum);
 
                 if (Setting::getByKey('rumus_nilai_akhir', 'obe') === 'obe' && $matkul) {
-                    // Ambil assessment AKTIF saja
-                    $courseAssesments = Assesment::where('id_matkul', $matkul->id)->where('is_active', true)->get();
+                    // Ambil assessment AKTIF saja untuk tahun ajaran terkait
+                    $courseAssesmentsQuery = Assesment::where('id_matkul', $matkul->id)->where('is_active', true);
+                    if ($tahunAjaran) {
+                        $hasTa = (clone $courseAssesmentsQuery)->where('tahun_akademik', $tahunAjaran)->exists();
+                        if ($hasTa) {
+                            $courseAssesmentsQuery->where('tahun_akademik', $tahunAjaran);
+                        }
+                    }
+                    $courseAssesments = $courseAssesmentsQuery->get();
 
                     if ($rumusKustom) {
                         // Hitung dengan rumus kustom
@@ -755,7 +837,14 @@ class NilaiAssesmentController extends Controller
                 if ($matkul) {
                     $nilaiSum   = 0;
                     $nilaiCount = 0;
-                    $courseAssesments = Assesment::where('id_matkul', $matkul->id)->get();
+                    $courseAssesmentsQuery = Assesment::where('id_matkul', $matkul->id);
+                    if ($tahunAjaran) {
+                        $hasTa = (clone $courseAssesmentsQuery)->where('tahun_akademik', $tahunAjaran)->exists();
+                        if ($hasTa) {
+                            $courseAssesmentsQuery->where('tahun_akademik', $tahunAjaran);
+                        }
+                    }
+                    $courseAssesments = $courseAssesmentsQuery->get();
                     foreach ($courseAssesments as $as) {
                         $gradeRecord = NilaiAssesment::where('nim', $nim)
                             ->where('id_assesment', $as->id)
@@ -1104,10 +1193,18 @@ class NilaiAssesmentController extends Controller
      */
     public function exportTemplate(Request $request)
     {
-        $idMatkul  = $request->id_matkul;
-        $programId = $request->program_id;
+        $idMatkul    = $request->id_matkul;
+        $programId   = $request->program_id;
+        $tahunAjaran = $request->tahun_ajaran ?: Setting::getByKey('aktif_tahun_ajaran', date('Y').'/'.(date('Y')+1));
 
-        $assesments = Assesment::where('id_matkul', $idMatkul)->where('is_active', true)->get();
+        $assesmentQuery = Assesment::where('id_matkul', $idMatkul)->where('is_active', true);
+        if ($tahunAjaran) {
+            $hasTa = (clone $assesmentQuery)->where('tahun_akademik', $tahunAjaran)->exists();
+            if ($hasTa) {
+                $assesmentQuery->where('tahun_akademik', $tahunAjaran);
+            }
+        }
+        $assesments = $assesmentQuery->get();
         $students   = Mahasiswa::where('prodi', $programId)->get();
 
         $headers = array_merge(['NIM', 'Nama'], $assesments->pluck('nama_assesment')->toArray());
