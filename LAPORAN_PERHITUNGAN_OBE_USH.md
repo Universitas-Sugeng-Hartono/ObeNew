@@ -351,7 +351,7 @@ $$\text{Nilai PL-1} = (88.31 \times 0.40) + (87.97 \times 0.35) + (87.24 \times 
 $$\text{Nilai PL-1} = 35.324 + 30.790 + 21.810 = \mathbf{87.92}$$
 
 Dalam Skala 4.00:
-$$\text{Skala 4} = \frac{87.92}{25} = \mathbf{3.52} \quad (\ge 2.80 \to \text{Status: } \mathbf{Tercapai\ /\ Sangat\ Baik})$$
+$$\text{Skala 4} = \frac{87.92}{25} = \mathbf{3.52} \quad (\ge 3.00 \to \text{Status: } \mathbf{Tercapai\ /\ Sangat\ Baik})$$
 
 ---
 
@@ -377,13 +377,13 @@ Pada menu **Evaluasi CPL Program Studi**, sistem menghitung rata-rata seluruh 42
 
 ### 1. Standar Target Ambang Batas Minimum USH:
 - **Skala 100**: $\mathbf{70.00}$
-- **Skala 4.00**: $\mathbf{2.80}$
-- Jika nilai $\ge 70.00$ ($\ge 2.80$): Dinyatakan **Tercapai / Lulus Standar** (Badge Hijau).
-- Jika nilai $< 70.00$ ($< 2.80$): Dinyatakan **Perlu Peningkatan / Belum Tercapai** (Badge Merah).
+- **Skala 4.00**: $\mathbf{3.00}$ (atau $\mathbf{3.0}$)
+- Jika nilai $\ge 70.00$ ($\ge 3.00$): Dinyatakan **Tercapai / Lulus Standar** (Badge Hijau).
+- Jika nilai $< 70.00$ ($< 3.00$): Dinyatakan **Perlu Peningkatan / Belum Tercapai** (Badge Merah).
 
 ### 2. Kategori Evaluasi P-I-M (Continuous Quality Improvement):
-1. **P — Priority (Perbaikan Prioritas)**: Nilai $< 70.00$ ($< 2.80$). Program studi dan dosen wajib merevisi metode kuliah/RPS dan memberikan remedial/tutorial asistensi.
-2. **I — Improvement (Peningkatan Mutu)**: Nilai $70.00$ – $79.99$ ($2.80$ – $3.19$). Standar minimal sudah terlampaui, namun butuh penguatan proyek riil agar mencapai mutu unggul.
+1. **P — Priority (Perbaikan Prioritas)**: Nilai $< 70.00$ ($< 3.00$). Program studi dan dosen wajib merevisi metode kuliah/RPS dan memberikan remedial/tutorial asistensi.
+2. **I — Improvement (Peningkatan Mutu)**: Nilai $70.00$ – $79.99$ ($3.00$ – $3.19$). Standar minimal sudah terlampaui, namun butuh penguatan proyek riil agar mencapai mutu unggul.
 3. **M — Maintained (Pertahankan / Unggul)**: Nilai $\ge 80.00$ ($\ge 3.20$). Capaian sangat memuaskan dan dijadikan *role model* / *best practice*.
 
 ---
@@ -400,7 +400,7 @@ Berikut adalah naskah pemaparan saat mempresentasikan file [`Panduan_OBE_USH.ppt
 - **Slide 6 (Perhitungan Nilai Mata Kuliah)**: *"Nilai akhir mata kuliah merupakan penjumlahan terbobot dari ketiga CPMK-nya, yang otomatis dikonversikan ke Skala 4.00 dan indeks huruf."*
 - **Slide 7 (Setting Matriks CPMK-CPL & Hitung CPL)**: *"Melalui matriks CPMK-CPL, nilai dari ruang kelas diteruskan ke Capaian Pembelajaran Lulusan Prodi secara transparan."*
 - **Slide 8 (Setting Matriks CPL-PL & Hitung PL)**: *"Di level tertinggi, seluruh CPL membentuk Profil Lulusan alumni. Jika CPL tercapai, maka kompetensi mahasiswa sebagai sarjana terbukti secara empiris."*
-- **Slide 9 (Standar Nilai USH)**: *"USH menetapkan ambang batas ketercapaian 70.0 atau 2.80 pada Skala 4.00, dengan konversi linier tetap: Nilai Skala 4 = Nilai Skala 100 dibagi 25."*
+- **Slide 9 (Standar Nilai USH)**: *"USH menetapkan ambang batas ketercapaian 70.0 atau 3.00 pada Skala 4.00, dengan konversi linier: Nilai Skala 4 = Nilai Skala 100 dibagi 25 (standar kelulusan minimum huruf B = 3.00)."*
 - **Slide 10 & 11 (Studi Kasus Riil Kalkulus 2024)**: *"Ini adalah bukti 100% data riil mahasiswa Anggita Nurrahman dan kelas 42 mahasiswa Kalkulus Kurikulum 2024, di mana seluruh tahapan hitung cocok presisi dengan antarmuka sistem."*
 - **Slide 12 (Evaluasi Siklus P-I-M)**: *"Sistem mengevaluasi status ketercapaian berkala dengan kategori Priority, Improvement, dan Maintained untuk Continuous Quality Improvement (CQI)."*
 - **Slide 13 (Ringkasan & Jaminan Presisi)**: *"Sistem OBE USH bersih dari angka dummy, akurat secara matematis, dan siap diaudit untuk akreditasi LAM INFOKOM dan BAN-PT."*

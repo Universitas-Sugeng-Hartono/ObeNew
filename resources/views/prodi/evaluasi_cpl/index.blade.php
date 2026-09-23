@@ -221,7 +221,7 @@
                         @endif
                     </h2>
                     <p class="small mb-0 text-white-50">
-                        <i class="fas fa-info-circle mr-1"></i> Standar Minimum: <strong>{{ $skalaMode === '4' ? '2.80' : '70.0' }}</strong>
+                        <i class="fas fa-info-circle mr-1"></i> Standar Minimum: <strong>{{ $skalaMode === '4' ? '3.0' : '70.0' }}</strong>
                     </p>
                     <i class="fas fa-award kpi-icon-bg text-white"></i>
                 </div>
@@ -265,7 +265,7 @@
                         @endif
                     </h2>
                     <p class="small mb-0 text-white-50">
-                        <i class="fas fa-exclamation-triangle mr-1"></i> Nilai di bawah {{ $skalaMode === '4' ? '2.80' : '70.0' }} (Kategori P)
+                        <i class="fas fa-exclamation-triangle mr-1"></i> Nilai di bawah {{ $skalaMode === '4' ? '3.0' : '70.0' }} (Kategori P)
                     </p>
                     <i class="fas fa-fire kpi-icon-bg text-white"></i>
                 </div>
@@ -494,7 +494,7 @@
                                                 
                                                 if ($val100 !== null) {
                                                     $isHigh = ($skalaMode == '4') ? (($val100 / 25) >= 3.20) : ($val100 >= 80);
-                                                    $isMid  = ($skalaMode == '4') ? (($val100 / 25) >= 2.80) : ($val100 >= 70);
+                                                    $isMid  = ($skalaMode == '4') ? (($val100 / 25) >= 3.0) : ($val100 >= 70);
                                                     $textColor = $isHigh ? '#10b981' : ($isMid ? '#f59e0b' : '#ef4444');
                                                 }
                                             @endphp
@@ -543,7 +543,7 @@
                         <div class="small text-muted mt-1">Dihitung spesifik hanya dari mata kuliah kurikulum yang memetakan ke CPL terkait</div>
                     </div>
                     <div style="font-size: 11.5px;" class="d-flex align-items-center gap-2">
-                        <span class="badge badge-priority-p px-2 py-1" title="Perlu remedial & evaluasi pembelajaran">P (< 70 / 2.80)</span>
+                        <span class="badge badge-priority-p px-2 py-1" title="Perlu remedial & evaluasi pembelajaran">P (< 70 / 3.0)</span>
                         <span class="badge badge-improvement-i px-2 py-1 ml-1" title="Perlu penguatan materi">I (70 - 79.9)</span>
                         <span class="badge badge-maintained-m px-2 py-1 ml-1" title="Target tercapai & dipertahankan">M (≥ 80 / 3.20)</span>
                     </div>
@@ -909,9 +909,9 @@
                                 </div>
                             </div>
                             <div class="col-6 col-md-3 mb-2 mb-md-0">
-                                <div class="card bg-light border-0 p-3 mb-0 shadow-sm" style="border-radius: 10px; border-left: 4px solid {{ (count($radarCpmkData) > 0 && (array_sum($radarCpmkData)/count($radarCpmkData)) >= ($skalaMode === '4' ? 2.8 : 70)) ? '#059669' : '#dc2626' }} !important;">
+                                <div class="card bg-light border-0 p-3 mb-0 shadow-sm" style="border-radius: 10px; border-left: 4px solid {{ (count($radarCpmkData) > 0 && (array_sum($radarCpmkData)/count($radarCpmkData)) >= ($skalaMode === '4' ? 3.0 : 70)) ? '#059669' : '#dc2626' }} !important;">
                                     <small class="text-muted font-weight-bold text-uppercase" style="font-size: 11px;">Rata-rata Skor CPL</small>
-                                    <h4 class="font-weight-bold mb-0 mt-1" style="color: {{ (count($radarCpmkData) > 0 && (array_sum($radarCpmkData)/count($radarCpmkData)) >= ($skalaMode === '4' ? 2.8 : 70)) ? '#059669' : '#dc2626' }};">
+                                    <h4 class="font-weight-bold mb-0 mt-1" style="color: {{ (count($radarCpmkData) > 0 && (array_sum($radarCpmkData)/count($radarCpmkData)) >= ($skalaMode === '4' ? 3.0 : 70)) ? '#059669' : '#dc2626' }};">
                                         {{ count($radarCpmkData) > 0 ? number_format(array_sum($radarCpmkData)/count($radarCpmkData), 2) : '-' }}
                                     </h4>
                                 </div>
@@ -1809,7 +1809,7 @@ $(document).ready(function() {
                 datasets: [{
                     label: 'Skor Sub-CPMK',
                     data: subCpmkData,
-                    backgroundColor: subCpmkData.map(v => (v >= (isGpaScale ? 2.80 : 70) ? '#10b981' : '#ef4444')),
+                    backgroundColor: subCpmkData.map(v => (v >= (isGpaScale ? 3.0 : 70) ? '#10b981' : '#ef4444')),
                     borderRadius: 4
                 }]
             },

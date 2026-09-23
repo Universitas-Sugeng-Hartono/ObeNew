@@ -1050,7 +1050,7 @@ class EvaluasiCPLController extends Controller
 
             $plScore100 = $totalPlWeight > 0 ? round($totalPlScore / $totalPlWeight, 2) : null;
             $plScore4   = $plScore100 !== null ? round($plScore100 / 25, 2) : null;
-            $targetMin  = $skalaMode === '4' ? 2.80 : 70.0;
+            $targetMin  = $skalaMode === '4' ? 3.00 : 70.0;
             $currentScore = $skalaMode === '4' ? $plScore4 : $plScore100;
 
             $statusPl = ($currentScore !== null)
@@ -1067,7 +1067,7 @@ class EvaluasiCPLController extends Controller
             ];
         }
 
-        $standarMinimum = $skalaMode === '4' ? 2.80 : 70.0;
+        $standarMinimum = $skalaMode === '4' ? '3.0' : '70.0';
 
         // 12. Executive Summary Metrics (KPI Cards)
         $validCplScores = array_filter($tahunanAvgPerCpl, fn($v) => $v !== null);
