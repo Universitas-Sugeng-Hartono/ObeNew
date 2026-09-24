@@ -22,9 +22,23 @@ class EvaluasiCPLController extends Controller
             return redirect('/home')->with('error', 'Halaman Evaluasi CPL hanya dapat diakses oleh Kaprodi / Admin Prodi.');
         }
 
+        $allFakultas = [
+            'FTHB' => 'Fakultas Teknologi, Hukum dan Bisnis (FTHB)',
+            'FITH' => 'Fakultas Ilmu Terapan dan Humaniora (FITH)',
+        ];
+        $selectedFakultas = $request->get('fakultas', 'all');
+
+        $dekanFacultyInfo = null;
+        if ((int)$userRole === 17) {
+            $dekanFacultyInfo = Prodi::getDekanFacultyInfo();
+            $selectedFakultas = $dekanFacultyInfo['short'] ?? 'all';
+        }
+
         if (in_array($userRole, [4, 7]) && $prodiId) {
             $programs = Prodi::where('ID_PRODI', $prodiId)->get();
             $selectedProdi = $prodiId;
+            $allPrograms = $programs;
+            $selectedFakultas = 'all';
         } elseif ((int)$userRole === 17) {
             $programs = Prodi::getFacultyProdisForDekan();
             $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
@@ -32,9 +46,25 @@ class EvaluasiCPLController extends Controller
             if (!in_array($selectedProdi, $dekanProdiIds)) {
                 $selectedProdi = $programs->first()->ID_PRODI ?? null;
             }
+            $allPrograms = $programs;
         } else {
-            $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
-            $selectedProdi = $request->get('program_id', $programs->first()->ID_PRODI ?? null);
+            // Role Admin / Akademik (1, 2, 3, 12, etc.)
+            $allPrograms = Prodi::where('ID_PRODI', '!=', 1)->orderBy('FAKULTAS')->orderBy('NAMA_PRODI')->get();
+
+            // Filter prodi berdasarkan Fakultas jika dipilih
+            if ($selectedFakultas === 'FTHB') {
+                $programs = $allPrograms->filter(fn($p) => str_contains($p->FAKULTAS, 'TEKNOLOGI'))->values();
+            } elseif ($selectedFakultas === 'FITH') {
+                $programs = $allPrograms->filter(fn($p) => str_contains($p->FAKULTAS, 'TERAPAN') || str_contains($p->FAKULTAS, 'HUMANIORA'))->values();
+            } else {
+                $programs = $allPrograms;
+            }
+
+            $selectedProdi = $request->get('program_id');
+            // Jika program_id tidak dikirim atau tidak ada di fakultas yang dipilih, pilih prodi pertama dari daftar
+            if (!$selectedProdi || !$programs->contains('ID_PRODI', $selectedProdi)) {
+                $selectedProdi = $programs->first()->ID_PRODI ?? null;
+            }
         }
 
         $skalaMode = $request->get('skala_mode', '4'); // '4' for GPA scale 0.00-4.00, '100' for 0-100
@@ -554,18 +584,22 @@ class EvaluasiCPLController extends Controller
 
         foreach ($matkuls as $mk) {
             $assesmentIds = Assesment::where('id_matkul', $mk->id)->pluck('id');
-            $mkGrades = NilaiAssesment::whereIn('id_assesment', $assesmentIds)
+            $studentGrades = NilaiAssesment::whereIn('id_assesment', $assesmentIds)
                 ->whereIn('nim', $studentNims)
                 ->whereNotNull('nilai')
-                ->pluck('nilai');
+                ->get()
+                ->groupBy('nim')
+                ->map(function($rows) {
+                    return round($rows->avg('nilai'), 2);
+                });
 
-            $totalMhsMk = count($mkGrades);
+            $totalMhsMk = $studentGrades->count();
             if ($totalMhsMk > 0) {
-                $sangatBaik = $mkGrades->filter(fn($v) => $v >= 80)->count();
-                $baik       = $mkGrades->filter(fn($v) => $v >= 70 && $v < 80)->count();
-                $cukup      = $mkGrades->filter(fn($v) => $v >= 60 && $v < 70)->count();
-                $kurang     = $mkGrades->filter(fn($v) => $v < 60)->count();
-                $avgScoreMk = round($mkGrades->avg(), 2);
+                $sangatBaik = $studentGrades->filter(fn($v) => $v >= 80)->count();
+                $baik       = $studentGrades->filter(fn($v) => $v >= 70 && $v < 80)->count();
+                $cukup      = $studentGrades->filter(fn($v) => $v >= 60 && $v < 70)->count();
+                $kurang     = $studentGrades->filter(fn($v) => $v < 60)->count();
+                $avgScoreMk = round($studentGrades->avg(), 2);
                 $hasData    = true;
 
                 $totalRealSangatBaik += $sangatBaik;
@@ -987,14 +1021,20 @@ class EvaluasiCPLController extends Controller
 
         foreach ($dosenMatkulsList as $dmk) {
             $assIds = Assesment::where('id_matkul', $dmk->id)->pluck('id');
-            $dmkGrades = NilaiAssesment::whereIn('id_assesment', $assIds)->whereNotNull('nilai')->pluck('nilai');
+            $dmkStudentGrades = NilaiAssesment::whereIn('id_assesment', $assIds)
+                ->whereNotNull('nilai')
+                ->get()
+                ->groupBy('nim')
+                ->map(function($rows) {
+                    return round($rows->avg('nilai'), 2);
+                });
 
-            if ($dmkGrades->isNotEmpty()) {
-                $sb = $dmkGrades->filter(fn($v) => $v >= 80)->count();
-                $b  = $dmkGrades->filter(fn($v) => $v >= 70 && $v < 80)->count();
-                $c  = $dmkGrades->filter(fn($v) => $v >= 60 && $v < 70)->count();
-                $k  = $dmkGrades->filter(fn($v) => $v < 60)->count();
-                $avgSc = $dmkGrades->avg();
+            if ($dmkStudentGrades->isNotEmpty()) {
+                $sb = $dmkStudentGrades->filter(fn($v) => $v >= 80)->count();
+                $b  = $dmkStudentGrades->filter(fn($v) => $v >= 70 && $v < 80)->count();
+                $c  = $dmkStudentGrades->filter(fn($v) => $v >= 60 && $v < 70)->count();
+                $k  = $dmkStudentGrades->filter(fn($v) => $v < 60)->count();
+                $avgSc = round($dmkStudentGrades->avg(), 2);
                 $hasDataDosen = true;
             } else {
                 $sb = 0; $b = 0; $c = 0; $k = 0;
@@ -1095,11 +1135,12 @@ class EvaluasiCPLController extends Controller
             ? 'FAKULTAS TEKNOLOGI, HUKUM DAN BISNIS (FTHB)'
             : 'FAKULTAS ILMU TERAPAN DAN HUMANIORA (FITH)';
 
-        $currentProdi = $programs->where('ID_PRODI', $selectedProdi)->first();
+        $currentProdi = $allPrograms->where('ID_PRODI', $selectedProdi)->first() ?? Prodi::where('ID_PRODI', $selectedProdi)->first();
         $currentProdiName = $currentProdi ? $currentProdi->NAMA_PRODI : 'INFORMATIKA';
 
         return view('prodi.evaluasi_cpl.index', compact(
-            'programs', 'selectedProdi', 'cpls', 'years', 'tahunanMatrix', 
+            'programs', 'selectedProdi', 'allPrograms', 'allFakultas', 'selectedFakultas', 'dekanFacultyInfo', 'userRole',
+            'cpls', 'years', 'tahunanMatrix', 
             'tahunanAvgPerCpl', 'siklus1Years', 'siklus2Years', 'siklusMatrix', 'siklusSemesterMatrix',
             'matkuls', 'mkDistribution', 'overallSebaran', 'selectedMk', 'selectedMkId', 
             'selectedCpl', 'selectedCplId', 'radarCpmkLabels', 'radarCpmkData', 'cplCpmkBreakdown',

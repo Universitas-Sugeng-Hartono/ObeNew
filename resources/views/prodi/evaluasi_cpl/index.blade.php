@@ -1,8 +1,56 @@
 @extends('layout.home')
 
 @push('scripts')
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
 <style>
+    /* Select2 High-End Theme for Live Search */
+    .select2-container--default .select2-selection--single {
+        height: 34px !important;
+        border: 1px solid #ced4da !important;
+        border-radius: 6px !important;
+        padding: 3px 8px !important;
+        background-color: #fff !important;
+        display: flex !important;
+        align-items: center !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 32px !important;
+        right: 6px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 26px !important;
+        font-size: 13px !important;
+        font-weight: 600 !important;
+        color: #1e293b !important;
+        padding-left: 0 !important;
+    }
+    .select2-dropdown {
+        border-radius: 8px !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+        font-size: 13px !important;
+        z-index: 9999 !important;
+    }
+    .select2-search--dropdown {
+        padding: 8px !important;
+    }
+    .select2-search--dropdown .select2-search__field {
+        border-radius: 6px !important;
+        border: 1px solid #cbd5e1 !important;
+        padding: 6px 10px !important;
+        font-size: 13px !important;
+    }
+    .select2-results__option {
+        padding: 8px 12px !important;
+        font-size: 13px !important;
+    }
+    .select2-results__option--highlighted[aria-selected] {
+        background-color: #2563eb !important;
+        color: #fff !important;
+    }
+
     .kpi-stat-card {
         border-radius: 12px;
         border: none;
@@ -298,17 +346,75 @@
                 <input type="hidden" name="skala_mode" value="{{ $skalaMode }}">
 
                 <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
-                    {{-- 1. Program Studi --}}
-                    @if(count($programs) > 1)
-                        <select name="program_id" class="form-control form-control-sm" style="min-width: 160px; max-width: 200px; height: 34px; border-radius: 6px;" onchange="this.form['id_kurikulum'].value='all'; this.form.submit()">
-                            @foreach($programs as $prog)
-                                <option value="{{ $prog->ID_PRODI }}" {{ ($selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
-                                    {{ $prog->NAMA_PRODI }}
-                                </option>
-                            @endforeach
-                        </select>
+                    {{-- Role-Based Faculty & Prodi Selector --}}
+                    @if(!in_array((int)$userRole, [4, 7, 17]))
+                        {{-- 1. Filter Fakultas (Khusus Admin / Akademik) --}}
+                        <div class="d-flex align-items-center">
+                            <label class="mb-0 mr-1 font-weight-bold small text-secondary" style="white-space: nowrap;">
+                                <i class="fas fa-university text-primary mr-1"></i> Fakultas:
+                            </label>
+                            <select name="fakultas" class="form-control form-control-sm" style="min-width: 155px; height: 34px; border-radius: 6px;" onchange="this.form['program_id'].value=''; this.form['id_kurikulum'].value='all'; this.form.submit()">
+                                <option value="all" {{ ($selectedFakultas === 'all') ? 'selected' : '' }}>Semua Fakultas</option>
+                                <option value="FTHB" {{ ($selectedFakultas === 'FTHB') ? 'selected' : '' }}>Fakultas THB (FTHB)</option>
+                                <option value="FITH" {{ ($selectedFakultas === 'FITH') ? 'selected' : '' }}>Fakultas ITH (FITH)</option>
+                            </select>
+                        </div>
+
+                        {{-- 2. Program Studi (Admin) --}}
+                        <div class="d-flex align-items-center">
+                            <label class="mb-0 mr-1 font-weight-bold small text-secondary" style="white-space: nowrap;">
+                                <i class="fas fa-graduation-cap text-primary mr-1"></i> Prodi:
+                            </label>
+                            <select name="program_id" class="form-control form-control-sm" style="min-width: 175px; max-width: 220px; height: 34px; border-radius: 6px;" onchange="this.form['id_kurikulum'].value='all'; this.form.submit()">
+                                @if($selectedFakultas === 'all')
+                                    <optgroup label="FAKULTAS TEKNOLOGI, HUKUM DAN BISNIS (FTHB)">
+                                        @foreach($allPrograms->filter(fn($p) => str_contains($p->FAKULTAS, 'TEKNOLOGI')) as $prog)
+                                            <option value="{{ $prog->ID_PRODI }}" {{ ($selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
+                                                {{ $prog->NAMA_PRODI }}
+                                            </option>
+                                        @endforeach
+                                    </optgroup>
+                                    <optgroup label="FAKULTAS ILMU TERAPAN DAN HUMANIORA (FITH)">
+                                        @foreach($allPrograms->filter(fn($p) => str_contains($p->FAKULTAS, 'TERAPAN') || str_contains($p->FAKULTAS, 'HUMANIORA')) as $prog)
+                                            <option value="{{ $prog->ID_PRODI }}" {{ ($selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
+                                                {{ $prog->NAMA_PRODI }}
+                                            </option>
+                                        @endforeach
+                                    </optgroup>
+                                @else
+                                    @foreach($programs as $prog)
+                                        <option value="{{ $prog->ID_PRODI }}" {{ ($selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
+                                            {{ $prog->NAMA_PRODI }}
+                                        </option>
+                                    @endforeach
+                                @endif
+                            </select>
+                        </div>
+                    @elseif((int)$userRole === 17)
+                        {{-- Dekan (Role 17): Terkunci di Fakultas Sendiri dengan Pilihan Prodi Fakultas --}}
+                        <div class="d-flex align-items-center">
+                            <span class="badge badge-primary px-2 mr-2" style="font-size: 12px; height: 34px; display: inline-flex; align-items: center;" title="{{ $fakultasName }}">
+                                <i class="fas fa-university mr-1"></i> {{ $dekanFacultyInfo['short'] ?? 'DEKAN' }}
+                            </span>
+                            <label class="mb-0 mr-1 font-weight-bold small text-secondary" style="white-space: nowrap;">
+                                <i class="fas fa-graduation-cap text-primary mr-1"></i> Prodi Fakultas:
+                            </label>
+                            <select name="program_id" class="form-control form-control-sm" style="min-width: 175px; max-width: 220px; height: 34px; border-radius: 6px;" onchange="this.form['id_kurikulum'].value='all'; this.form.submit()">
+                                @foreach($programs as $prog)
+                                    <option value="{{ $prog->ID_PRODI }}" {{ ($selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
+                                        {{ $prog->NAMA_PRODI }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
                     @else
-                        <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+                        {{-- Kaprodi (Role 4, 7): Terkunci di Prodinya --}}
+                        <div class="d-flex align-items-center">
+                            <span class="badge badge-primary px-3 mr-1" style="font-size: 12.5px; height: 34px; display: inline-flex; align-items: center;">
+                                <i class="fas fa-graduation-cap mr-1"></i> {{ $currentProdiName }}
+                            </span>
+                            <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+                        </div>
                     @endif
 
                     {{-- 2. Kurikulum --}}
@@ -355,7 +461,8 @@
                 {{-- Row 2: Secondary Filter Badges & Reset --}}
                 <div class="d-flex align-items-center flex-wrap mt-2 pt-2 border-top" style="gap: 8px; font-size: 12px;">
                     <span class="font-weight-bold text-secondary mr-1"><i class="fas fa-filter text-primary mr-1"></i> Filter Aktif:</span>
-                    <span class="badge badge-primary px-2 py-1"><i class="fas fa-university mr-1"></i> {{ $currentProdiName }}</span>
+                    <span class="badge badge-primary px-2 py-1"><i class="fas fa-university mr-1"></i> {{ $fakultasName }}</span>
+                    <span class="badge badge-info px-2 py-1"><i class="fas fa-graduation-cap mr-1"></i> {{ $currentProdiName }}</span>
                     
                     @if($selectedKurikulum !== 'all' && $kurikulumObj)
                         <span class="badge badge-success px-2 py-1"><i class="fas fa-book mr-1"></i> {{ $kurikulumObj->NAMA_KURIKULUM }}</span>
@@ -1327,29 +1434,60 @@
         {{-- TAB 7 - ANALISIS BERDASARKAN MAHASISWA --}}
         <div class="tab-pane fade {{ $activeTab == 'analisis-mhs' ? 'show active' : '' }}" id="analisis-mhs" role="tabpanel">
             <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
-                <div class="card-header bg-white font-weight-bold border-bottom d-flex align-items-center justify-content-between py-3">
-                    <span class="text-primary font-weight-bold" style="font-size: 16px;">
-                        <i class="fas fa-user-graduate mr-2"></i> Analisis Berdasarkan Mahasiswa
-                    </span>
-                    <form method="GET" action="{{ route('evaluasi_cpl.index') }}" class="d-flex align-items-center" style="gap: 8px;">
+                <div class="card-header bg-white font-weight-bold border-bottom d-flex flex-wrap align-items-center justify-content-between py-3" style="gap: 12px;">
+                    <div>
+                        <span class="text-primary font-weight-bold" style="font-size: 16px;">
+                            <i class="fas fa-user-graduate mr-2"></i> Analisis Berdasarkan Mahasiswa
+                        </span>
+                        <div class="mt-1">
+                            <span class="badge badge-light border text-dark font-weight-bold mr-1" style="font-size: 11.5px;">
+                                <i class="fas fa-university text-primary mr-1"></i> {{ $fakultasName }}
+                            </span>
+                            <span class="badge badge-info font-weight-bold mr-1" style="font-size: 11.5px;">
+                                <i class="fas fa-graduation-cap mr-1"></i> {{ $currentProdiName }}
+                            </span>
+                            <span class="badge badge-secondary" style="font-size: 11px;">
+                                {{ count($students) }} Mahasiswa Terdata
+                            </span>
+                        </div>
+                    </div>
+                    <form method="GET" action="{{ route('evaluasi_cpl.index') }}" class="d-flex align-items-center flex-wrap" style="gap: 8px;">
                         <input type="hidden" name="active_tab" value="analisis-mhs" class="input-active-tab">
-                        <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+                        <input type="hidden" name="fakultas" value="{{ $selectedFakultas }}">
                         <input type="hidden" name="skala_mode" value="{{ $skalaMode }}">
                         <input type="hidden" name="id_kurikulum" value="{{ $selectedKurikulum }}">
                         <input type="hidden" name="konsentrasi" value="{{ $selectedKonsentrasi }}">
                         <input type="hidden" name="tahun_akademik" value="{{ $selectedTahunAkademik }}">
                         <input type="hidden" name="semester_type" value="{{ $selectedSemester }}">
                         <input type="hidden" name="angkatan" value="{{ $selectedAngkatan }}">
-                        <label class="mb-0 font-weight-bold small"><i class="fas fa-user-graduate text-success mr-1"></i> Pilih Mahasiswa:</label>
-                        <select name="nim" class="form-control form-control-sm font-weight-bold shadow-sm" style="min-width: 260px;" onchange="this.form.submit()">
-                            @forelse($students as $mhs)
-                                <option value="{{ $mhs->nim }}" {{ ($selectedNim == $mhs->nim) ? 'selected' : '' }}>
-                                    {{ $mhs->nim }} - {{ $mhs->nama }} (Angkatan {{ $mhs->angkatan }})
-                                </option>
-                            @empty
-                                <option value="">(Belum Ada Mahasiswa pada Kurikulum / TA ini)</option>
-                            @endforelse
-                        </select>
+
+                        @if(count($programs) > 1)
+                            <div class="d-flex align-items-center">
+                                <label class="mb-0 font-weight-bold small text-muted mr-1" style="white-space: nowrap;">Prodi:</label>
+                                <select name="program_id" class="form-control form-control-sm" style="min-width: 150px; max-width: 180px; height: 34px; border-radius: 6px;" onchange="this.form['nim'].value=''; this.form.submit()">
+                                    @foreach($programs as $prog)
+                                        <option value="{{ $prog->ID_PRODI }}" {{ ($selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
+                                            {{ $prog->NAMA_PRODI }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @else
+                            <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+                        @endif
+
+                        <div class="d-flex align-items-center" style="min-width: 290px;">
+                            <label class="mb-0 font-weight-bold small text-muted mr-1" style="white-space: nowrap;"><i class="fas fa-search text-primary mr-1"></i> Cari Mhs:</label>
+                            <select name="nim" id="select2MahasiswaTab7" class="form-control form-control-sm select2-searchable-mhs font-weight-bold" style="min-width: 240px; width: 300px;" onchange="this.form.submit()">
+                                @forelse($students as $mhs)
+                                    <option value="{{ $mhs->nim }}" {{ ($selectedNim == $mhs->nim) ? 'selected' : '' }}>
+                                        {{ $mhs->nim }} - {{ $mhs->nama }} (Angkatan {{ $mhs->angkatan }})
+                                    </option>
+                                @empty
+                                    <option value="">(Belum Ada Mahasiswa pada Prodi ini)</option>
+                                @endforelse
+                            </select>
+                        </div>
                     </form>
                 </div>
                 <div class="card-body">
@@ -1473,23 +1611,44 @@
 
         {{-- TAB 9 - DOKUMEN CP MAHASISWA (TRANSKRIP RESMI USH - SKPI) --}}
         <div class="tab-pane fade {{ $activeTab == 'dokumen-cpl' ? 'show active' : '' }}" id="dokumen-cpl" role="tabpanel">
-            <div class="d-flex justify-content-between align-items-center mb-3 no-print">
-                <form method="GET" action="{{ route('evaluasi_cpl.index') }}" class="d-flex align-items-center" style="gap: 8px;">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 no-print" style="gap: 10px;">
+                <form method="GET" action="{{ route('evaluasi_cpl.index') }}" class="d-flex align-items-center flex-wrap" style="gap: 8px;">
                     <input type="hidden" name="active_tab" value="dokumen-cpl" class="input-active-tab">
-                    <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+                    <input type="hidden" name="fakultas" value="{{ $selectedFakultas }}">
                     <input type="hidden" name="skala_mode" value="{{ $skalaMode }}">
                     <input type="hidden" name="id_kurikulum" value="{{ $selectedKurikulum }}">
                     <input type="hidden" name="konsentrasi" value="{{ $selectedKonsentrasi }}">
-                    <label class="mb-0 font-weight-bold small"><i class="fas fa-user-graduate text-success mr-1"></i> Pilih Mahasiswa:</label>
-                    <select name="nim" class="form-control form-control-sm font-weight-bold shadow-sm" style="min-width: 260px;" onchange="this.form.submit()">
-                        @forelse($students as $mhs)
-                            <option value="{{ $mhs->nim }}" {{ ($selectedNim == $mhs->nim) ? 'selected' : '' }}>
-                                {{ $mhs->nim }} - {{ $mhs->nama }} (Angkatan {{ $mhs->angkatan }})
-                            </option>
-                        @empty
-                            <option value="">(Belum Ada Mahasiswa pada Kurikulum / TA ini)</option>
-                        @endforelse
-                    </select>
+                    <input type="hidden" name="tahun_akademik" value="{{ $selectedTahunAkademik }}">
+                    <input type="hidden" name="semester_type" value="{{ $selectedSemester }}">
+                    <input type="hidden" name="angkatan" value="{{ $selectedAngkatan }}">
+
+                    @if(count($programs) > 1)
+                        <div class="d-flex align-items-center">
+                            <label class="mb-0 font-weight-bold small text-muted mr-1" style="white-space: nowrap;">Prodi:</label>
+                            <select name="program_id" class="form-control form-control-sm" style="min-width: 150px; max-width: 180px; height: 34px; border-radius: 6px;" onchange="this.form['nim'].value=''; this.form.submit()">
+                                @foreach($programs as $prog)
+                                    <option value="{{ $prog->ID_PRODI }}" {{ ($selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
+                                        {{ $prog->NAMA_PRODI }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @else
+                        <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+                    @endif
+
+                    <div class="d-flex align-items-center" style="min-width: 290px;">
+                        <label class="mb-0 font-weight-bold small text-muted mr-1" style="white-space: nowrap;"><i class="fas fa-search text-primary mr-1"></i> Cari Mhs:</label>
+                        <select name="nim" id="select2MahasiswaTab9" class="form-control form-control-sm select2-searchable-mhs font-weight-bold shadow-sm" style="min-width: 240px; width: 300px;" onchange="this.form.submit()">
+                            @forelse($students as $mhs)
+                                <option value="{{ $mhs->nim }}" {{ ($selectedNim == $mhs->nim) ? 'selected' : '' }}>
+                                    {{ $mhs->nim }} - {{ $mhs->nama }} (Angkatan {{ $mhs->angkatan }})
+                                </option>
+                            @empty
+                                <option value="">(Belum Ada Mahasiswa pada Prodi ini)</option>
+                            @endforelse
+                        </select>
+                    </div>
                 </form>
                 <button type="button" class="btn btn-primary font-weight-bold shadow-sm px-4" onclick="window.print()">
                     <i class="fas fa-print mr-2"></i> Cetak Dokumen CP Mahasiswa (SKPI)
@@ -1858,6 +2017,26 @@ $(document).ready(function() {
             type: 'radar',
             data: { labels: mhsLabels, datasets: createRadarDatasets(mhsLabels, mhsData) },
             options: getRadarOptions(isGpaScale ? 4.5 : 100, isGpaScale ? 0.5 : 20)
+        });
+    }
+
+    // 5B. SELECT2 SEARCHABLE MAHASISWA (TAB 7 & TAB 9)
+    if ($.fn.select2) {
+        $('.select2-searchable-mhs').select2({
+            placeholder: "Ketik NIM atau Nama Mahasiswa...",
+            allowClear: false,
+            width: '100%',
+            dropdownAutoWidth: true
+        });
+
+        // Re-adjust select2 width when switching tabs
+        $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
+            $('.select2-searchable-mhs').select2({
+                placeholder: "Ketik NIM atau Nama Mahasiswa...",
+                allowClear: false,
+                width: '100%',
+                dropdownAutoWidth: true
+            });
         });
     }
 
