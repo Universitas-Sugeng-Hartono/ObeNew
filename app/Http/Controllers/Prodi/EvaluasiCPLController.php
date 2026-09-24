@@ -95,7 +95,7 @@ class EvaluasiCPLController extends Controller
 
         // Additional Dashboard Filters
         $selectedTahunAkademik = $request->get('tahun_akademik', 'all');
-        $selectedSemester      = $request->get('semester_type', 'all'); // 'all', 'Ganjil', 'Genap'
+        $selectedSemester      = $request->get('semester', $request->get('semester_type', 'all'));
         $selectedAngkatan      = $request->get('angkatan', 'all');
         $selectedCplId         = $request->get('id_cpl', 'all');
         $selectedMkId          = $request->get('id_matkul', 'all');
@@ -179,16 +179,31 @@ class EvaluasiCPLController extends Controller
             });
         }
 
-        // Filter Semester Ganjil / Genap
-        if ($selectedSemester === 'Ganjil') {
-            $matkulsQuery->where(function($q) {
-                $q->whereIn('semester', [1, 3, 5, 7, 9, '1', '3', '5', '7', '9', 'Ganjil', 'ganjil'])
-                  ->orWhereNull('semester');
+        // Filter Semester Ganjil / Genap / Spesifik 1-10
+        if (is_numeric($selectedSemester)) {
+            $targetSem = (int)$selectedSemester;
+            $kodesInSem = array_keys(array_filter($kmSemesterMap, fn($v) => (int)$v === $targetSem));
+            $matkulsQuery->where(function($q) use ($targetSem, $kodesInSem) {
+                $q->where('semester', $targetSem);
+                if (!empty($kodesInSem)) {
+                    $q->orWhereIn('kode_mk', $kodesInSem);
+                }
+            });
+        } elseif ($selectedSemester === 'Ganjil') {
+            $kodesGanjil = array_keys(array_filter($kmSemesterMap, fn($v) => ((int)$v % 2 !== 0)));
+            $matkulsQuery->where(function($q) use ($kodesGanjil) {
+                $q->whereIn('semester', [1, 3, 5, 7, 9, '1', '3', '5', '7', '9', 'Ganjil', 'ganjil']);
+                if (!empty($kodesGanjil)) {
+                    $q->orWhereIn('kode_mk', $kodesGanjil);
+                }
             });
         } elseif ($selectedSemester === 'Genap') {
-            $matkulsQuery->where(function($q) {
-                $q->whereIn('semester', [2, 4, 6, 8, 10, '2', '4', '6', '8', '10', 'Genap', 'genap'])
-                  ->orWhereNull('semester');
+            $kodesGenap = array_keys(array_filter($kmSemesterMap, fn($v) => ((int)$v % 2 === 0)));
+            $matkulsQuery->where(function($q) use ($kodesGenap) {
+                $q->whereIn('semester', [2, 4, 6, 8, 10, '2', '4', '6', '8', '10', 'Genap', 'genap']);
+                if (!empty($kodesGenap)) {
+                    $q->orWhereIn('kode_mk', $kodesGenap);
+                }
             });
         }
 
@@ -619,6 +634,7 @@ class EvaluasiCPLController extends Controller
             $mkDistribution[$mk->id] = [
                 'kode_mk'          => $mk->kode_mk,
                 'nama_mk'          => $mk->nama_mk,
+                'semester'         => $kmSemesterMap[$mk->kode_mk] ?? ((int)$mk->semester ?: '-'),
                 'has_data'         => $hasData,
                 'total_mhs'        => $totalMhsMk,
                 'avg_score'        => $avgScoreMk,

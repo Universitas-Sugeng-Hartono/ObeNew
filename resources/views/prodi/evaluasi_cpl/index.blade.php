@@ -452,6 +452,20 @@
                         @endforeach
                     </select>
 
+                    {{-- 4B. Semester --}}
+                    <select name="semester" class="form-control form-control-sm" style="min-width: 140px; max-width: 170px; height: 34px; border-radius: 6px;" onchange="this.form.submit()">
+                        <option value="all" {{ ($selectedSemester === 'all') ? 'selected' : '' }}>Semua Semester</option>
+                        <optgroup label="Semester Tertentu">
+                            @for($s = 1; $s <= 10; $s++)
+                                <option value="{{ $s }}" {{ ($selectedSemester == (string)$s) ? 'selected' : '' }}>Semester {{ $s }}</option>
+                            @endfor
+                        </optgroup>
+                        <optgroup label="Tipe Semester">
+                            <option value="Ganjil" {{ ($selectedSemester === 'Ganjil') ? 'selected' : '' }}>Semester Ganjil</option>
+                            <option value="Genap" {{ ($selectedSemester === 'Genap') ? 'selected' : '' }}>Semester Genap</option>
+                        </optgroup>
+                    </select>
+
                     {{-- 5. Tombol Cetak --}}
                     <button type="button" class="btn btn-outline-primary btn-sm font-weight-bold btn-rounded px-3 shadow-sm" onclick="window.print()" title="Cetak Dokumen Transkrip / Laporan" style="height: 34px; white-space: nowrap;">
                         <i class="fas fa-print mr-1"></i> Cetak Laporan
@@ -476,6 +490,10 @@
 
                     @if($selectedTahunAkademik !== 'all')
                         <span class="badge badge-secondary px-2 py-1"><i class="fas fa-calendar mr-1"></i> TA: {{ $selectedTahunAkademik }}</span>
+                    @endif
+
+                    @if($selectedSemester !== 'all')
+                        <span class="badge badge-warning text-dark px-2 py-1"><i class="fas fa-calendar-day mr-1"></i> {{ is_numeric($selectedSemester) ? 'Semester '.$selectedSemester : 'Semester '.$selectedSemester }}</span>
                     @endif
 
                     <span class="badge badge-light border text-dark px-2 py-1">
@@ -821,29 +839,65 @@
             <div class="row">
                 <div class="col-md-7 mb-4">
                     <div class="card shadow-sm border-0 h-100" style="border-radius: 12px;">
-                        <div class="card-header bg-white font-weight-bold border-bottom text-primary d-flex align-items-center justify-content-between py-3">
-                            <span><i class="fas fa-book mr-2"></i> Analisis Berdasarkan Mata Kuliah</span>
-                            <small class="text-muted">Sebaran Kategori Nilai Mahasiswa per MK</small>
+                        <div class="card-header bg-white font-weight-bold border-bottom text-primary d-flex align-items-center justify-content-between py-2 flex-wrap" style="gap: 8px;">
+                            <div class="d-flex align-items-center">
+                                <span class="font-weight-bold mr-2"><i class="fas fa-book mr-1 text-primary"></i> Analisis Berdasarkan Mata Kuliah</span>
+                                <span class="badge badge-light border text-primary font-weight-bold" id="badgeMkCountTab3">
+                                    <i class="fas fa-layer-group mr-1"></i> {{ count($mkDistribution) }} MK
+                                </span>
+                            </div>
+                            <div class="d-flex align-items-center" style="gap: 6px;">
+                                <label for="filterSemTab3" class="mb-0 font-weight-bold small text-secondary" style="white-space: nowrap;">
+                                    <i class="fas fa-filter text-primary mr-1"></i> Semester:
+                                </label>
+                                <select id="filterSemTab3" class="form-control form-control-sm font-weight-bold shadow-sm" style="min-width: 140px; height: 32px; border-radius: 6px;">
+                                    <option value="all">Semua Semester</option>
+                                    <optgroup label="Semester Tertentu">
+                                        @for($s = 1; $s <= 10; $s++)
+                                            <option value="{{ $s }}" {{ ($selectedSemester == (string)$s) ? 'selected' : '' }}>Semester {{ $s }}</option>
+                                        @endfor
+                                    </optgroup>
+                                    <optgroup label="Tipe Semester">
+                                        <option value="Ganjil" {{ ($selectedSemester === 'Ganjil') ? 'selected' : '' }}>Semester Ganjil</option>
+                                        <option value="Genap" {{ ($selectedSemester === 'Genap') ? 'selected' : '' }}>Semester Genap</option>
+                                    </optgroup>
+                                </select>
+                            </div>
                         </div>
                         <div class="card-body p-0">
                             <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
-                                <table class="table table-bordered text-center align-middle mb-0" style="font-size: 13px;">
+                                <table class="table table-bordered text-center align-middle mb-0" id="tableSebaranMkTab3" style="font-size: 13px;">
                                     <thead class="bg-light font-weight-bold text-dark">
                                         <tr>
-                                            <th>No</th>
+                                            <th style="width: 45px;">No</th>
                                             <th class="text-left">Mata Kuliah</th>
-                                            <th>Sangat Baik (≥80)</th>
-                                            <th>Baik (70-79)</th>
-                                            <th>Cukup (60-69)</th>
-                                            <th>Kurang (<60)</th>
+                                            <th style="width: 75px;">Sem</th>
+                                            <th style="width: 85px;">Sangat Baik (≥80)</th>
+                                            <th style="width: 85px;">Baik (70-79)</th>
+                                            <th style="width: 85px;">Cukup (60-69)</th>
+                                            <th style="width: 85px;">Kurang (<60)</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         @forelse($mkDistribution as $dist)
-                                            <tr>
-                                                <td class="font-weight-bold">{{ $loop->iteration }}</td>
+                                            <tr class="tab3-mk-row" 
+                                                data-semester="{{ $dist['semester'] }}"
+                                                data-has-data="{{ $dist['has_data'] ? '1' : '0' }}"
+                                                data-sb="{{ $dist['sangat_baik'] }}"
+                                                data-b="{{ $dist['baik'] }}"
+                                                data-c="{{ $dist['cukup'] }}"
+                                                data-k="{{ $dist['kurang'] }}"
+                                                data-total="{{ $dist['total_mhs'] }}">
+                                                <td class="font-weight-bold row-num">{{ $loop->iteration }}</td>
                                                 <td class="text-left font-weight-bold text-dark">
                                                     {{ $dist['kode_mk'] }} - {{ $dist['nama_mk'] }}
+                                                </td>
+                                                <td>
+                                                    @if(is_numeric($dist['semester']))
+                                                        <span class="badge badge-secondary px-2 py-1 font-weight-bold" style="font-size: 11px;">Sem {{ $dist['semester'] }}</span>
+                                                    @else
+                                                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 11px;">{{ $dist['semester'] }}</span>
+                                                    @endif
                                                 </td>
                                                 @if($dist['has_data'])
                                                     <td class="text-success font-weight-bold">{{ $dist['sangat_baik'] }}</td>
@@ -858,8 +912,15 @@
                                                 @endif
                                             </tr>
                                         @empty
-                                            <tr><td colspan="6" class="py-4 text-muted text-center">Belum ada data mata kuliah pada kurikulum/konsentrasi ini.</td></tr>
+                                            <tr id="emptyRowInitial">
+                                                <td colspan="7" class="py-4 text-muted text-center">Belum ada data mata kuliah pada kurikulum/konsentrasi ini.</td>
+                                            </tr>
                                         @endforelse
+                                        <tr id="emptySemTab3" style="display: none;">
+                                            <td colspan="7" class="py-4 text-muted text-center">
+                                                <i class="fas fa-info-circle mr-1 text-info"></i> Tidak ada mata kuliah pada semester yang dipilih.
+                                            </td>
+                                        </tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -869,8 +930,9 @@
 
                 <div class="col-md-5 mb-4">
                     <div class="card shadow-sm border-0 h-100" style="border-radius: 12px;">
-                        <div class="card-header bg-white font-weight-bold border-bottom text-primary py-3">
-                            <i class="fas fa-chart-bar mr-2"></i> Sebaran Capaian Mahasiswa (Grafik Bar)
+                        <div class="card-header bg-white font-weight-bold border-bottom text-primary d-flex align-items-center justify-content-between py-2">
+                            <span><i class="fas fa-chart-bar mr-2"></i> Sebaran Capaian Mahasiswa</span>
+                            <span class="badge badge-light border text-muted" id="chartSemInfoBadge">Semua Semester</span>
                         </div>
                         <div class="card-body d-flex flex-column justify-content-center">
                             <div style="height: 320px;">
@@ -902,7 +964,7 @@
                         <input type="hidden" name="id_kurikulum" value="{{ $selectedKurikulum }}">
                         <input type="hidden" name="konsentrasi" value="{{ $selectedKonsentrasi }}">
                         <input type="hidden" name="tahun_akademik" value="{{ $selectedTahunAkademik }}">
-                        <input type="hidden" name="semester_type" value="{{ $selectedSemester }}">
+                        <input type="hidden" name="semester" value="{{ $selectedSemester }}">
                         <input type="hidden" name="angkatan" value="{{ $selectedAngkatan }}">
                         <label class="mb-0 font-weight-bold small"><i class="fas fa-award text-warning mr-1"></i> Pilih CPL:</label>
                         <select name="id_cpl" class="form-control form-control-sm font-weight-bold shadow-sm" style="min-width: 260px;" onchange="this.form.submit()">
@@ -1298,7 +1360,7 @@
                         <input type="hidden" name="id_kurikulum" value="{{ $selectedKurikulum }}">
                         <input type="hidden" name="konsentrasi" value="{{ $selectedKonsentrasi }}">
                         <input type="hidden" name="tahun_akademik" value="{{ $selectedTahunAkademik }}">
-                        <input type="hidden" name="semester_type" value="{{ $selectedSemester }}">
+                        <input type="hidden" name="semester" value="{{ $selectedSemester }}">
                         <input type="hidden" name="angkatan" value="{{ $selectedAngkatan }}">
                         <label class="mb-0 font-weight-bold small"><i class="fas fa-filter text-primary mr-1"></i> Filter Mata Kuliah:</label>
                         <select name="id_sub_mk" class="form-control form-control-sm font-weight-bold shadow-sm" style="min-width: 240px; max-width: 320px;" onchange="this.form.submit()">
@@ -1458,7 +1520,7 @@
                         <input type="hidden" name="id_kurikulum" value="{{ $selectedKurikulum }}">
                         <input type="hidden" name="konsentrasi" value="{{ $selectedKonsentrasi }}">
                         <input type="hidden" name="tahun_akademik" value="{{ $selectedTahunAkademik }}">
-                        <input type="hidden" name="semester_type" value="{{ $selectedSemester }}">
+                        <input type="hidden" name="semester" value="{{ $selectedSemester }}">
                         <input type="hidden" name="angkatan" value="{{ $selectedAngkatan }}">
 
                         @if(count($programs) > 1)
@@ -1619,7 +1681,7 @@
                     <input type="hidden" name="id_kurikulum" value="{{ $selectedKurikulum }}">
                     <input type="hidden" name="konsentrasi" value="{{ $selectedKonsentrasi }}">
                     <input type="hidden" name="tahun_akademik" value="{{ $selectedTahunAkademik }}">
-                    <input type="hidden" name="semester_type" value="{{ $selectedSemester }}">
+                    <input type="hidden" name="semester" value="{{ $selectedSemester }}">
                     <input type="hidden" name="angkatan" value="{{ $selectedAngkatan }}">
 
                     @if(count($programs) > 1)
@@ -1905,9 +1967,10 @@ $(document).ready(function() {
     }
 
     // 1. BAR CHART SEBARAN CAPAIAN (TAB 3)
+    let barSebaranChartInstance = null;
     const ctxBar = document.getElementById('barSebaranChart');
     if (ctxBar) {
-        new Chart(ctxBar.getContext('2d'), {
+        barSebaranChartInstance = new Chart(ctxBar.getContext('2d'), {
             type: 'bar',
             data: {
                 labels: ['Sangat Baik (≥80)', 'Baik (70-79)', 'Cukup (60-69)', 'Kurang (<60)'],
@@ -1920,7 +1983,16 @@ $(document).ready(function() {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
+                plugins: { 
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(ctx) {
+                                return ctx.raw + '%';
+                            }
+                        }
+                    }
+                },
                 scales: {
                     y: {
                         beginAtZero: true,
@@ -1930,6 +2002,101 @@ $(document).ready(function() {
                 }
             }
         });
+    }
+
+    // Filter Semester Tab 3 (Realtime Filter & Chart Recalculation)
+    const filterSemTab3 = document.getElementById('filterSemTab3');
+    if (filterSemTab3) {
+        function applyTab3SemesterFilter(selectedSem) {
+            const rows = document.querySelectorAll('#tableSebaranMkTab3 tbody tr.tab3-mk-row');
+            let visibleCount = 0;
+            let sumSb = 0;
+            let sumB = 0;
+            let sumC = 0;
+            let sumK = 0;
+            let sumTotalMhs = 0;
+
+            rows.forEach(row => {
+                const rowSem = (row.getAttribute('data-semester') || '').trim();
+                let isMatch = false;
+
+                if (selectedSem === 'all') {
+                    isMatch = true;
+                } else if (selectedSem === 'Ganjil') {
+                    const num = parseInt(rowSem, 10);
+                    isMatch = !isNaN(num) && (num % 2 !== 0);
+                } else if (selectedSem === 'Genap') {
+                    const num = parseInt(rowSem, 10);
+                    isMatch = !isNaN(num) && (num % 2 === 0);
+                } else {
+                    isMatch = (rowSem === selectedSem);
+                }
+
+                if (isMatch) {
+                    row.style.display = '';
+                    visibleCount++;
+                    const numCell = row.querySelector('.row-num');
+                    if (numCell) numCell.textContent = visibleCount;
+
+                    const hasData = row.getAttribute('data-has-data') === '1';
+                    if (hasData) {
+                        sumSb += parseInt(row.getAttribute('data-sb') || '0', 10);
+                        sumB  += parseInt(row.getAttribute('data-b') || '0', 10);
+                        sumC  += parseInt(row.getAttribute('data-c') || '0', 10);
+                        sumK  += parseInt(row.getAttribute('data-k') || '0', 10);
+                        sumTotalMhs += parseInt(row.getAttribute('data-total') || '0', 10);
+                    }
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+
+            // Update badge MK count
+            const badgeCount = document.getElementById('badgeMkCountTab3');
+            if (badgeCount) {
+                badgeCount.innerHTML = '<i class="fas fa-layer-group mr-1"></i> ' + visibleCount + ' MK';
+            }
+
+            // Update chart header badge
+            const chartBadge = document.getElementById('chartSemInfoBadge');
+            if (chartBadge) {
+                if (selectedSem === 'all') {
+                    chartBadge.textContent = 'Semua Semester';
+                } else if (selectedSem === 'Ganjil' || selectedSem === 'Genap') {
+                    chartBadge.textContent = 'Semester ' + selectedSem;
+                } else {
+                    chartBadge.textContent = 'Semester ' + selectedSem;
+                }
+            }
+
+            // Toggle empty row indicator
+            const emptySemRow = document.getElementById('emptySemTab3');
+            if (emptySemRow) {
+                emptySemRow.style.display = (visibleCount === 0 && rows.length > 0) ? '' : 'none';
+            }
+
+            // Recalculate Chart data
+            if (barSebaranChartInstance) {
+                if (sumTotalMhs > 0) {
+                    const pctSb = Math.round((sumSb / sumTotalMhs) * 1000) / 10;
+                    const pctB  = Math.round((sumB / sumTotalMhs) * 1000) / 10;
+                    const pctC  = Math.round((sumC / sumTotalMhs) * 1000) / 10;
+                    const pctK  = Math.round((sumK / sumTotalMhs) * 1000) / 10;
+                    barSebaranChartInstance.data.datasets[0].data = [pctSb, pctB, pctC, pctK];
+                } else {
+                    barSebaranChartInstance.data.datasets[0].data = [0, 0, 0, 0];
+                }
+                barSebaranChartInstance.update();
+            }
+        }
+
+        filterSemTab3.addEventListener('change', function() {
+            applyTab3SemesterFilter(this.value);
+        });
+
+        if (filterSemTab3.value && filterSemTab3.value !== 'all') {
+            applyTab3SemesterFilter(filterSemTab3.value);
+        }
     }
 
     // 2. RADAR CHART CP PRODI (TAB 4)
