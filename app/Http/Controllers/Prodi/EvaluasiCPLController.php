@@ -509,6 +509,89 @@ class EvaluasiCPLController extends Controller
         $studentNims = $students->pluck('nim');
         $siklusSemesterMatrix = [];
 
+        // Cache helper untuk kalkulasi Capaian CPMK terbobot mahasiswa
+        $cpmkScoreCache = [];
+        $calculateCpmkScore = function($cpmkId, $mkId) use (&$cpmkScoreCache, $studentNims, $selectedTahunAkademik, $maxAngkatanInTa) {
+            $cacheKey = "{$cpmkId}_{$mkId}";
+            if (isset($cpmkScoreCache[$cacheKey])) {
+                return $cpmkScoreCache[$cacheKey];
+            }
+
+            $subs = SubCPMK::where('id_cpmk', $cpmkId)->where('id_matkul', $mkId)->get();
+            if ($subs->isEmpty()) {
+                $subs = SubCPMK::where('id_cpmk', $cpmkId)->get();
+            }
+
+            if ($subs->isNotEmpty()) {
+                $weightedSubSum = 0;
+                $totalSubWeight = 0;
+                foreach ($subs as $sub) {
+                    $bobots = BobotAssesment::where('id_sub_cpmk', $sub->id)->pluck('id_assesment');
+                    if ($bobots->isNotEmpty()) {
+                        $naQuery = NilaiAssesment::whereIn('id_assesment', $bobots)
+                            ->whereIn('nim', $studentNims)
+                            ->whereNotNull('nilai');
+                        if ($selectedTahunAkademik !== 'all') {
+                            $naQuery->where(function($nq) use ($selectedTahunAkademik, $maxAngkatanInTa) {
+                                $nq->where('tahun_ajaran', $selectedTahunAkademik);
+                                if ($maxAngkatanInTa !== null) {
+                                    $nq->orWhereRaw("CAST(SUBSTRING(tahun_ajaran, 1, 4) AS UNSIGNED) <= ?", [$maxAngkatanInTa]);
+                                }
+                            });
+                        }
+                        $subAvg = $naQuery->avg('nilai');
+                    } else {
+                        $assIds = Assesment::where('id_matkul', $mkId)->pluck('id');
+                        if ($assIds->isNotEmpty()) {
+                            $naQuery = NilaiAssesment::whereIn('id_assesment', $assIds)
+                                ->whereIn('nim', $studentNims)
+                                ->whereNotNull('nilai');
+                            if ($selectedTahunAkademik !== 'all') {
+                                $naQuery->where(function($nq) use ($selectedTahunAkademik, $maxAngkatanInTa) {
+                                    $nq->where('tahun_ajaran', $selectedTahunAkademik);
+                                    if ($maxAngkatanInTa !== null) {
+                                        $nq->orWhereRaw("CAST(SUBSTRING(tahun_ajaran, 1, 4) AS UNSIGNED) <= ?", [$maxAngkatanInTa]);
+                                    }
+                                });
+                            }
+                            $subAvg = $naQuery->avg('nilai');
+                        } else {
+                            $subAvg = null;
+                        }
+                    }
+
+                    if ($subAvg !== null) {
+                        $rawW = (float)($sub->bobot ?? 0);
+                        $w = ($rawW > 0) ? ($rawW > 1 ? $rawW / 100 : $rawW) : 0.25;
+                        $weightedSubSum += ((float)$subAvg * $w);
+                        $totalSubWeight += $w;
+                    }
+                }
+                $score = ($totalSubWeight > 0) ? ($weightedSubSum / $totalSubWeight) : null;
+            } else {
+                $assIds = Assesment::where('id_matkul', $mkId)->pluck('id');
+                if ($assIds->isNotEmpty()) {
+                    $naQuery = NilaiAssesment::whereIn('id_assesment', $assIds)
+                        ->whereIn('nim', $studentNims)
+                        ->whereNotNull('nilai');
+                    if ($selectedTahunAkademik !== 'all') {
+                        $naQuery->where(function($nq) use ($selectedTahunAkademik, $maxAngkatanInTa) {
+                            $nq->where('tahun_ajaran', $selectedTahunAkademik);
+                            if ($maxAngkatanInTa !== null) {
+                                $nq->orWhereRaw("CAST(SUBSTRING(tahun_ajaran, 1, 4) AS UNSIGNED) <= ?", [$maxAngkatanInTa]);
+                            }
+                        });
+                    }
+                    $score = $naQuery->avg('nilai');
+                } else {
+                    $score = null;
+                }
+            }
+
+            $cpmkScoreCache[$cacheKey] = $score;
+            return $score;
+        };
+
         foreach ($cpls as $cpl) {
             $cpmkIdsForCpl = CPMKCPL::where('id_cpl', $cpl->id)->pluck('id_cpmk');
             $mkIdsFromCpmk = MKCPMK::whereIn('id_cpmk', $cpmkIdsForCpl)->pluck('id_mk')->toArray();
@@ -536,24 +619,56 @@ class EvaluasiCPLController extends Controller
                 if (empty($mksInSem) || $studentNims->isEmpty()) {
                     $valSem = null;
                 } else {
-                    $assIdsSem = Assesment::whereIn('id_matkul', $mksInSem)->pluck('id');
-                    if ($assIdsSem->isEmpty()) {
-                        $valSem = null;
-                    } else {
-                        $naSemQuery = NilaiAssesment::whereIn('id_assesment', $assIdsSem)
-                            ->whereIn('nim', $studentNims)
-                            ->whereNotNull('nilai');
-                        if ($selectedTahunAkademik !== 'all') {
-                            $naSemQuery->where(function($nq) use ($selectedTahunAkademik, $maxAngkatanInTa) {
-                                $nq->where('tahun_ajaran', $selectedTahunAkademik);
-                                if ($maxAngkatanInTa !== null) {
-                                    $nq->orWhereRaw("CAST(SUBSTRING(tahun_ajaran, 1, 4) AS UNSIGNED) <= ?", [$maxAngkatanInTa]);
-                                }
-                            });
+                    $courseScores = [];
+                    foreach ($mksInSem as $mkId) {
+                        // Cari pemetaan CPMK-CPL untuk MK ini
+                        $cpmkMappings = CPMKCPL::where('id_cpl', $cpl->id)->get();
+                        $mkCpmkIds = MKCPMK::where('id_mk', $mkId)->pluck('id_cpmk')->toArray();
+                        if (empty($mkCpmkIds)) {
+                            $mkCpmkIds = SubCPMK::where('id_matkul', $mkId)->pluck('id_cpmk')->filter()->unique()->toArray();
                         }
-                        $avgSem = $naSemQuery->avg('nilai');
-                        $valSem = $avgSem !== null ? round((float)$avgSem, 2) : null;
+
+                        $relevantMappings = $cpmkMappings->whereIn('id_cpmk', $mkCpmkIds);
+                        if ($relevantMappings->isNotEmpty()) {
+                            $weightedCpmkSum = 0;
+                            $totalCpmkWeight = 0;
+                            foreach ($relevantMappings as $m) {
+                                $cpmkScore = $calculateCpmkScore($m->id_cpmk, $mkId);
+                                if ($cpmkScore !== null) {
+                                    $w = (float)($m->bobot ?? 0);
+                                    if ($w <= 0) $w = 1.0;
+                                    if ($w > 1) $w = $w / 100;
+                                    $weightedCpmkSum += ($cpmkScore * $w);
+                                    $totalCpmkWeight += $w;
+                                }
+                            }
+                            if ($totalCpmkWeight > 0) {
+                                $courseScores[] = $weightedCpmkSum / $totalCpmkWeight;
+                            }
+                        } else {
+                            // Fallback jika belum dikonfigurasi CPMK-CPL: rata-rata nilai asesmen MK
+                            $assIds = Assesment::where('id_matkul', $mkId)->pluck('id');
+                            if ($assIds->isNotEmpty()) {
+                                $naSemQuery = NilaiAssesment::whereIn('id_assesment', $assIds)
+                                    ->whereIn('nim', $studentNims)
+                                    ->whereNotNull('nilai');
+                                if ($selectedTahunAkademik !== 'all') {
+                                    $naSemQuery->where(function($nq) use ($selectedTahunAkademik, $maxAngkatanInTa) {
+                                        $nq->where('tahun_ajaran', $selectedTahunAkademik);
+                                        if ($maxAngkatanInTa !== null) {
+                                            $nq->orWhereRaw("CAST(SUBSTRING(tahun_ajaran, 1, 4) AS UNSIGNED) <= ?", [$maxAngkatanInTa]);
+                                        }
+                                    });
+                                }
+                                $avgSem = $naSemQuery->avg('nilai');
+                                if ($avgSem !== null) {
+                                    $courseScores[] = (float)$avgSem;
+                                }
+                            }
+                        }
                     }
+
+                    $valSem = !empty($courseScores) ? round(array_sum($courseScores) / count($courseScores), 2) : null;
                 }
 
                 $semBreakdown[$s] = $valSem;
