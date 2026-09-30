@@ -172,6 +172,20 @@ class KurikulumMatkulController extends Controller
             fn($mk) => !in_array($mk->kode_mk . '_sem_' . $mk->calculated_semester, $existingPairs)
         )->sortBy('kode_mk')->values();
 
+        // Target SKS: Dinamis berdasarkan Mode Jalur Konsentrasi atau Total Paket Kurikulum (Min 144 Standar Sarjana)
+        if ($selectedTrackName && isset($rekapKonsentrasi[$selectedTrackName])) {
+            // Mode Jalur Konsentrasi (misal: Visual Design): target dinamis mengikuti total SKS jalur tersebut
+            $trackSks = (int) $rekapKonsentrasi[$selectedTrackName]['total_sks'];
+            $targetSKS = max(144, $trackSks);
+        } elseif (!empty($rekapKonsentrasi)) {
+            // Tampilan Global dengan Konsentrasi: target kelulusan per jalur dinamis dari paket konsentrasi tertinggi (min 144)
+            $maxTrackSks = (int) max(array_column($rekapKonsentrasi, 'total_sks'));
+            $targetSKS = max(144, $maxTrackSks);
+        } else {
+            // Kurikulum Reguler tanpa peminatan/konsentrasi: dinamis mengikuti total SKS (min 144)
+            $targetSKS = max(144, (int) $totalSKS);
+        }
+
         return view('prodi.kurikulum_matkul.index', compact(
             'programs', 'selectedProdi',
             'kurikulums', 'selectedKurikulum', 'kurikulumObj',
@@ -180,7 +194,7 @@ class KurikulumMatkulController extends Controller
             'totalSKS', 'totalSksWajib', 'totalSksPilihan',
             'totalMkWajib', 'totalMkPilihan', 'totalMkAktif', 'totalMkNonAktif', 'totalSksAktif',
             'filterStatus', 'filterPeriode', 'bySemester',
-            'matkulBelumTerdaftar', 'isAdmin'
+            'matkulBelumTerdaftar', 'isAdmin', 'targetSKS'
         ));
     }
 

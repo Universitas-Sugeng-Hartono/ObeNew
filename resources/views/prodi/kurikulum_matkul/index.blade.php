@@ -218,31 +218,32 @@
 
         <div class="col-xl-3 col-md-6 col-12 mb-2">
             @php
-                if ($totalSKS == 144) {
+                $targetSKS = $targetSKS ?? 144;
+                if ($totalSKS == $targetSKS) {
                     $sksBorderColor = '#059669';
                     $sksBadgeBg = '#dcfce7';
                     $sksBadgeText = '#15803d';
                     $sksBadgeBorder = '#86efac';
-                    $sksBadgeLabel = '✓ Pas 144 SKS';
-                } elseif ($totalSKS > 144) {
+                    $sksBadgeLabel = '✓ Pas ' . $targetSKS . ' SKS';
+                } elseif ($totalSKS > $targetSKS) {
                     $sksBorderColor = '#dc2626';
                     $sksBadgeBg = '#fee2e2';
                     $sksBadgeText = '#991b1b';
                     $sksBadgeBorder = '#fca5a5';
-                    $sksBadgeLabel = '⚠️ Overload (+'.($totalSKS - 144).' SKS)';
+                    $sksBadgeLabel = '⚠️ Overload (+'.($totalSKS - $targetSKS).' SKS)';
                 } else {
                     $sksBorderColor = '#d97706';
                     $sksBadgeBg = '#fef3c7';
                     $sksBadgeText = '#b45309';
                     $sksBadgeBorder = '#fcd34d';
-                    $sksBadgeLabel = '⚠️ Kurang (-'.(144 - $totalSKS).' SKS)';
+                    $sksBadgeLabel = '⚠️ Kurang (-'.($targetSKS - $totalSKS).' SKS)';
                 }
             @endphp
             <div class="card border-0 shadow-sm" style="border-radius:12px; background:#ffffff; border-left:4px solid {{ $sksBorderColor }} !important;">
                 <div class="card-body py-3 d-flex align-items-center justify-content-between">
                     <div>
                         <div class="text-uppercase font-weight-bold small text-muted" style="letter-spacing:0.5px;">Total SKS Kurikulum</div>
-                        <div class="font-weight-bold" style="font-size:28px; line-height:1.2; color:#0f172a;">{{ $totalSKS }} <span style="font-size:14px; font-weight:600; color:#475569;">/ 144</span></div>
+                        <div class="font-weight-bold" style="font-size:28px; line-height:1.2; color:#0f172a;">{{ $totalSKS }} <span style="font-size:14px; font-weight:600; color:#475569;">/ {{ $targetSKS }}</span></div>
                         <span class="badge px-2 py-1 font-weight-bold mt-1 d-inline-block" style="background:{{ $sksBadgeBg }}; color:{{ $sksBadgeText }}; border:1px solid {{ $sksBadgeBorder }}; font-size:11px;">
                             {{ $totalSksWajib }} Wajib + {{ $totalSksPilihan }} Pilihan
                         </span>
@@ -291,8 +292,8 @@
 
     {{-- ── PROGRESS BAR SKS ─────────────────────────────────────────────── --}}
     @php
-        $targetSKS = 144;
-        $pct = min(100, round(($totalSKS / $targetSKS) * 100));
+        $targetSKS = $targetSKS ?? 144;
+        $pct = min(100, round(($totalSKS / max(1, $targetSKS)) * 100));
         $statusClass = $totalSKS == $targetSKS ? 'success' : ($totalSKS > $targetSKS ? 'danger' : 'warning');
     @endphp
     <div class="card shadow-sm border-0 mb-3" style="border-radius:12px; background:#fff;">
@@ -318,12 +319,12 @@
             @if($totalSKS != $targetSKS)
                 <div class="mt-2 text-{{ $statusClass }} font-weight-bold small">
                     @if($totalSKS < $targetSKS)
-                        <i class="fas fa-exclamation-triangle mr-1"></i> Masih kurang <strong>{{ $targetSKS - $totalSKS }} SKS</strong> untuk memenuhi standar minimum 144 SKS Sarjana (S1).
+                        <i class="fas fa-exclamation-triangle mr-1"></i> Masih kurang <strong>{{ $targetSKS - $totalSKS }} SKS</strong> untuk memenuhi target kelulusan {{ $targetSKS }} SKS.
                     @else
                         @if(!empty($konsentrasiList) && ($filterKonsentrasi ?? 'all') == 'all')
-                            <i class="fas fa-info-circle mr-1 text-info"></i> <span class="text-dark">Kurikulum ini memiliki <strong>{{ count($konsentrasiList) }} Konsentrasi</strong> dengan mata kuliah peminatan yang terdaftar bersamaan. Beban riil kelulusan mahasiswa per jalur adalah <strong>144 SKS</strong> (lihat rincian paket jalur di bawah).</span>
+                            <i class="fas fa-info-circle mr-1 text-info"></i> <span class="text-dark">Kurikulum ini memiliki <strong>{{ count($konsentrasiList) }} Konsentrasi</strong> dengan mata kuliah peminatan yang terdaftar bersamaan. Beban riil kelulusan mahasiswa per jalur adalah <strong>{{ $targetSKS }} SKS</strong> (lihat rincian paket jalur di bawah).</span>
                         @else
-                            <i class="fas fa-exclamation-circle mr-1"></i> Perhatian: Total SKS melebihi standar target 144 SKS sebesar <strong>{{ $totalSKS - $targetSKS }} SKS</strong>. Periksa duplikasi mata kuliah di bawah.
+                            <i class="fas fa-exclamation-circle mr-1"></i> Perhatian: Total SKS melebihi standar target {{ $targetSKS }} SKS sebesar <strong>{{ $totalSKS - $targetSKS }} SKS</strong>. Periksa duplikasi mata kuliah di bawah.
                         @endif
                     @endif
                 </div>
@@ -338,7 +339,7 @@
             <div class="d-flex align-items-center justify-content-between mb-2">
                 <div class="font-weight-bold text-dark" style="font-size:13.5px;">
                     <i class="fas fa-code-branch text-purple mr-1" style="color:#7c3aed;"></i>
-                    Rekapitulasi Paket Beban SKS per Konsentrasi (Target: 144 SKS Kelulusan)
+                    Rekapitulasi Paket Beban SKS per Konsentrasi (Target: {{ $targetSKS }} SKS Kelulusan)
                 </div>
                 <span class="badge badge-light border text-muted px-2 py-1 font-weight-bold" style="font-size:11px;">
                     Mata Kuliah Umum/Inti: {{ $sksUmum }} SKS
@@ -348,7 +349,8 @@
                 @foreach($rekapKonsentrasi as $kName => $rk)
                     @php
                         $isCurrent = ($filterKonsentrasi ?? '') === 'jalur_' . $kName;
-                        $isPas144 = $rk['total_sks'] == 144;
+                        $trackTotal = $rk['total_sks'];
+                        $isPasTarget = $trackTotal == $targetSKS || $trackTotal == 144;
                     @endphp
                     <div class="col-xl-3 col-md-6 col-12">
                         <div class="p-2 border rounded bg-white shadow-sm h-100 d-flex flex-column justify-content-between" style="border-color:{{ $isCurrent ? '#7c3aed !important; border-width:2px;' : '#e2e8f0;' }}">
@@ -357,12 +359,12 @@
                                     <span class="font-weight-bold text-dark small text-truncate" title="{{ $kName }}">
                                         {{ $kName }}
                                     </span>
-                                    @if($isPas144)
-                                        <span class="badge badge-success px-2 py-0 font-weight-bold" style="font-size:10px;">✓ 144 SKS</span>
-                                    @elseif($rk['total_sks'] > 144)
-                                        <span class="badge badge-danger px-2 py-0 font-weight-bold" style="font-size:10px;">+{{ $rk['total_sks'] - 144 }} SKS</span>
+                                    @if($trackTotal == $targetSKS)
+                                        <span class="badge badge-success px-2 py-0 font-weight-bold" style="font-size:10px;">✓ {{ $trackTotal }} SKS</span>
+                                    @elseif($trackTotal > $targetSKS)
+                                        <span class="badge badge-danger px-2 py-0 font-weight-bold" style="font-size:10px;">+{{ $trackTotal - $targetSKS }} SKS</span>
                                     @else
-                                        <span class="badge badge-warning px-2 py-0 font-weight-bold text-dark" style="font-size:10px;">-{{ 144 - $rk['total_sks'] }} SKS</span>
+                                        <span class="badge badge-warning px-2 py-0 font-weight-bold text-dark" style="font-size:10px;">-{{ $targetSKS - $trackTotal }} SKS</span>
                                     @endif
                                 </div>
                                 <div class="text-muted small" style="font-size:11px; line-height:1.4;">
@@ -629,7 +631,7 @@
                                 <tr class="font-weight-bold">
                                     <td colspan="{{ $isAdmin ? 8 : 7 }}" class="text-right py-3 pr-3 text-dark">TOTAL SKS KURIKULUM:</td>
                                     <td class="text-center py-3">
-                                        <span class="badge badge-{{ $totalSKS == 144 ? 'success' : ($totalSKS > 144 ? 'danger' : 'warning') }} px-3 py-2" style="font-size:14px;">
+                                        <span class="badge badge-{{ $totalSKS == $targetSKS ? 'success' : ($totalSKS > $targetSKS ? 'danger' : 'warning') }} px-3 py-2" style="font-size:14px;">
                                             {{ $totalSKS }} SKS
                                         </span>
                                     </td>
@@ -638,12 +640,12 @@
                                             <span class="text-primary mr-2"><i class="fas fa-check-circle mr-1"></i> Wajib: {{ $totalSksWajib }} SKS</span>
                                             <span class="text-warning"><i class="fas fa-list-ul mr-1"></i> Pilihan: {{ $totalSksPilihan }} SKS</span>
                                         </div>
-                                        @if($totalSKS == 144)
-                                            <span class="text-success font-weight-bold"><i class="fas fa-check-circle mr-1"></i> Sesuai Target (144 SKS)</span>
-                                        @elseif($totalSKS > 144)
-                                            <span class="text-danger font-weight-bold"><i class="fas fa-exclamation-triangle mr-1"></i> Overload (+{{ $totalSKS - 144 }} SKS)</span>
+                                        @if($totalSKS == $targetSKS)
+                                            <span class="text-success font-weight-bold"><i class="fas fa-check-circle mr-1"></i> Sesuai Target ({{ $targetSKS }} SKS)</span>
+                                        @elseif($totalSKS > $targetSKS)
+                                            <span class="text-danger font-weight-bold"><i class="fas fa-exclamation-triangle mr-1"></i> Overload (+{{ $totalSKS - $targetSKS }} SKS)</span>
                                         @else
-                                            <span class="text-warning font-weight-bold"><i class="fas fa-exclamation-circle mr-1"></i> Kurang (-{{ 144 - $totalSKS }} SKS)</span>
+                                            <span class="text-warning font-weight-bold"><i class="fas fa-exclamation-circle mr-1"></i> Kurang (-{{ $targetSKS - $totalSKS }} SKS)</span>
                                         @endif
                                     </td>
                                 </tr>
