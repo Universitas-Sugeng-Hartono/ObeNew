@@ -32,9 +32,6 @@
                 <li class="sidebar-item"><a href="/cpmkcpl" class="sidebar-link"><span class="hide-menu">
                             {{ $menuNum++ }}. CPL CPMK Matrix</span></a>
                 </li>
-                <li class="sidebar-item"><a href="/subcpmk" class="sidebar-link"><span class="hide-menu">
-                            {{ $menuNum++ }}. Sub CPMK</span></a>
-                </li>
                 @endif
 
                 <li class="sidebar-item"><a href="/matkul?mode=obe" class="sidebar-link"><span class="hide-menu">

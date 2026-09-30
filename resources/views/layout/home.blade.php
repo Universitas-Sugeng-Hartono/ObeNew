@@ -14,6 +14,17 @@
     <link href="{{asset('dist/css/style.min.css') }}" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.4/dist/jquery.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+    <style>
+        .nav-item.dropdown > .dropdown-toggle {
+            cursor: pointer;
+        }
+        .nav-item.dropdown > .dropdown-toggle > * {
+            pointer-events: none;
+        }
+        .user-dd {
+            z-index: 1050 !important;
+        }
+    </style>
 </head>
 
 <body>
@@ -36,7 +47,7 @@
                         </a>
                     </div>
                     <a class="topbartoggler d-block d-lg-none waves-effect waves-light" href="javascript:void(0)"
-                        data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+                        data-toggle="collapse" data-bs-toggle="collapse" data-target="#navbarSupportedContent" data-bs-target="#navbarSupportedContent"
                         aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation"><i
                             class="ti-more"></i></a>
                 </div>
@@ -44,7 +55,7 @@
                     <ul class="navbar-nav float-left me-auto ms-3 ps-1">
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle pl-md-3 position-relative" href="javascript:void(0)"
-                                id="bell" role="button" data-bs-toggle="dropdown" aria-haspopup="true"
+                                id="bell" role="button" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true"
                                 aria-expanded="false">
                                 <span><i data-feather="bell" class="svg-icon"></i></span>
                                 <span class="badge text-bg-primary notify-no rounded-circle"></span>
@@ -112,7 +123,7 @@
                             </a>
                         </li>
                         <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="javascript:void(0)" data-bs-toggle="dropdown"
+                            <a class="nav-link dropdown-toggle" href="javascript:void(0)" id="userDropdown" data-toggle="dropdown" data-bs-toggle="dropdown"
                                 aria-haspopup="true" aria-expanded="false">
                                 <img src="{{asset('assets/images/users/1.jpg') }}" alt="user" class="rounded-circle"
                                     width="40">
@@ -120,7 +131,7 @@
                                         class="text-dark">{{ session('siakad_user_name', 'Pengguna') }}</span> <i
                                         data-feather="chevron-down" class="svg-icon"></i></span>
                             </a>
-                            <div class="dropdown-menu dropdown-menu-end dropdown-menu-right user-dd animated flipInY">
+                            <div class="dropdown-menu dropdown-menu-end dropdown-menu-right user-dd animated flipInY" aria-labelledby="userDropdown">
                                 <a class="dropdown-item" href="/viewuser"><i data-feather="user"
                                         class="svg-icon me-2 ms-1"></i>
                                     My Profile</a>
@@ -253,6 +264,44 @@
                     if (inst) inst.hide();
                 } catch(err) {}
             }
+        }
+    });
+
+    // Universal Dropdown Toggle Handler (Guarantees User Profile & Navbar Dropdowns always toggle reliably)
+    $(document).on('click', '.nav-item.dropdown > .dropdown-toggle', function(e) {
+        e.preventDefault();
+        var $toggle = $(this);
+        var $parent = $toggle.closest('.dropdown');
+        var $menu = $parent.children('.dropdown-menu');
+        var wasOpen = $parent.hasClass('show') || $menu.hasClass('show');
+
+        // Check if Bootstrap handled the toggle; if not handled within 15ms, toggle manually
+        setTimeout(function() {
+            var isOpen = $parent.hasClass('show') || $menu.hasClass('show');
+            if (isOpen === wasOpen) {
+                if (wasOpen) {
+                    $parent.removeClass('show');
+                    $menu.removeClass('show');
+                    $toggle.attr('aria-expanded', 'false');
+                } else {
+                    $('.nav-item.dropdown.show').removeClass('show');
+                    $('.dropdown-menu.show').removeClass('show');
+                    $('.dropdown-toggle[aria-expanded="true"]').attr('aria-expanded', 'false');
+
+                    $parent.addClass('show');
+                    $menu.addClass('show');
+                    $toggle.attr('aria-expanded', 'true');
+                }
+            }
+        }, 15);
+    });
+
+    // Close any open dropdown when clicking outside
+    $(document).on('click', function(e) {
+        if (!$(e.target).closest('.nav-item.dropdown').length) {
+            $('.nav-item.dropdown.show').removeClass('show');
+            $('.dropdown-menu.show').removeClass('show');
+            $('.nav-item.dropdown > .dropdown-toggle').attr('aria-expanded', 'false');
         }
     });
     </script>

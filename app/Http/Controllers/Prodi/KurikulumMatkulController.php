@@ -26,33 +26,25 @@ class KurikulumMatkulController extends Controller
         } elseif ($userRole === 17) {
             $programs      = Prodi::getFacultyProdisForDekan();
             $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
-            $selectedProdi = $request->get('program_id');
-            if (!$selectedProdi || !in_array($selectedProdi, $dekanProdiIds)) {
-                $selectedProdi = $programs->first()->ID_PRODI ?? null;
-            }
+            $reqProdi      = $request->get('program_id');
+            $selectedProdi = ($reqProdi && in_array($reqProdi, $dekanProdiIds)) ? $reqProdi : null;
         } else {
             $programs      = Prodi::where('ID_PRODI', '!=', 1)->get();
-            $selectedProdi = $request->get('program_id', $programs->first()->ID_PRODI ?? null);
+            $selectedProdi = $request->get('program_id') ?: null;
         }
 
-        if ($request->filled('program_id') && !in_array($userRole, [4, 7])) {
-            if ($userRole === 17) {
-                if (in_array($request->program_id, $dekanProdiIds)) {
-                    $selectedProdi = $request->program_id;
-                }
-            } else {
-                $selectedProdi = $request->program_id;
-            }
-        }
-
-        // Kurikulum list
-        $kurikulums = Kurikulum::where('ID_PRODI', $selectedProdi)->get();
-        $selectedKurikulum = $request->get('id_kurikulum');
-        if (!$selectedKurikulum && $kurikulums->isNotEmpty()) {
+        // Kurikulum list (hanya dimuat jika program studi telah dipilih)
+        $kurikulums = $selectedProdi
+            ? Kurikulum::where('ID_PRODI', $selectedProdi)->get()
+            : collect();
+        $selectedKurikulum = $selectedProdi ? $request->get('id_kurikulum') : null;
+        if ($selectedProdi && !$selectedKurikulum && $kurikulums->isNotEmpty()) {
             $selectedKurikulum = $kurikulums->first()->id;
         }
-        $kurikulumObj = $selectedKurikulum
-            ? Kurikulum::where('id', $selectedKurikulum)->orWhere('ID_KURIKULUM', $selectedKurikulum)->first()
+        $kurikulumObj = ($selectedProdi && $selectedKurikulum)
+            ? Kurikulum::where(function($q) use ($selectedKurikulum) {
+                $q->where('id', $selectedKurikulum)->orWhere('ID_KURIKULUM', $selectedKurikulum);
+            })->where('ID_PRODI', $selectedProdi)->first()
             : null;
 
         // MK yang sudah terdaftar di kurikulum ini

@@ -511,16 +511,23 @@ class EvaluasiCPLController extends Controller
 
         // Cache helper untuk kalkulasi Capaian CPMK terbobot mahasiswa
         $cpmkScoreCache = [];
-        $calculateCpmkScore = function($cpmkId, $mkId) use (&$cpmkScoreCache, $studentNims, $selectedTahunAkademik, $maxAngkatanInTa) {
+        $calculateCpmkScore = function($cpmkId, $mkId) use (&$cpmkScoreCache, $studentNims, $selectedTahunAkademik, $maxAngkatanInTa, $kmMatkulIdMap, $kmByMatkulId) {
             $cacheKey = "{$cpmkId}_{$mkId}";
             if (isset($cpmkScoreCache[$cacheKey])) {
                 return $cpmkScoreCache[$cacheKey];
             }
 
-            $subs = SubCPMK::where('id_cpmk', $cpmkId)->where('id_matkul', $mkId)->get();
-            if ($subs->isEmpty()) {
-                $subs = SubCPMK::where('id_cpmk', $cpmkId)->get();
+            $possibleMkIds = [$mkId];
+            if (isset($kmMatkulIdMap[$mkId])) {
+                $possibleMkIds[] = $kmMatkulIdMap[$mkId];
             }
+            if (isset($kmByMatkulId[$mkId])) {
+                $possibleMkIds[] = $kmByMatkulId[$mkId]->id;
+            }
+            $possibleMkIds = array_unique($possibleMkIds);
+
+            // SubCPMK HANYA untuk mata kuliah ini (tidak boleh mengambil SubCPMK milik mata kuliah lain)
+            $subs = SubCPMK::where('id_cpmk', $cpmkId)->whereIn('id_matkul', $possibleMkIds)->get();
 
             if ($subs->isNotEmpty()) {
                 $weightedSubSum = 0;
@@ -541,7 +548,7 @@ class EvaluasiCPLController extends Controller
                         }
                         $subAvg = $naQuery->avg('nilai');
                     } else {
-                        $assIds = Assesment::where('id_matkul', $mkId)->pluck('id');
+                        $assIds = Assesment::whereIn('id_matkul', $possibleMkIds)->pluck('id');
                         if ($assIds->isNotEmpty()) {
                             $naQuery = NilaiAssesment::whereIn('id_assesment', $assIds)
                                 ->whereIn('nim', $studentNims)
@@ -569,7 +576,7 @@ class EvaluasiCPLController extends Controller
                 }
                 $score = ($totalSubWeight > 0) ? ($weightedSubSum / $totalSubWeight) : null;
             } else {
-                $assIds = Assesment::where('id_matkul', $mkId)->pluck('id');
+                $assIds = Assesment::whereIn('id_matkul', $possibleMkIds)->pluck('id');
                 if ($assIds->isNotEmpty()) {
                     $naQuery = NilaiAssesment::whereIn('id_assesment', $assIds)
                         ->whereIn('nim', $studentNims)
@@ -621,11 +628,16 @@ class EvaluasiCPLController extends Controller
                 } else {
                     $courseScores = [];
                     foreach ($mksInSem as $mkId) {
+                        $possibleMkIds = [$mkId];
+                        if (isset($kmMatkulIdMap[$mkId])) $possibleMkIds[] = $kmMatkulIdMap[$mkId];
+                        if (isset($kmByMatkulId[$mkId]))  $possibleMkIds[] = $kmByMatkulId[$mkId]->id;
+                        $possibleMkIds = array_unique($possibleMkIds);
+
                         // Cari pemetaan CPMK-CPL untuk MK ini
                         $cpmkMappings = CPMKCPL::where('id_cpl', $cpl->id)->get();
-                        $mkCpmkIds = MKCPMK::where('id_mk', $mkId)->pluck('id_cpmk')->toArray();
+                        $mkCpmkIds = MKCPMK::whereIn('id_mk', $possibleMkIds)->pluck('id_cpmk')->toArray();
                         if (empty($mkCpmkIds)) {
-                            $mkCpmkIds = SubCPMK::where('id_matkul', $mkId)->pluck('id_cpmk')->filter()->unique()->toArray();
+                            $mkCpmkIds = SubCPMK::whereIn('id_matkul', $possibleMkIds)->pluck('id_cpmk')->filter()->unique()->toArray();
                         }
 
                         $relevantMappings = $cpmkMappings->whereIn('id_cpmk', $mkCpmkIds);
@@ -647,7 +659,7 @@ class EvaluasiCPLController extends Controller
                             }
                         } else {
                             // Fallback jika belum dikonfigurasi CPMK-CPL: rata-rata nilai asesmen MK
-                            $assIds = Assesment::where('id_matkul', $mkId)->pluck('id');
+                            $assIds = Assesment::whereIn('id_matkul', $possibleMkIds)->pluck('id');
                             if ($assIds->isNotEmpty()) {
                                 $naSemQuery = NilaiAssesment::whereIn('id_assesment', $assIds)
                                     ->whereIn('nim', $studentNims)
@@ -1024,8 +1036,16 @@ class EvaluasiCPLController extends Controller
                 }
 
                 $items = [];
-                foreach ($subList as $sub) {
-                    $bobots = BobotAssesment::where('id_sub_cpmk', $sub->id)->pluck('id_assesment');
+                $uniqueSubList = $subList->unique(function($item) {
+                    return strtolower(trim($item->kode_sub_cpmk));
+                });
+
+                foreach ($uniqueSubList as $sub) {
+                    $matchingSubIds = $subList->filter(function($it) use ($sub) {
+                        return strtolower(trim($it->kode_sub_cpmk)) === strtolower(trim($sub->kode_sub_cpmk));
+                    })->pluck('id')->toArray();
+
+                    $bobots = BobotAssesment::whereIn('id_sub_cpmk', $matchingSubIds)->pluck('id_assesment');
                     if ($bobots->isNotEmpty()) {
                         $subAvg = NilaiAssesment::whereIn('id_assesment', $bobots)->whereIn('nim', $studentNims)->whereNotNull('nilai')->avg('nilai');
                     } elseif ($sub->id_matkul) {
@@ -1190,7 +1210,14 @@ class EvaluasiCPLController extends Controller
         }
 
         // 11. Evaluasi Ketercapaian Profil Lulusan (PL)
-        $pls = PL::where('program_id', $selectedProdi)->get();
+        $plQuery = PL::where('program_id', $selectedProdi);
+        if ($kurikulumObj) {
+            $plQuery->where(function($q) use ($kurikulumObj) {
+                $q->where('id_kurikulum', $kurikulumObj->id)
+                  ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM);
+            });
+        }
+        $pls = $plQuery->get();
         $plAttainment = [];
 
         foreach ($pls as $pl) {

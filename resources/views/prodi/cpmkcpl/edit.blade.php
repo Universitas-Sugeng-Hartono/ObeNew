@@ -32,7 +32,7 @@
                         <select name="id_cpmk" class="form-control mb-3" required>
                             @foreach ($cpmks as $p)
                             <option value="{{ $p->id }}" {{ $cpmkcpl->id_cpmk == $p->id ? 'selected' : '' }}>
-                                {{ $p->kode_cpmk ?? '' }} - {{ $p->deskripsi }} ({{ $p->matkuls->isNotEmpty() ? $p->matkuls->pluck('kode_mk')->implode(', ') : '' }})
+                                {{ $p->kode_cpmk ?? '' }} - {{ $p->deskripsi }}
                             </option>
                             @endforeach
                         </select>

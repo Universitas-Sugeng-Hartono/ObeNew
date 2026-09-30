@@ -495,9 +495,6 @@ $(document).ready(function() {
                                         </td>
                                         <td class="text-left align-middle font-weight-medium text-dark">
                                             {{ $cpmk->deskripsi }}
-                                            @if($cpmk->matkuls->isNotEmpty())
-                                                <br><small class="text-muted">({{ $cpmk->matkuls->pluck('kode_mk')->implode(', ') }})</small>
-                                            @endif
                                         </td>
 
                                         @forelse($cpls as $cpl)

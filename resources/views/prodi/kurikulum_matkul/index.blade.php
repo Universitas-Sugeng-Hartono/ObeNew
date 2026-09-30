@@ -1,6 +1,86 @@
 @extends('layout.home')
 @section('inti')
 
+<style>
+    .page-wrapper > .container-fluid,
+    .page-wrapper > .page-breadcrumb {
+        max-width: 100% !important;
+        padding-left: 28px !important;
+        padding-right: 28px !important;
+    }
+    .filter-card {
+        border-radius: 14px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    }
+    .filter-label {
+        font-size: 11.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #475569;
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+    }
+    .filter-control {
+        height: 42px !important;
+        border-radius: 8px !important;
+        border: 1.5px solid #cbd5e1 !important;
+        font-size: 13px !important;
+        font-weight: 600 !important;
+        color: #0f172a !important;
+        background-color: #f8fafc !important;
+        transition: all 0.2s ease;
+    }
+    .filter-control:focus {
+        border-color: #2563eb !important;
+        background-color: #ffffff !important;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15) !important;
+    }
+    .filter-control-prodi {
+        background-color: #f0f7ff !important;
+        border-color: #93c5fd !important;
+        color: #1e40af !important;
+    }
+    .filter-control-kurikulum {
+        background-color: #faf5ff !important;
+        border-color: #c084fc !important;
+        color: #6b21a8 !important;
+    }
+    .btn-filter-submit {
+        height: 42px;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 13.5px;
+        background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
+        border: none;
+        color: #ffffff;
+        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+    }
+    .btn-filter-submit:hover {
+        background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%);
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+        transform: translateY(-1px);
+    }
+    .btn-reset-kurikulum {
+        height: 42px;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 13px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+    }
+</style>
+
 <div class="page-breadcrumb mb-3">
     <div class="row align-items-center">
         <div class="col-md-8 col-12">
@@ -22,90 +102,95 @@
 
 <div class="container-fluid">
 
-    {{-- ── FILTER BAR ──────────────────────────────────────────────────── --}}
-    <div class="card shadow-sm border-0 mb-3" style="border-radius:12px; background:#ffffff;">
-        <div class="card-body py-3">
-            <form method="GET" action="{{ route('kurikulum-matkul.index') }}" class="d-flex flex-wrap align-items-center justify-content-between" style="gap:12px;">
-                <div class="d-flex flex-wrap align-items-center" style="gap:10px;">
-                    <span class="font-weight-bold text-dark small"><i class="fas fa-filter text-secondary mr-1"></i> Filter Data:</span>
+    {{-- ── FILTER BAR MODERN REDESIGN ──────────────────────────────────── --}}
+    <div class="card filter-card mb-4">
+        <div class="card-body p-3 p-md-4">
+            <form method="GET" action="{{ route('kurikulum-matkul.index') }}" id="formFilterKurikulum">
+                <div class="row align-items-end">
+                    {{-- 1. Program Studi --}}
                     @if(count($programs) > 1)
-                        <select name="program_id" class="form-control form-control-sm font-weight-bold border-secondary"
-                                style="border-radius:8px; min-width:210px;" onchange="this.form.submit()">
-                            <option value="">– Pilih Program Studi –</option>
-                            @foreach($programs as $prog)
-                                <option value="{{ $prog->ID_PRODI }}" {{ $selectedProdi == $prog->ID_PRODI ? 'selected' : '' }}>
-                                    {{ $prog->NAMA_PRODI }}
+                        <div class="col-xl-3 col-lg-3 col-md-6 col-12 mb-3 mb-lg-0">
+                            <label class="filter-label">
+                                <i class="fas fa-university text-primary mr-1.5"></i> Program Studi
+                            </label>
+                            <select name="program_id" class="form-control filter-control filter-control-prodi" onchange="if(this.form['id_kurikulum']) this.form['id_kurikulum'].value=''; this.form.submit()">
+                                <option value="">– Pilih Program Studi –</option>
+                                @foreach($programs as $prog)
+                                    <option value="{{ $prog->ID_PRODI }}" {{ $selectedProdi == $prog->ID_PRODI ? 'selected' : '' }}>
+                                        {{ $prog->NAMA_PRODI }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @else
+                        <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+                        <div class="col-xl-3 col-lg-3 col-md-6 col-12 mb-3 mb-lg-0">
+                            <label class="filter-label">
+                                <i class="fas fa-university text-primary mr-1.5"></i> Program Studi
+                            </label>
+                            <div class="d-flex align-items-center filter-control filter-control-prodi px-3 font-weight-bold" style="cursor:default;">
+                                <i class="fas fa-graduation-cap mr-2"></i> {{ $programs->first()->NAMA_PRODI ?? 'Prodi' }}
+                            </div>
+                        </div>
+                    @endif
+
+                    {{-- 2. Kurikulum --}}
+                    <div class="col-xl-3 col-lg-3 col-md-6 col-12 mb-3 mb-lg-0">
+                        <label class="filter-label">
+                            <i class="fas fa-bookmark mr-1.5" style="color:#7c3aed;"></i> Kurikulum
+                        </label>
+                        <select name="id_kurikulum" class="form-control filter-control {{ $selectedKurikulum ? 'filter-control-kurikulum' : '' }}" onchange="this.form.submit()">
+                            <option value="">– Pilih Kurikulum –</option>
+                            @foreach($kurikulums as $kur)
+                                <option value="{{ $kur->id }}" {{ $selectedKurikulum == $kur->id ? 'selected' : '' }}>
+                                    {{ $kur->NAMA_KURIKULUM }}
                                 </option>
                             @endforeach
                         </select>
-                    @else
-                        <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
-                        <span class="badge badge-dark px-3 py-2" style="font-size:13px; border-radius:8px;">
-                            <i class="fas fa-university mr-1"></i> {{ $programs->first()->NAMA_PRODI ?? '' }}
-                        </span>
-                    @endif
+                    </div>
 
-                    <select name="id_kurikulum" class="form-control form-control-sm font-weight-bold border-secondary"
-                            style="border-radius:8px; min-width:180px;" onchange="this.form.submit()">
-                        <option value="">– Pilih Kurikulum –</option>
-                        @foreach($kurikulums as $kur)
-                            <option value="{{ $kur->id }}" {{ $selectedKurikulum == $kur->id ? 'selected' : '' }}>
-                                {{ $kur->NAMA_KURIKULUM }}
-                            </option>
-                        @endforeach
-                    </select>
+                    {{-- 3. Status Ditawarkan --}}
+                    <div class="col-xl-2 col-lg-2 col-md-6 col-12 mb-3 mb-lg-0">
+                        <label class="filter-label">
+                            <i class="fas fa-check-circle text-success mr-1.5"></i> Status Ditawarkan
+                        </label>
+                        <select name="filter_status" class="form-control filter-control" onchange="this.form.submit()">
+                            <option value="all" {{ ($filterStatus ?? 'all') == 'all' ? 'selected' : '' }}>– Semua Status –</option>
+                            <option value="aktif" {{ ($filterStatus ?? '') == 'aktif' ? 'selected' : '' }}>✓ Ditawarkan Saja</option>
+                            <option value="non_aktif" {{ ($filterStatus ?? '') == 'non_aktif' ? 'selected' : '' }}>✗ Non-Aktif Saja</option>
+                        </select>
+                    </div>
 
-                    <select name="filter_status" class="form-control form-control-sm font-weight-bold border-secondary"
-                            style="border-radius:8px; min-width:160px;" onchange="this.form.submit()">
-                        <option value="all" {{ ($filterStatus ?? 'all') == 'all' ? 'selected' : '' }}>– Status: Semua –</option>
-                        <option value="aktif" {{ ($filterStatus ?? '') == 'aktif' ? 'selected' : '' }}>✓ Ditawarkan Saja</option>
-                        <option value="non_aktif" {{ ($filterStatus ?? '') == 'non_aktif' ? 'selected' : '' }}>✗ Non-Aktif Saja</option>
-                    </select>
-
-                    <select name="filter_periode" class="form-control form-control-sm font-weight-bold border-secondary"
-                            style="border-radius:8px; min-width:170px;" onchange="this.form.submit()">
-                        <option value="all" {{ ($filterPeriode ?? 'all') == 'all' ? 'selected' : '' }}>– Semester: Semua –</option>
-                        <option value="ganjil" {{ ($filterPeriode ?? '') == 'ganjil' ? 'selected' : '' }}>📅 Sem Ganjil (1,3,5,7,9)</option>
-                        <option value="genap" {{ ($filterPeriode ?? '') == 'genap' ? 'selected' : '' }}>📅 Sem Genap (2,4,6,8,10)</option>
-                        <optgroup label="Spesifik Semester">
-                            @for($s = 1; $s <= 10; $s++)
-                                <option value="{{ $s }}" {{ ($filterPeriode ?? '') == (string)$s ? 'selected' : '' }}>Semester {{ $s }}</option>
-                            @endfor
-                        </optgroup>
-                    </select>
-
-                    <select name="filter_konsentrasi" class="form-control form-control-sm font-weight-bold border-secondary"
-                            style="border-radius:8px; min-width:210px;" onchange="this.form.submit()">
-                        <option value="all" {{ ($filterKonsentrasi ?? 'all') == 'all' ? 'selected' : '' }}>– Konsentrasi: Semua –</option>
-                        <option value="umum" {{ ($filterKonsentrasi ?? '') == 'umum' ? 'selected' : '' }}>📌 Hanya MK Umum / Inti</option>
-                        @if(!empty($konsentrasiList))
-                            <optgroup label="Simulasi Paket Mahasiswa (144 SKS)">
-                                @foreach($konsentrasiList as $kItem)
-                                    <option value="jalur_{{ $kItem }}" {{ ($filterKonsentrasi ?? '') == 'jalur_' . $kItem ? 'selected' : '' }}>
-                                        🎓 Jalur: {{ $kItem }}
-                                    </option>
-                                @endforeach
+                    {{-- 4. Semester --}}
+                    <div class="col-xl-2 col-lg-2 col-md-6 col-12 mb-3 mb-lg-0">
+                        <label class="filter-label">
+                            <i class="fas fa-calendar-alt text-warning mr-1.5"></i> Semester
+                        </label>
+                        <select name="filter_periode" class="form-control filter-control" onchange="this.form.submit()">
+                            <option value="all" {{ ($filterPeriode ?? 'all') == 'all' ? 'selected' : '' }}>– Semua Semester –</option>
+                            <option value="ganjil" {{ ($filterPeriode ?? '') == 'ganjil' ? 'selected' : '' }}>Semester Ganjil (1, 3, 5, 7)</option>
+                            <option value="genap" {{ ($filterPeriode ?? '') == 'genap' ? 'selected' : '' }}>Semester Genap (2, 4, 6, 8)</option>
+                            <optgroup label="Pilih Semester">
+                                @for($s = 1; $s <= 8; $s++)
+                                    <option value="{{ $s }}" {{ ($filterPeriode ?? '') == (string)$s ? 'selected' : '' }}>Semester {{ $s }}</option>
+                                @endfor
                             </optgroup>
-                            <optgroup label="Hanya MK Khusus Konsentrasi">
-                                @foreach($konsentrasiList as $kItem)
-                                    <option value="only_{{ $kItem }}" {{ ($filterKonsentrasi ?? '') == 'only_' . $kItem ? 'selected' : '' }}>
-                                        🏷️ Khusus: {{ $kItem }}
-                                    </option>
-                                @endforeach
-                            </optgroup>
+                        </select>
+                    </div>
+
+                    {{-- 5. Tombol Aksi --}}
+                    <div class="col-xl-2 col-lg-2 col-md-12 col-12 d-flex align-items-center justify-content-between" style="gap:8px;">
+                        <button type="submit" class="btn btn-filter-submit flex-fill">
+                            <i class="fas fa-search mr-1.5"></i> Tampilkan
+                        </button>
+
+                        @if($kurikulumObj && $isAdmin && $matkulKurikulum->isNotEmpty())
+                            <button type="button" class="btn btn-outline-danger btn-reset-kurikulum px-3" data-toggle="modal" data-target="#modalResetKurikulum" title="Kosongkan Semua Mata Kuliah Kurikulum Ini">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
                         @endif
-                    </select>
-
-                    <button type="submit" class="btn btn-primary btn-sm btn-rounded font-weight-bold px-3">
-                        <i class="fas fa-search mr-1"></i> Tampilkan
-                    </button>
+                    </div>
                 </div>
-
-                @if($kurikulumObj && $isAdmin && $matkulKurikulum->isNotEmpty())
-                    <button type="button" class="btn btn-outline-danger btn-sm btn-rounded font-weight-bold px-3" data-toggle="modal" data-target="#modalResetKurikulum">
-                        <i class="fas fa-trash-alt mr-1"></i> Kosongkan Kurikulum
-                    </button>
-                @endif
             </form>
         </div>
     </div>
@@ -311,22 +396,6 @@
                     <i class="fas fa-pen mr-1"></i> Tambah Manual
                 </button>
 
-                @if($matkulBelumTerdaftar->count() > 0)
-                <button class="btn btn-info btn-rounded btn-sm font-weight-bold px-3 text-white" data-toggle="modal" data-target="#modalAutoImport">
-                    <i class="fas fa-magic mr-1"></i> Auto-Import Semua SIAKAD
-                </button>
-                @endif
-
-                @if($matkulKurikulum->isNotEmpty())
-                <form action="{{ route('kurikulum-matkul.auto_align') }}" method="POST" class="d-inline" onsubmit="return confirm('Apakah Anda yakin ingin merapikan/menyesuaikan semester seluruh mata kuliah sesuai pola standar SIAKAD secara otomatis?');">
-                    @csrf
-                    <input type="hidden" name="id_kurikulum" value="{{ $kurikulumObj->id }}">
-                    <input type="hidden" name="id_prodi" value="{{ $selectedProdi }}">
-                    <button type="submit" class="btn btn-warning btn-rounded btn-sm font-weight-bold px-3 text-dark">
-                        <i class="fas fa-sync-alt mr-1"></i> Rapikan Semester Otomatis
-                    </button>
-                </form>
-                @endif
 
                 <button type="button" id="btnBulkDelete" class="btn btn-danger btn-rounded btn-sm font-weight-bold px-3" style="display:none;" onclick="confirmBulkDelete()">
                     <i class="fas fa-trash-alt mr-1"></i> Hapus Terpilih (<span id="bulkCount">0</span>)
@@ -588,11 +657,15 @@
 
     @else
     {{-- Belum pilih kurikulum --}}
-    <div class="card shadow-sm border-0" style="border-radius:12px; background:#fff;">
-        <div class="card-body text-center py-5 text-muted">
-            <i class="fas fa-layer-group fa-3x mb-3 text-secondary"></i>
-            <h5 class="font-weight-bold text-dark">Pilih Kurikulum Terlebih Dahulu</h5>
-            <p class="small">Gunakan dropdown filter di atas untuk memilih Program Studi dan Kurikulum Aktif.</p>
+    <div class="card shadow-sm border-0 mt-3" style="border-radius:14px; background:#ffffff; border: 1.5px dashed #cbd5e1 !important;">
+        <div class="card-body text-center py-5">
+            <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3 shadow-sm" style="width:76px; height:76px; background:linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); color:#1e40af;">
+                <i class="fas fa-layer-group fa-2x"></i>
+            </div>
+            <h5 class="font-weight-bold text-dark mb-2" style="font-size:18px;">Pilih Kurikulum Terlebih Dahulu</h5>
+            <p class="text-muted mx-auto mb-0" style="max-width:540px; font-size:13.5px; line-height:1.6;">
+                Silakan gunakan bilah filter di atas untuk memilih <strong>Program Studi</strong> dan <strong>Kurikulum</strong> aktif agar daftar pemetaan mata kuliah dapat ditampilkan secara lengkap.
+            </p>
         </div>
     </div>
     @endif
@@ -955,37 +1028,6 @@
     </div>
 </div>
 
-{{-- ════ MODAL: AUTO-IMPORT ════ --}}
-<div class="modal fade" id="modalAutoImport" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" role="document">
-        <div class="modal-content border-0 shadow-lg" style="border-radius:12px;">
-            <div class="modal-header bg-light border-bottom" style="border-radius:12px 12px 0 0;">
-                <h5 class="modal-title font-weight-bold text-dark"><i class="fas fa-magic text-info mr-2"></i> Auto-Import Semua MK SIAKAD</h5>
-                <button type="button" class="close text-dark" data-dismiss="modal"><span>&times;</span></button>
-            </div>
-            <form method="POST" action="{{ route('kurikulum-matkul.auto_import') }}">
-                @csrf
-                <input type="hidden" name="id_kurikulum" value="{{ $kurikulumObj->id ?? '' }}">
-                <input type="hidden" name="id_prodi" value="{{ $selectedProdi }}">
-                <div class="modal-body p-4">
-                    <p class="text-dark font-weight-bold">
-                        Fitur ini akan menambahkan seluruh <strong>{{ $matkulBelumTerdaftar->count() }} MK SIAKAD</strong> yang belum terdaftar ke dalam <strong>{{ $kurikulumObj->NAMA_KURIKULUM ?? '' }}</strong>.
-                    </p>
-                    <div class="alert alert-warning border-0 small font-weight-bold mb-0" style="border-radius:8px;">
-                        <i class="fas fa-exclamation-triangle mr-1"></i>
-                        Catatan: Setiap MK akan dimasukkan sesuai Semester Default dari SIAKAD. MK yang sudah ada tidak akan diduplikasi.
-                    </div>
-                </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary btn-rounded font-weight-bold px-3" data-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-info btn-rounded font-weight-bold px-4 text-dark">
-                        <i class="fas fa-magic mr-1"></i> Import Sekarang
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
 
 {{-- ════ MODAL: KOSONGKAN KURIKULUM (RESET) ════ --}}
 @if($kurikulumObj)
