@@ -1,4 +1,21 @@
 @extends('layout.home')
+
+@push('styles')
+<style>
+    /* Pelebaran container dan tabel CPMK agar selebar menu PL & CPL */
+    .page-wrapper > .page-breadcrumb {
+        padding-left: 24px !important;
+        padding-right: 24px !important;
+    }
+    .table-cpmk {
+        width: 100% !important;
+    }
+    .table-cpmk th, .table-cpmk td {
+        vertical-align: middle !important;
+    }
+</style>
+@endpush
+
 @section('inti')
 <div class="page-breadcrumb">
     <div class="row">
@@ -10,10 +27,10 @@
     </div>
 </div>
 
-<div class="container-fluid">
+<div class="px-3 px-md-4 mt-3">
     <div class="row">
         <div class="col-12">
-            <div class="card shadow-sm border-0" style="border-radius: 12px;">
+            <div class="card shadow-sm border-0" style="border-radius: 12px; width: 100%;">
                 <div class="card-body">
                     <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom" style="gap: 10px;">
                         <div>
@@ -74,14 +91,14 @@
                             <p class="font-weight-bold mb-0">Belum ada data CPMK yang dikonfigurasi pada kurikulum / prodi ini.</p>
                         </div>
                     @else
-                        <div class="table-responsive" style="border: 1px solid #ced4da; border-radius: 8px;">
-                            <table class="table table-bordered text-dark mb-0" style="color: #000; font-size: 13px;">
+                        <div class="table-responsive" style="border: 1px solid #ced4da; border-radius: 8px; width: 100%;">
+                            <table class="table table-bordered table-cpmk text-dark mb-0" style="color: #000; font-size: 13px; width: 100% !important;">
                                 <thead style="background-color: #e2e6ea; color: #000;">
                                     <tr class="font-weight-bold text-dark" style="color: #000; border-bottom: 2px solid #ced4da;">
                                         <th style="width: 50px; color: #000;" class="text-center font-weight-bold">No.</th>
                                         <th style="width: 140px; color: #000;" class="font-weight-bold">Kode CPMK</th>
                                         <th style="width: 180px; color: #000;" class="font-weight-bold">Kurikulum</th>
-                                        <th style="color: #000;" class="font-weight-bold">Deskripsi CPMK</th>
+                                        <th style="color: #000; min-width: 320px;" class="font-weight-bold">Deskripsi CPMK</th>
                                         @if(session('siakad_user_role') != 5)
                                         <th style="width: 140px; color: #000;" class="text-center font-weight-bold">Aksi</th>
                                         @endif

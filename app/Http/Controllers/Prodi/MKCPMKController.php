@@ -239,6 +239,9 @@ class MKCPMKController extends Controller
             foreach ($cpmks as $idCpmk => $bobotVal) {
                 $cleanStr = trim(str_replace(',', '.', (string)$bobotVal));
                 $bobot = is_numeric($cleanStr) ? (float)$cleanStr : 0.0;
+                if ($bobot > 1.0) {
+                    $bobot = $bobot / 100.0;
+                }
 
                 // Delete any existing entries for this MK, CPMK, TA and Semester to prevent duplicates
                 MKCPMK::where('id_mk', $idMk)

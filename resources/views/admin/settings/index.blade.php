@@ -1,23 +1,32 @@
 @extends('layout.home')
 @section('inti')
 <style>
-    /* Styling tabel Data Tahun Akademik persis SIAKAD */
+    /* Mengoverride padding container agar halaman memanfaatkan layar lebar penuh (Full Width) */
+    .page-wrapper > .container-fluid,
+    .page-wrapper > .page-breadcrumb {
+        max-width: 100% !important;
+        width: 100% !important;
+        padding-left: 28px !important;
+        padding-right: 28px !important;
+    }
+
+    /* Styling tabel Data Tahun Akademik persis SIAKAD namun proporsional melebar */
     .table-tahun-akademik {
         border-collapse: separate;
         border-spacing: 0;
-        width: 100%;
+        width: 100% !important;
         background-color: #ffffff;
         border: 1px solid #e2e8f0;
-        border-radius: 6px;
+        border-radius: 8px;
         overflow: hidden;
     }
     .table-tahun-akademik thead th {
         background-color: #2b3040 !important;
         color: #ffffff !important;
         font-weight: 700;
-        font-size: 0.85rem;
+        font-size: 0.88rem;
         letter-spacing: 0.5px;
-        padding: 12px 16px;
+        padding: 16px 20px;
         border: none;
         vertical-align: middle;
         text-transform: uppercase;
@@ -26,15 +35,15 @@
         background-color: #ffffff;
     }
     .table-tahun-akademik tbody tr:nth-child(odd) {
-        background-color: #e8f8f9;
+        background-color: #f0fbfb;
     }
     .table-tahun-akademik tbody tr:hover {
-        background-color: #d8f3f5 !important;
+        background-color: #e0f7f9 !important;
     }
     .table-tahun-akademik td {
-        padding: 12px 16px;
+        padding: 16px 20px;
         vertical-align: middle;
-        font-size: 0.9rem;
+        font-size: 0.95rem;
         color: #2d3748;
         border-top: 1px solid #edf2f7;
     }
@@ -42,35 +51,40 @@
         background-color: #198754 !important;
         color: #ffffff !important;
         font-weight: 700;
-        padding: 5px 14px;
+        padding: 6px 18px;
         border-radius: 20px;
-        font-size: 0.78rem;
+        font-size: 0.82rem;
         display: inline-block;
+        letter-spacing: 0.3px;
     }
     .badge-status-inaktif {
         background-color: #dc3545 !important;
         color: #ffffff !important;
         font-weight: 700;
-        padding: 5px 14px;
+        padding: 6px 18px;
         border-radius: 20px;
-        font-size: 0.78rem;
+        font-size: 0.82rem;
         display: inline-block;
+        letter-spacing: 0.3px;
     }
     .badge-status-pmb {
         background-color: #0dcaf0 !important;
         color: #ffffff !important;
         font-weight: 700;
-        padding: 5px 14px;
+        padding: 6px 18px;
         border-radius: 20px;
-        font-size: 0.78rem;
+        font-size: 0.82rem;
         display: inline-block;
+        letter-spacing: 0.3px;
     }
     .btn-action-edit {
         background-color: #f59e0b;
         border-color: #f59e0b;
         color: #ffffff !important;
-        border-radius: 4px;
-        padding: 4px 10px;
+        border-radius: 6px;
+        padding: 6px 14px;
+        font-size: 0.82rem;
+        font-weight: 600;
         transition: all 0.2s;
     }
     .btn-action-edit:hover {
@@ -81,40 +95,43 @@
         background-color: #06b6d4;
         border-color: #06b6d4;
         color: #ffffff !important;
-        border-radius: 4px;
-        padding: 4px 10px;
+        border-radius: 6px;
+        padding: 6px 14px;
+        font-size: 0.82rem;
+        font-weight: 600;
         transition: all 0.2s;
     }
     .btn-action-info:hover {
         background-color: #0891b2;
         border-color: #0891b2;
     }
-    .control-panel-bar {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        padding: 14px 18px;
-        margin-bottom: 20px;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.03);
-    }
 </style>
 
-<div class="container-fluid px-3 pt-3">
+<div class="container-fluid px-0 pt-3">
     <!-- Header Page: Title & Action Buttons -->
-    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-3 pb-2 border-bottom">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 pb-2 border-bottom">
         <div>
-            <h2 class="font-weight-bold text-dark mb-1" style="font-size: 1.75rem;">Data Tahun Akademik</h2>
+            <h2 class="font-weight-bold text-dark mb-1" style="font-size: 1.85rem;">Data Tahun Akademik</h2>
             <p class="text-muted small mb-0">Manajemen periode tahun akademik aktif & parameter pengisian nilai sistem OBE.</p>
         </div>
         <div class="mt-3 mt-md-0 d-flex align-items-center flex-wrap">
-            <!-- Tombol Sinkron dari SIAKAD -->
+            <!-- Akses Nilai Dosen Switcher Button -->
             <form method="POST" action="{{ route('settings.store') }}" class="d-inline mr-2 my-1">
                 @csrf
-                <input type="hidden" name="action" value="sync_siakad">
-                <button type="submit" class="btn btn-outline-primary font-weight-bold px-3 py-2 shadow-sm" style="border-radius: 6px;" title="Tarik tahun akademik & semester aktif otomatis dari REST API SIAKAD">
-                    <i class="fas fa-sync-alt mr-1"></i> Sinkron dari SIAKAD
-                </button>
+                <input type="hidden" name="action" value="quick_status_nilai">
+                @if($settings['status_pengisian_nilai'] == 'Buka')
+                    <input type="hidden" name="status_pengisian_nilai" value="Kunci">
+                    <button type="submit" class="btn btn-outline-success font-weight-bold px-3 py-2 shadow-sm" style="border-radius: 6px;" title="Status saat ini DIBUKA. Klik untuk mengunci batas pengisian nilai dosen.">
+                        <i class="fas fa-lock-open mr-1"></i> Akses Nilai: Dibuka
+                    </button>
+                @else
+                    <input type="hidden" name="status_pengisian_nilai" value="Buka">
+                    <button type="submit" class="btn btn-outline-danger font-weight-bold px-3 py-2 shadow-sm" style="border-radius: 6px;" title="Status saat ini DIKUNCI. Klik untuk membuka kembali akses nilai dosen.">
+                        <i class="fas fa-lock mr-1"></i> Akses Nilai: Dikunci
+                    </button>
+                @endif
             </form>
+
             <!-- Tombol Tambah Data Manual -->
             <button class="btn btn-primary font-weight-bold px-3 py-2 shadow-sm my-1" data-toggle="modal" data-target="#add_modal" style="border-radius: 6px; background-color: #0d6efd; border-color: #0d6efd;">
                 <i class="fa fa-plus mr-1"></i> Tambah Data
@@ -124,7 +141,7 @@
 
     <!-- Alert Notifikasi -->
     @if(session('success'))
-        <div class="alert alert-success border-0 shadow-sm alert-dismissible fade show d-flex align-items-center mb-3" role="alert" style="border-radius: 8px; background-color: #ecfdf5; color: #065f46;">
+        <div class="alert alert-success border-0 shadow-sm alert-dismissible fade show d-flex align-items-center mb-4" role="alert" style="border-radius: 8px; background-color: #ecfdf5; color: #065f46;">
             <i class="fas fa-check-circle fa-lg mr-2 text-success"></i>
             <div class="flex-grow-1 font-weight-bold">
                 {{ session('success') }}
@@ -135,7 +152,7 @@
         </div>
     @endif
     @if(session('error'))
-        <div class="alert alert-danger border-0 shadow-sm alert-dismissible fade show d-flex align-items-center mb-3" role="alert" style="border-radius: 8px; background-color: #fef2f2; color: #991b1b;">
+        <div class="alert alert-danger border-0 shadow-sm alert-dismissible fade show d-flex align-items-center mb-4" role="alert" style="border-radius: 8px; background-color: #fef2f2; color: #991b1b;">
             <i class="fas fa-exclamation-triangle fa-lg mr-2 text-danger"></i>
             <div class="flex-grow-1 font-weight-bold">
                 {{ session('error') }}
@@ -146,87 +163,17 @@
         </div>
     @endif
 
-    <!-- Control Bar: Mode Sinkronisasi, Tahun Aktif, Semester & Akses Nilai -->
-    <div class="control-panel-bar">
-        <div class="row align-items-center">
-            <!-- Kolom 1: Tahun Ajaran Aktif & Mode -->
-            <div class="col-lg-5 col-12 mb-3 mb-lg-0">
-                <div class="d-flex align-items-center flex-wrap">
-                    <span class="text-muted small font-weight-bold mr-2 text-uppercase" style="letter-spacing: 0.5px;">TAHUN AJARAN AKTIF:</span>
-                    <span class="badge px-3 py-2 font-weight-bold mr-2" style="background-color: #10b981 !important; color: #ffffff !important; font-size: 0.95rem; border-radius: 6px;">
-                        <i class="fas fa-check-circle mr-1"></i> {{ $settings['aktif_tahun_ajaran'] }}
-                    </span>
-
-                    <!-- Mode Badge & Switcher -->
-                    @if(($settings['mode_periode'] ?? 'otomatis') === 'otomatis')
-                        <form method="POST" action="{{ route('settings.store') }}" class="d-inline">
-                            @csrf
-                            <input type="hidden" name="action" value="toggle_mode">
-                            <input type="hidden" name="mode_periode" value="manual">
-                            <button type="submit" class="btn btn-sm btn-light border py-1 px-2 font-weight-medium text-primary shadow-xs" title="Mode saat ini: Otomatis mengikuti SIAKAD. Klik untuk beralih ke Mode Manual.">
-                                <i class="fas fa-bolt text-warning mr-1"></i> Mode: Otomatis (SIAKAD)
-                            </button>
-                        </form>
-                    @else
-                        <form method="POST" action="{{ route('settings.store') }}" class="d-inline">
-                            @csrf
-                            <input type="hidden" name="action" value="toggle_mode">
-                            <input type="hidden" name="mode_periode" value="otomatis">
-                            <button type="submit" class="btn btn-sm btn-light border py-1 px-2 font-weight-medium text-secondary shadow-xs" title="Mode saat ini: Manual OBE. Klik untuk beralih ke Otomatis SIAKAD.">
-                                <i class="fas fa-edit text-info mr-1"></i> Mode: Manual (OBE)
-                            </button>
-                        </form>
-                    @endif
-                </div>
-            </div>
-
-            <!-- Kolom 2: Semester Aktif & Akses Nilai -->
-            <div class="col-lg-7 col-12 text-lg-right">
-                <div class="d-inline-flex align-items-center flex-wrap">
-                    <!-- Semester Aktif Controller -->
-                    <form method="POST" action="{{ route('settings.store') }}" class="d-inline-flex align-items-center mr-3 my-1">
-                        @csrf
-                        <input type="hidden" name="action" value="quick_semester">
-                        <span class="text-muted small font-weight-bold mr-2 text-uppercase" style="letter-spacing: 0.5px;">SEMESTER AKTIF:</span>
-                        <select name="aktif_semester" class="form-control form-control-sm font-weight-bold text-dark" onchange="this.form.submit()" style="border-radius: 6px; width: auto; font-size: 0.85rem; border-color: #cbd5e1; background-color: #ffffff;">
-                            <option value="Ganjil" {{ $settings['aktif_semester'] == 'Ganjil' ? 'selected' : '' }}>Semester Ganjil</option>
-                            <option value="Genap" {{ $settings['aktif_semester'] == 'Genap' ? 'selected' : '' }}>Semester Genap</option>
-                        </select>
-                    </form>
-
-                    <!-- Akses Nilai Ujian Controller -->
-                    <form method="POST" action="{{ route('settings.store') }}" class="d-inline-flex align-items-center my-1">
-                        @csrf
-                        <input type="hidden" name="action" value="quick_status_nilai">
-                        <span class="text-muted small font-weight-bold mr-2 text-uppercase" style="letter-spacing: 0.5px;">AKSES NILAI DOSEN:</span>
-                        @if($settings['status_pengisian_nilai'] == 'Buka')
-                            <input type="hidden" name="status_pengisian_nilai" value="Kunci">
-                            <button type="submit" class="btn btn-sm font-weight-bold shadow-sm" title="Klik untuk mengunci batas waktu pengisian nilai dosen" style="background-color: #10b981 !important; color: #ffffff !important; border-radius: 6px; border: none; padding: 6px 14px;">
-                                <i class="fas fa-lock-open mr-1"></i> Dibuka (Bebas Input)
-                            </button>
-                        @else
-                            <input type="hidden" name="status_pengisian_nilai" value="Buka">
-                            <button type="submit" class="btn btn-sm font-weight-bold shadow-sm" title="Klik untuk membuka kembali akses nilai dosen" style="background-color: #ef4444 !important; color: #ffffff !important; border-radius: 6px; border: none; padding: 6px 14px;">
-                                <i class="fas fa-lock mr-1"></i> Dikunci (Read-Only)
-                            </button>
-                        @endif
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Table Card Container -->
-    <div class="card border-0 shadow-sm" style="border-radius: 8px;">
+    <!-- Table Card Container (Full Width) -->
+    <div class="card border-0 shadow-sm" style="border-radius: 10px; width: 100%;">
         <div class="card-body p-4">
-            <div class="table-responsive">
-                <table class="table table-tahun-akademik" id="tableTahunAkademik">
+            <div class="table-responsive" style="width: 100%;">
+                <table class="table table-tahun-akademik" id="tableTahunAkademik" style="width: 100% !important;">
                     <thead>
                         <tr>
-                            <th class="text-center" style="width: 70px;">NO</th>
-                            <th>NAME</th>
-                            <th class="text-center" style="width: 170px;">STATUS</th>
-                            <th class="text-center" style="width: 200px;">ACTION</th>
+                            <th class="text-center" style="width: 6%;">NO</th>
+                            <th style="width: 44%;">NAME</th>
+                            <th class="text-center" style="width: 22%;">STATUS</th>
+                            <th class="text-center" style="width: 28%;">ACTION</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -237,12 +184,17 @@
                             <tr>
                                 <td class="text-center font-weight-bold">{{ $index + 1 }}</td>
                                 <td class="font-weight-medium">
-                                    <span class="font-weight-bold text-dark">{{ $row->name }}</span>
-                                    @if($isCurrent)
-                                        <span class="badge border ml-2 px-2 py-1 font-weight-normal small" style="background-color: #eff6ff; color: #1d4ed8; border-color: #93c5fd !important;">
-                                            <i class="fas fa-star text-warning mr-1"></i> Periode Terpasang
-                                        </span>
-                                    @endif
+                                    <div class="d-flex align-items-center flex-wrap">
+                                        <span class="font-weight-bold text-dark" style="font-size: 1.05rem;">{{ $row->name }}</span>
+                                        @if(strpos($row->name, 'PMB') !== false)
+                                           
+                                        @else
+                                            
+                                        @endif
+                                        @if($isCurrent)
+                                            
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="text-center">
                                     @if($isCurrent || $row->status === 'Y')
@@ -254,34 +206,34 @@
                                     @endif
                                 </td>
                                 <td class="text-center">
-                                    <div class="d-inline-flex align-items-center">
+                                    <div class="d-inline-flex align-items-center justify-content-center flex-wrap">
                                         <!-- Tombol Cepat: Jadikan Aktif Secara Manual (jika belum aktif) -->
                                         @if(!$isCurrent)
-                                            <form method="POST" action="{{ route('settings.store') }}" class="d-inline mr-1">
+                                            <form method="POST" action="{{ route('settings.store') }}" class="d-inline mr-2 my-1">
                                                 @csrf
                                                 <input type="hidden" name="action" value="set_active_manual">
                                                 <input type="hidden" name="name" value="{{ $row->name }}">
-                                                <button type="submit" class="btn btn-sm btn-outline-success font-weight-bold px-2 py-1" style="font-size: 0.78rem; border-radius: 4px;" title="Set tahun ini aktif di OBE secara manual">
-                                                    <i class="fas fa-check mr-1"></i> Aktifkan
+                                                <button type="submit" class="btn btn-sm btn-outline-success font-weight-bold px-3 py-1 shadow-xs" style="font-size: 0.82rem; border-radius: 6px;" title="Set tahun ini aktif di OBE secara manual">
+                                                    <i class="fas fa-check-circle mr-1"></i> Aktifkan
                                                 </button>
                                             </form>
                                         @endif
 
                                         <!-- Tombol Edit -->
                                         <button type="button" 
-                                                class="btn btn-sm btn-action-edit mr-1 btn-edit-year" 
+                                                class="btn btn-sm btn-action-edit mr-2 my-1 btn-edit-year" 
                                                 title="Edit Tahun Akademik"
                                                 data-id="{{ $row->id }}"
                                                 data-name="{{ $row->name }}"
                                                 data-status="{{ $isCurrent ? 'Y' : $row->status }}"
                                                 data-toggle="modal" 
                                                 data-target="#edit_modal">
-                                            <i class="fa fa-edit"></i>
+                                            <i class="fa fa-edit mr-1"></i> Edit
                                         </button>
 
                                         <!-- Tombol Info/Detail -->
                                         <button type="button" 
-                                                class="btn btn-sm btn-action-info btn-detail-year" 
+                                                class="btn btn-sm btn-action-info my-1 btn-detail-year" 
                                                 title="Detail Data"
                                                 data-name="{{ $row->name }}"
                                                 data-status="{{ $isCurrent ? 'Y' : $row->status }}"
@@ -289,7 +241,7 @@
                                                 data-updated="{{ isset($row->updated_at) ? $row->updated_at : '-' }}"
                                                 data-toggle="modal" 
                                                 data-target="#detail_modal">
-                                            <i class="fa fa-info-circle"></i>
+                                            <i class="fa fa-info-circle mr-1"></i> Detail
                                         </button>
                                     </div>
                                 </td>
@@ -483,6 +435,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (typeof $.fn.DataTable !== 'undefined') {
         $('#tableTahunAkademik').DataTable({
             responsive: true,
+            autoWidth: false,
             pageLength: 10,
             language: {
                 search: "Search:",

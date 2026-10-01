@@ -1,4 +1,26 @@
 @extends('layout.home')
+
+@push('styles')
+<style>
+    /* Pelebaran container dan tabel matriks MK–CPL agar selebar menu PL & CPL */
+    .page-wrapper > .page-breadcrumb {
+        padding-left: 24px !important;
+        padding-right: 24px !important;
+    }
+    #tblMkCpl, .table-cpl-studi {
+        width: 100% !important;
+        min-width: 100%;
+    }
+    #tblMkCpl th, #tblMkCpl td,
+    .table-cpl-studi th, .table-cpl-studi td {
+        vertical-align: middle !important;
+    }
+    .cpl-header-col {
+        min-width: 80px;
+    }
+</style>
+@endpush
+
 @section('inti')
 
 <div class="page-breadcrumb">
@@ -15,8 +37,8 @@
     </div>
 </div>
 
-<div class="container-fluid">
-    <div class="card shadow-sm border-0" style="border-radius: 12px;">
+<div class="px-3 px-md-4 mt-3">
+    <div class="card shadow-sm border-0" style="border-radius: 12px; width: 100%;">
         <div class="card-body">
 
             {{-- ── TOOLBAR & FILTER ─────────────────────────────────────────── --}}
@@ -148,9 +170,9 @@
                             <input type="hidden" name="id_kurikulum" value="{{ $selectedKurikulum }}">
 
                             <div class="table-responsive"
-                                 style="border:1px solid #ced4da; border-radius:8px; overflow-x:auto; max-height:72vh;">
+                                 style="border:1px solid #ced4da; border-radius:8px; overflow-x:auto; max-height:72vh; width: 100%;">
                                 <table class="table table-bordered table-sm text-center align-middle mb-0"
-                                       id="tblMkCpl" style="font-size:12.5px; color:#000; min-width:900px;">
+                                       id="tblMkCpl" style="font-size:12.5px; color:#000; width: 100% !important; min-width: 100%;">
 
                                     {{-- ── HEADER ── --}}
                                     <thead style="position:sticky; top:0; z-index:10;">
@@ -158,7 +180,7 @@
                                             <th rowspan="2" style="width:40px; vertical-align:middle; background:#e2e6ea; border:1px solid #b1b7ba;">No</th>
                                             <th rowspan="2" style="width:90px; vertical-align:middle; background:#e2e6ea; border:1px solid #b1b7ba;">Sem</th>
                                             <th rowspan="2" style="width:90px; vertical-align:middle; background:#e2e6ea; border:1px solid #b1b7ba;">Kode MK</th>
-                                            <th rowspan="2" style="min-width:220px; text-align:left; vertical-align:middle; background:#e2e6ea; border:1px solid #b1b7ba;">Nama Mata Kuliah</th>
+                                            <th rowspan="2" style="min-width:280px; text-align:left; vertical-align:middle; background:#e2e6ea; border:1px solid #b1b7ba;">Nama Mata Kuliah</th>
                                             <th rowspan="2" style="width:55px; vertical-align:middle; background:#e2e6ea; border:1px solid #b1b7ba;">SKS</th>
                                             <th colspan="{{ $cpls->count() }}" class="text-center py-2"
                                                 style="background:#d0e4ff; border:1px solid #b1b7ba;">
@@ -334,15 +356,15 @@
                         </div>
                     @else
                         <div class="table-responsive"
-                             style="border:1px solid #ced4da; border-radius:8px; overflow-x:auto; max-height:72vh;">
-                            <table class="table table-bordered table-sm text-center align-middle mb-0"
-                                   style="font-size:12.5px; color:#000; min-width:900px;">
+                             style="border:1px solid #ced4da; border-radius:8px; overflow-x:auto; max-height:72vh; width: 100%;">
+                            <table class="table table-bordered table-sm text-center align-middle mb-0 table-cpl-studi"
+                                   style="font-size:12.5px; color:#000; width: 100% !important; min-width: 100%;">
                                 <thead style="position:sticky; top:0; z-index:10;">
                                     <tr style="background:#e2e6ea;" class="font-weight-bold">
                                         <th rowspan="2" style="width:40px; vertical-align:middle; background:#e2e6ea; border:1px solid #b1b7ba;">No</th>
                                         <th rowspan="2" style="width:90px; vertical-align:middle; background:#e2e6ea; border:1px solid #b1b7ba;">Sem</th>
                                         <th rowspan="2" style="width:90px; vertical-align:middle; background:#e2e6ea; border:1px solid #b1b7ba;">Kode MK</th>
-                                        <th rowspan="2" style="min-width:220px; text-align:left; vertical-align:middle; background:#e2e6ea; border:1px solid #b1b7ba;">Nama Mata Kuliah</th>
+                                        <th rowspan="2" style="min-width:280px; text-align:left; vertical-align:middle; background:#e2e6ea; border:1px solid #b1b7ba;">Nama Mata Kuliah</th>
                                         <th rowspan="2" style="width:55px; vertical-align:middle; background:#e2e6ea; border:1px solid #b1b7ba;">SKS</th>
                                         <th colspan="{{ $cpls->count() }}" class="text-center py-2"
                                             style="background:#d1e7dd; border:1px solid #b1b7ba;">

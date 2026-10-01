@@ -1,5 +1,25 @@
 @extends('layout.home')
 
+@push('styles')
+<style>
+    /* Pelebaran container dan tabel matriks CPL - PL agar selebar menu PL & CPL */
+    .page-wrapper > .page-breadcrumb {
+        padding-left: 24px !important;
+        padding-right: 24px !important;
+    }
+    #tblCplPlMatrix {
+        width: 100% !important;
+        min-width: 100%;
+    }
+    #tblCplPlMatrix th, #tblCplPlMatrix td {
+        vertical-align: middle !important;
+    }
+    .cpl-header-col {
+        min-width: 90px;
+    }
+</style>
+@endpush
+
 @section('inti')
 <div class="page-breadcrumb">
     <div class="row">
@@ -26,7 +46,7 @@
     </div>
 </div>
 
-<div class="container-fluid mt-3">
+<div class="px-3 px-md-4 mt-3">
 
 
 
@@ -155,15 +175,15 @@
             <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
             <input type="hidden" name="id_kurikulum" value="{{ $selectedKurikulum }}">
 
-            <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px; overflow: hidden;">
-                <div class="table-responsive" style="max-height: 75vh; overflow-x: auto;">
-                    <table class="table table-bordered text-center align-middle mb-0" id="tblCplPlMatrix" style="font-size: 13px; color: #0f172a; border-collapse: separate; border-spacing: 0;">
+            <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px; overflow: hidden; width: 100%;">
+                <div class="table-responsive" style="max-height: 75vh; overflow-x: auto; width: 100%;">
+                    <table class="table table-bordered text-center align-middle mb-0" id="tblCplPlMatrix" style="width: 100% !important; min-width: 100%; font-size: 13px; color: #0f172a; border-collapse: separate; border-spacing: 0;">
                         <thead style="position: sticky; top: 0; z-index: 10;">
                             {{-- Baris 1: Header Matriks Utama --}}
                             <tr>
-                                <th rowspan="2" style="width: 45px; vertical-align: middle; background-color: #1e293b !important; color: #ffffff !important; border: 1px solid #334155;">No</th>
+                                <th rowspan="2" style="width: 50px; vertical-align: middle; background-color: #1e293b !important; color: #ffffff !important; border: 1px solid #334155;">No</th>
                                 <th rowspan="2" style="width: 110px; vertical-align: middle; background-color: #1e293b !important; color: #ffffff !important; border: 1px solid #334155;">Kode PL</th>
-                                <th rowspan="2" style="min-width: 280px; vertical-align: middle; background-color: #1e293b !important; color: #ffffff !important; border: 1px solid #334155;" class="text-left">
+                                <th rowspan="2" style="min-width: 320px; vertical-align: middle; background-color: #1e293b !important; color: #ffffff !important; border: 1px solid #334155;" class="text-left">
                                     <i class="fas fa-graduation-cap mr-1 text-info"></i> Profil Lulusan (PL)
                                 </th>
                                 <th colspan="{{ max(1, $cpls->count()) }}" class="text-center py-2 font-weight-bold" style="background-color: #0f172a !important; color: #ffffff !important; border: 1px solid #334155; font-size: 13.5px; letter-spacing: 0.5px;">
@@ -289,7 +309,7 @@
         </form>
 
         {{-- ════ TABEL REFERENSI CPL (MIRRORING EXCEL SHEET BAGIAN BAWAH) ════ --}}
-        <div class="card border-0 shadow-sm" style="border-radius: 12px; overflow: hidden;">
+        <div class="card border-0 shadow-sm" style="border-radius: 12px; overflow: hidden; width: 100%;">
             <div class="card-header border-bottom py-3 d-flex align-items-center justify-content-between text-white" style="background-color: #1e293b;">
                 <h6 class="font-weight-bold text-white mb-0">
                     <i class="fas fa-book-open text-info mr-2"></i> Keterangan Rumusan Capaian Pembelajaran Lulusan (CPL)
@@ -299,13 +319,13 @@
                 </span>
             </div>
             <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0 align-middle">
+                <div class="table-responsive" style="width: 100%;">
+                    <table class="table table-hover mb-0 align-middle" style="width: 100% !important;">
                         <thead class="bg-light font-weight-bold text-dark border-bottom">
                             <tr>
                                 <th style="width: 50px;" class="text-center">No</th>
                                 <th style="width: 130px;" class="text-center">Kode CPL</th>
-                                <th>Rumusan Capaian Pembelajaran Lulusan</th>
+                                <th style="min-width: 320px;">Rumusan Capaian Pembelajaran Lulusan</th>
                                 <th style="width: 200px;">Kurikulum</th>
                             </tr>
                         </thead>
