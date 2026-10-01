@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 
 use App\Models\Prodi;
 use App\Models\Mahasiswa;
+use App\Services\SiakadSyncService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use DB;
@@ -107,7 +108,7 @@ class MahasiswaController extends Controller
         return view('admin.mahasiswa.index', compact('data'));
     }
 
-    public function syncFromAPI()
+    public function syncFromAPI(SiakadSyncService $syncService)
     {
         if (session('siakad_user_role') == 5) {
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
@@ -118,34 +119,12 @@ class MahasiswaController extends Controller
             return redirect('/admin')->with('error', 'Token tidak ditemukan.');
         }
 
-        $response = Http::withToken($token)
-            ->acceptJson()
-            ->get('http://127.0.0.1:8081/api/get-data-mahasiswa');
-
-        if ($response->successful()) {
-            $mahasiswaList = $response->json()['data'];
-            DB::beginTransaction();
-            try {
-                foreach ($mahasiswaList as $mhs) {
-                    Mahasiswa::updateOrCreate(
-                        ['nim' => $mhs['nim']],
-                        [
-                            'nama'     => $mhs['name'],
-                            'angkatan' => $mhs['tahun_masuk'],
-                            'prodi'    => $mhs['id_prodi'],
-                            'phone'    => $mhs['phone'],
-                        ]
-                    );
-                }
-                DB::commit();
-                return redirect('/mahasiswa')->with('success', 'Data mahasiswa berhasil disimpan.');
-            } catch (\Exception $e) {
-                DB::rollBack();
-                return redirect('/mahasiswa')->with('error', 'Gagal menyimpan data: ' . $e->getMessage());
-            }
+        $result = $syncService->syncMahasiswa($token);
+        if ($result['success']) {
+            return redirect('/mahasiswa')->with('success', $result['message']);
         }
 
-        return redirect('/mahasiswa')->with('error', 'Gagal mengambil data dari SIAKAD.');
+        return redirect('/mahasiswa')->with('error', $result['message']);
     }
 
 

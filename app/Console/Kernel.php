@@ -12,7 +12,11 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
+        // Sinkronisasi otomatis data Mata Kuliah & Mahasiswa dari API SIAKAD setiap 5 jam
+        $schedule->command('siakad:sync-auto')
+            ->cron('0 */5 * * *')
+            ->withoutOverlapping()
+            ->runInBackground();
     }
 
     /**

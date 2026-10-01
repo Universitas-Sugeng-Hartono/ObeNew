@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Kurikulum;
 use App\Models\Prodi;
 use App\Models\Matkul;
+use App\Services\SiakadSyncService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use DB;
@@ -157,7 +158,7 @@ class MataKuliahController extends Controller
         return view('admin.matkul.index', compact('data', 'prodi', 'kurikulum'));
     }
 
-    public function syncFromAPI()
+    public function syncFromAPI(SiakadSyncService $syncService)
     {
         if (session('siakad_user_role') == 5) {
             abort(403, 'Tindakan ini hanya untuk Admin/Prodi.');
@@ -169,46 +170,12 @@ class MataKuliahController extends Controller
             return redirect('/admin')->with('error', 'Token tidak ditemukan.');
         }
 
-        $response = Http::withToken($token)
-            ->acceptJson()
-            ->get('http://127.0.0.1:8081/api/all-lessons');
-
-        if ($response->successful()) {
-            $matkulList = $response->json()['data'];
-
-            DB::beginTransaction();
-            try {
-                $count = 0;
-                foreach ($matkulList as $mks) {
-                    $semesters = !empty($mks['semester']) ? array_filter(array_map('trim', explode(',', $mks['semester']))) : [null];
-                    foreach ($semesters as $sem) {
-                        $payload = [
-                            'sks'      => ($mks['sks_teori'] ?? 0) + ($mks['sks_praktek'] ?? 0),
-                            'semester' => $sem,
-                        ];
-
-                        Matkul::updateOrCreate(
-                            [
-                                'kode_mk'  => trim($mks['code']),
-                                'nama_mk'  => trim($mks['name']),
-                                'id_prodi' => $mks['id_prodi'] ?? null,
-                                'semester' => $sem,
-                            ],
-                            $payload
-                        );
-                        $count++;
-                    }
-                }
-                DB::commit();
-                return redirect('/matkul')->with('success', 'Sinkron berhasil: ' . $count . ' data matkul.');
-            } catch (\Exception $e) {
-                DB::rollBack();
-                \Log::error('Gagal menyimpan data:', ['message' => $e->getMessage()]);
-                return redirect('/matkul')->with('error', 'Gagal menyimpan data: ' . $e->getMessage());
-            }
+        $result = $syncService->syncMatkul($token);
+        if ($result['success']) {
+            return redirect('/matkul')->with('success', $result['message']);
         }
 
-        return redirect('/matkul')->with('error', 'Gagal mengambil data dari SIAKAD.');
+        return redirect('/matkul')->with('error', $result['message']);
     }
 
     public function create()

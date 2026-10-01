@@ -70,6 +70,37 @@ class LoginController extends Controller
                     'siakad_user_nidn' => $user['nidn'] ?? null,
                     'siakad_user_prodi_id' => $user['id_prodi'] ?? null,
                 ]);
+
+                // Simpan token aktif terakhir untuk background task / auto-sync scheduler
+                \App\Models\Setting::setByKey('latest_siakad_token', $token);
+                \App\Models\Setting::setByKey('latest_siakad_token_at', now('Asia/Jakarta')->toDateTimeString());
+
+                // Auto-sync data Mata Kuliah & Mahasiswa khusus saat Akademik/Admin (Role 1, 2, 3, 12) login
+                $userRole = (int)($user['role'] ?? 0);
+                if (in_array($userRole, [1, 2, 3, 12])) {
+                    try {
+                        $syncService = app(\App\Services\SiakadSyncService::class);
+                        $resMatkul = $syncService->syncMatkul($token);
+                        $resMhs = $syncService->syncMahasiswa($token);
+
+                        session()->flash('sync_login_info', [
+                            'success'         => ($resMatkul['success'] ?? false) || ($resMhs['success'] ?? false),
+                            'matkul_changes'  => (int)($resMatkul['count'] ?? 0),
+                            'matkul_created'  => (int)($resMatkul['created_count'] ?? 0),
+                            'matkul_updated'  => (int)($resMatkul['updated_count'] ?? 0),
+                            'matkul_total'    => (int)($resMatkul['total_processed'] ?? 0),
+                            'mhs_changes'     => (int)($resMhs['count'] ?? 0),
+                            'mhs_created'     => (int)($resMhs['created_count'] ?? 0),
+                            'mhs_updated'     => (int)($resMhs['updated_count'] ?? 0),
+                            'mhs_total'       => (int)($resMhs['total_processed'] ?? 0),
+                            'timestamp'       => now('Asia/Jakarta')->format('H:i') . ' WIB',
+                            'message'         => 'Pengecekan dan sinkronisasi data SIAKAD selesai.',
+                        ]);
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::warning('Auto-sync login Akademik gagal: ' . $e->getMessage());
+                    }
+                }
+
                 return redirect('/home');
             }
             else {

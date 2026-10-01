@@ -28,6 +28,112 @@
 </head>
 
 <body>
+    @if(session('sync_login_info'))
+    @php 
+        $syncData = session('sync_login_info'); 
+        $mkChanges = (int)($syncData['matkul_changes'] ?? 0);
+        $mhsChanges = (int)($syncData['mhs_changes'] ?? 0);
+        $totalChanges = $mkChanges + $mhsChanges;
+    @endphp
+    <!-- Pop-up Notifikasi Sinkronisasi SIAKAD Otomatis Khusus Akademik -->
+    <div id="siakadSyncModal" class="modal fade show" tabindex="-1" role="dialog" style="display: block; background: rgba(15, 23, 42, 0.45); z-index: 99999;" aria-modal="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
+            <div class="modal-content shadow-lg border-0" style="border-radius: 16px; overflow: hidden;">
+                <div class="modal-header border-0 pb-0 pt-4 px-4 d-flex align-items-start justify-content-between">
+                    <div class="d-flex align-items-center">
+                        <div class="p-2 rounded-circle mr-3 d-flex align-items-center justify-content-center" style="background: rgba(16, 185, 129, 0.15); width: 44px; height: 44px;">
+                            <i data-feather="check-circle" class="text-success" style="width: 24px; height: 24px;"></i>
+                        </div>
+                        <div>
+                            @if($totalChanges > 0)
+                                <span style="background-color: #10b981 !important; color: #ffffff !important; font-size: 10.5px; font-weight: 700; border-radius: 20px; padding: 3px 10px; letter-spacing: 0.5px; text-transform: uppercase; display: inline-block;">Pembaruan SIAKAD Diterapkan</span>
+                            @else
+                                <span style="background-color: #059669 !important; color: #ffffff !important; font-size: 10.5px; font-weight: 700; border-radius: 20px; padding: 3px 10px; letter-spacing: 0.5px; text-transform: uppercase; display: inline-block;">Data SIAKAD Sudah Mutakhir</span>
+                            @endif
+                            <h5 class="modal-title font-weight-bold text-dark mt-1 mb-0" style="font-size: 1.1rem;">Update Data SIAKAD Otomatis</h5>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-light rounded-circle p-1" onclick="closeSyncModal()" style="width: 32px; height: 32px; line-height: 1;">
+                        <span style="font-size: 18px; font-weight: bold; color: #64748b;">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body px-4 py-3">
+                    <p class="text-muted small mb-3">
+                        @if($totalChanges > 0)
+                            Selamat datang! Sistem OBE mendeteksi dan telah menerapkan pembaruan data terbaru dari server SIAKAD:
+                        @else
+                            Selamat datang! Sistem telah memeriksa server SIAKAD, seluruh data di sistem OBE sudah mutakhir dan selaras:
+                        @endif
+                    </p>
+                    <div class="row no-gutters mb-3" style="gap: 12px;">
+                        <div class="col card p-3 mb-0" style="border-radius: 12px; background: #ffffff !important; border: 1.5px solid #cbd5e1 !important; box-shadow: 0 2px 4px rgba(0,0,0,0.04);">
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <span class="text-dark small font-weight-bold"><i data-feather="book" style="width: 15px; height: 15px; margin-right: 4px;" class="text-primary"></i> Mata Kuliah</span>
+                                @if($mkChanges > 0)
+                                    <span style="background-color: #1d4ed8 !important; color: #ffffff !important; font-weight: 700; font-size: 12.5px; border-radius: 6px; padding: 4px 10px; display: inline-block;">+{{ $mkChanges }} Update</span>
+                                @else
+                                    <span style="background-color: #475569 !important; color: #ffffff !important; font-weight: 700; font-size: 12px; border-radius: 6px; padding: 3px 8px; display: inline-block;">0 Update</span>
+                                @endif
+                            </div>
+                            <small class="text-muted" style="font-size: 11px;">
+                                @if($mkChanges > 0)
+                                    {{ $syncData['matkul_created'] ?? 0 }} baru, {{ $syncData['matkul_updated'] ?? 0 }} diperbarui
+                                @else
+                                    Semua data mutakhir ({{ $syncData['matkul_total'] ?? 0 }} MK)
+                                @endif
+                            </small>
+                        </div>
+                        <div class="col card p-3 mb-0" style="border-radius: 12px; background: #ffffff !important; border: 1.5px solid #cbd5e1 !important; box-shadow: 0 2px 4px rgba(0,0,0,0.04);">
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <span class="text-dark small font-weight-bold"><i data-feather="users" style="width: 15px; height: 15px; margin-right: 4px;" class="text-info"></i> Mahasiswa</span>
+                                @if($mhsChanges > 0)
+                                    <span style="background-color: #0284c7 !important; color: #ffffff !important; font-weight: 700; font-size: 12.5px; border-radius: 6px; padding: 4px 10px; display: inline-block;">+{{ $mhsChanges }} Update</span>
+                                @else
+                                    <span style="background-color: #475569 !important; color: #ffffff !important; font-weight: 700; font-size: 12px; border-radius: 6px; padding: 3px 8px; display: inline-block;">0 Update</span>
+                                @endif
+                            </div>
+                            <small class="text-muted" style="font-size: 11px;">
+                                @if($mhsChanges > 0)
+                                    {{ $syncData['mhs_created'] ?? 0 }} baru, {{ $syncData['mhs_updated'] ?? 0 }} diperbarui
+                                @else
+                                    Semua data mutakhir ({{ $syncData['mhs_total'] ?? 0 }} Mhs)
+                                @endif
+                            </small>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between text-muted" style="font-size: 12px; background: #f1f5f9; padding: 9px 14px; border-radius: 8px; border: 1px solid #cbd5e1;">
+                        <span class="text-dark font-weight-medium"><i data-feather="clock" style="width: 14px; height: 14px; margin-right: 4px;" class="text-secondary"></i> Waktu Pemeriksaan:</span>
+                        <span class="font-weight-bold" style="color: #0f172a !important; font-size: 13px;">{{ $syncData['timestamp'] ?? now('Asia/Jakarta')->format('H:i') . ' WIB' }}</span>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 pb-4 px-4 d-flex justify-content-between align-items-center">
+                    <small class="text-muted" style="font-size: 11px;">
+                        <i data-feather="info" style="width: 12px; height: 12px; margin-right: 2px;"></i> Dapat sinkron ulang via tombol di menu MK & Mahasiswa
+                    </small>
+                    <button type="button" class="btn btn-primary px-4 btn-sm font-weight-bold shadow-sm" onclick="closeSyncModal()" style="border-radius: 8px;">
+                        OK, Mengerti
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        function closeSyncModal() {
+            var modal = document.getElementById('siakadSyncModal');
+            if (modal) {
+                modal.style.transition = 'opacity 0.25s ease';
+                modal.style.opacity = '0';
+                setTimeout(function() {
+                    modal.remove();
+                }, 250);
+            }
+        }
+        // Auto-close setelah 8 detik jika pengguna tidak menekan tombol
+        setTimeout(function() {
+            closeSyncModal();
+        }, 8000);
+    </script>
+    @endif
     <div class="preloader">
         <div class="lds-ripple">
             <div class="lds-pos"></div>
