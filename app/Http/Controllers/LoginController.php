@@ -83,19 +83,26 @@ class LoginController extends Controller
                         $resMatkul = $syncService->syncMatkul($token);
                         $resMhs = $syncService->syncMahasiswa($token);
 
-                        session()->flash('sync_login_info', [
-                            'success'         => ($resMatkul['success'] ?? false) || ($resMhs['success'] ?? false),
-                            'matkul_changes'  => (int)($resMatkul['count'] ?? 0),
-                            'matkul_created'  => (int)($resMatkul['created_count'] ?? 0),
-                            'matkul_updated'  => (int)($resMatkul['updated_count'] ?? 0),
-                            'matkul_total'    => (int)($resMatkul['total_processed'] ?? 0),
-                            'mhs_changes'     => (int)($resMhs['count'] ?? 0),
-                            'mhs_created'     => (int)($resMhs['created_count'] ?? 0),
-                            'mhs_updated'     => (int)($resMhs['updated_count'] ?? 0),
-                            'mhs_total'       => (int)($resMhs['total_processed'] ?? 0),
-                            'timestamp'       => now('Asia/Jakarta')->format('H:i') . ' WIB',
-                            'message'         => 'Pengecekan dan sinkronisasi data SIAKAD selesai.',
-                        ]);
+                        $mkChanges = (int)($resMatkul['count'] ?? 0);
+                        $mhsChanges = (int)($resMhs['count'] ?? 0);
+                        $totalChanges = $mkChanges + $mhsChanges;
+
+                        // Pop-up hanya dimunculkan jika BENAR-BENAR ADA data baru atau data yang diperbarui
+                        if ($totalChanges > 0) {
+                            session()->flash('sync_login_info', [
+                                'success'         => true,
+                                'matkul_changes'  => $mkChanges,
+                                'matkul_created'  => (int)($resMatkul['created_count'] ?? 0),
+                                'matkul_updated'  => (int)($resMatkul['updated_count'] ?? 0),
+                                'matkul_total'    => (int)($resMatkul['total_processed'] ?? 0),
+                                'mhs_changes'     => $mhsChanges,
+                                'mhs_created'     => (int)($resMhs['created_count'] ?? 0),
+                                'mhs_updated'     => (int)($resMhs['updated_count'] ?? 0),
+                                'mhs_total'       => (int)($resMhs['total_processed'] ?? 0),
+                                'timestamp'       => now('Asia/Jakarta')->format('H:i') . ' WIB',
+                                'message'         => 'Pembaruan data SIAKAD berhasil diterapkan.',
+                            ]);
+                        }
                     } catch (\Throwable $e) {
                         \Illuminate\Support\Facades\Log::warning('Auto-sync login Akademik gagal: ' . $e->getMessage());
                     }

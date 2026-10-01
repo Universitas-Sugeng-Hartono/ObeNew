@@ -39,18 +39,17 @@
     <div id="siakadSyncModal" class="modal fade show" tabindex="-1" role="dialog" style="display: block; background: rgba(15, 23, 42, 0.45); z-index: 99999;" aria-modal="true">
         <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
             <div class="modal-content shadow-lg border-0" style="border-radius: 16px; overflow: hidden;">
-                <div class="modal-header border-0 pb-0 pt-4 px-4 d-flex align-items-start justify-content-between">
+                <div class="modal-header border-0 pb-0 pt-4 px-4 d-flex align-items-center justify-content-between">
                     <div class="d-flex align-items-center">
-                        <div class="p-2 rounded-circle mr-3 d-flex align-items-center justify-content-center" style="background: rgba(16, 185, 129, 0.15); width: 44px; height: 44px;">
-                            <i data-feather="check-circle" class="text-success" style="width: 24px; height: 24px;"></i>
+                        <div class="p-2 rounded-circle mr-3 d-flex align-items-center justify-content-center" style="background: rgba(16, 185, 129, 0.15); width: 42px; height: 42px; min-width: 42px;">
+                            <i data-feather="check-circle" class="text-success" style="width: 22px; height: 22px;"></i>
                         </div>
-                        <div>
+                        <div class="d-flex align-items-center">
                             @if($totalChanges > 0)
-                                <span style="background-color: #10b981 !important; color: #ffffff !important; font-size: 10.5px; font-weight: 700; border-radius: 20px; padding: 3px 10px; letter-spacing: 0.5px; text-transform: uppercase; display: inline-block;">Pembaruan SIAKAD Diterapkan</span>
+                                <span style="background-color: #10b981 !important; color: #ffffff !important; font-size: 13px; font-weight: 700; border-radius: 20px; padding: 5px 14px; letter-spacing: 0.5px; text-transform: uppercase; display: inline-flex; align-items: center; box-shadow: 0 2px 4px rgba(16,185,129,0.25);">Pembaruan SIAKAD Diterapkan</span>
                             @else
-                                <span style="background-color: #059669 !important; color: #ffffff !important; font-size: 10.5px; font-weight: 700; border-radius: 20px; padding: 3px 10px; letter-spacing: 0.5px; text-transform: uppercase; display: inline-block;">Data SIAKAD Sudah Mutakhir</span>
+                                <span style="background-color: #059669 !important; color: #ffffff !important; font-size: 13px; font-weight: 700; border-radius: 20px; padding: 5px 14px; letter-spacing: 0.5px; text-transform: uppercase; display: inline-flex; align-items: center; box-shadow: 0 2px 4px rgba(5,150,105,0.25);">Data SIAKAD Sudah Mutakhir</span>
                             @endif
-                            <h5 class="modal-title font-weight-bold text-dark mt-1 mb-0" style="font-size: 1.1rem;">Update Data SIAKAD Otomatis</h5>
                         </div>
                     </div>
                     <button type="button" class="btn btn-sm btn-light rounded-circle p-1" onclick="closeSyncModal()" style="width: 32px; height: 32px; line-height: 1;">

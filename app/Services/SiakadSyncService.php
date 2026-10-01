@@ -93,48 +93,64 @@ class SiakadSyncService
                 ];
             }
 
-            DB::beginTransaction();
-            $createdCount = 0;
-            $updatedCount = 0;
-            $totalProcessed = 0;
-
+            // Deduplikasi list mata kuliah dari SIAKAD berdasarkan (code, id_prodi, semester)
+            // agar entri ganda/typo di SIAKAD tidak saling menimpa secara berulang
+            $uniqueMatkuls = [];
             foreach ($matkulList as $mks) {
                 $semesters = !empty($mks['semester']) ? array_filter(array_map('trim', explode(',', $mks['semester']))) : [null];
                 foreach ($semesters as $sem) {
-                    $totalProcessed++;
-                    $kodeMk  = trim($mks['code']);
-                    $namaMk  = trim($mks['name']);
-                    $idProdi = $mks['id_prodi'] ?? null;
-                    $sks     = ($mks['sks_teori'] ?? 0) + ($mks['sks_praktek'] ?? 0);
-
-                    $matkul = Matkul::where('kode_mk', $kodeMk)
-                        ->where('id_prodi', $idProdi)
-                        ->where('semester', $sem)
-                        ->first();
-
-                    if (!$matkul) {
-                        Matkul::create([
-                            'kode_mk'  => $kodeMk,
-                            'nama_mk'  => $namaMk,
-                            'id_prodi' => $idProdi,
+                    $key = trim($mks['code']) . '|' . ($mks['id_prodi'] ?? '') . '|' . $sem;
+                    if (!isset($uniqueMatkuls[$key])) {
+                        $uniqueMatkuls[$key] = [
+                            'code'     => trim($mks['code']),
+                            'name'     => trim($mks['name']),
+                            'id_prodi' => $mks['id_prodi'] ?? null,
                             'semester' => $sem,
-                            'sks'      => $sks,
-                        ]);
-                        $createdCount++;
-                    } else {
-                        $isDirty = false;
-                        if ($matkul->nama_mk !== $namaMk) {
-                            $matkul->nama_mk = $namaMk;
-                            $isDirty = true;
-                        }
-                        if ($matkul->sks != $sks) {
-                            $matkul->sks = $sks;
-                            $isDirty = true;
-                        }
-                        if ($isDirty) {
-                            $matkul->save();
-                            $updatedCount++;
-                        }
+                            'sks'      => ($mks['sks_teori'] ?? 0) + ($mks['sks_praktek'] ?? 0),
+                        ];
+                    }
+                }
+            }
+
+            DB::beginTransaction();
+            $createdCount = 0;
+            $updatedCount = 0;
+            $totalProcessed = count($uniqueMatkuls);
+
+            foreach ($uniqueMatkuls as $item) {
+                $kodeMk  = $item['code'];
+                $namaMk  = $item['name'];
+                $idProdi = $item['id_prodi'];
+                $sem     = $item['semester'];
+                $sks     = $item['sks'];
+
+                $matkul = Matkul::where('kode_mk', $kodeMk)
+                    ->where('id_prodi', $idProdi)
+                    ->where('semester', $sem)
+                    ->first();
+
+                if (!$matkul) {
+                    Matkul::create([
+                        'kode_mk'  => $kodeMk,
+                        'nama_mk'  => $namaMk,
+                        'id_prodi' => $idProdi,
+                        'semester' => $sem,
+                        'sks'      => $sks,
+                    ]);
+                    $createdCount++;
+                } else {
+                    $isDirty = false;
+                    if ($matkul->nama_mk !== $namaMk) {
+                        $matkul->nama_mk = $namaMk;
+                        $isDirty = true;
+                    }
+                    if ($matkul->sks != $sks) {
+                        $matkul->sks = $sks;
+                        $isDirty = true;
+                    }
+                    if ($isDirty) {
+                        $matkul->save();
+                        $updatedCount++;
                     }
                 }
             }
@@ -205,12 +221,14 @@ class SiakadSyncService
                         $totalProcessed = 0;
 
                         foreach ($dbMahasiswa as $mhs) {
+                            $nim = trim($mhs->nim ?? '');
+                            if (empty($nim) || strtolower($nim) === 'belum' || $nim === '-') {
+                                continue;
+                            }
                             $totalProcessed++;
-                            $nim = trim($mhs->nim);
                             $nama = trim($mhs->name);
                             $angkatan = $mhs->tahun_masuk;
                             $prodi = $mhs->id_prodi;
-                            $phone = $mhs->phone ?? null;
 
                             $mhsRecord = Mahasiswa::where('nim', $nim)->first();
                             if (!$mhsRecord) {
@@ -219,7 +237,6 @@ class SiakadSyncService
                                     'nama'     => $nama,
                                     'angkatan' => $angkatan,
                                     'prodi'    => $prodi,
-                                    'phone'    => $phone,
                                 ]);
                                 $createdCount++;
                             } else {
@@ -234,10 +251,6 @@ class SiakadSyncService
                                 }
                                 if ($mhsRecord->prodi != $prodi) {
                                     $mhsRecord->prodi = $prodi;
-                                    $isDirty = true;
-                                }
-                                if ($mhsRecord->phone !== $phone) {
-                                    $mhsRecord->phone = $phone;
                                     $isDirty = true;
                                 }
                                 if ($isDirty) {
@@ -296,12 +309,14 @@ class SiakadSyncService
             $totalProcessed = 0;
 
             foreach ($mahasiswaList as $mhs) {
+                $nim = trim($mhs['nim'] ?? '');
+                if (empty($nim) || strtolower($nim) === 'belum' || $nim === '-') {
+                    continue;
+                }
                 $totalProcessed++;
-                $nim = trim($mhs['nim']);
                 $nama = trim($mhs['name']);
                 $angkatan = $mhs['tahun_masuk'];
                 $prodi = $mhs['id_prodi'];
-                $phone = $mhs['phone'] ?? null;
 
                 $mhsRecord = Mahasiswa::where('nim', $nim)->first();
                 if (!$mhsRecord) {
@@ -310,7 +325,6 @@ class SiakadSyncService
                         'nama'     => $nama,
                         'angkatan' => $angkatan,
                         'prodi'    => $prodi,
-                        'phone'    => $phone,
                     ]);
                     $createdCount++;
                 } else {
@@ -325,10 +339,6 @@ class SiakadSyncService
                     }
                     if ($mhsRecord->prodi != $prodi) {
                         $mhsRecord->prodi = $prodi;
-                        $isDirty = true;
-                    }
-                    if ($mhsRecord->phone !== $phone) {
-                        $mhsRecord->phone = $phone;
                         $isDirty = true;
                     }
                     if ($isDirty) {
@@ -364,5 +374,47 @@ class SiakadSyncService
                 'message' => 'Exception: ' . $e->getMessage(),
             ];
         }
+    }
+
+    /**
+     * Sinkronisasi Tahun Akademik & Semester Aktif dari REST API SIAKAD
+     */
+    public function syncAcademicPeriod(?string $token = null): array
+    {
+        $token = $token ?? $this->getValidToken();
+        if (!$token) {
+            return ['success' => false, 'message' => 'Token SIAKAD tidak ditemukan.'];
+        }
+
+        try {
+            $response = Http::withToken($token)
+                ->timeout(5)
+                ->acceptJson()
+                ->get($this->baseUrl . '/api/batch-years');
+
+            if ($response->successful()) {
+                $json = $response->json();
+                $updated = [];
+
+                if (!empty($json['active_year'])) {
+                    Setting::setByKey('aktif_tahun_ajaran', $json['active_year']);
+                    $updated['tahun_ajaran'] = $json['active_year'];
+                }
+                if (!empty($json['active_semester'])) {
+                    Setting::setByKey('aktif_semester', $json['active_semester']);
+                    $updated['semester'] = $json['active_semester'];
+                }
+
+                return [
+                    'success' => true,
+                    'data'    => $updated,
+                    'message' => 'Tahun akademik dan semester aktif berhasil disinkronkan dari API SIAKAD.',
+                ];
+            }
+        } catch (\Exception $e) {
+            Log::warning('SiakadSyncService: Gagal sinkron tahun akademik: ' . $e->getMessage());
+        }
+
+        return ['success' => false, 'message' => 'Gagal mengambil data periode dari API SIAKAD.'];
     }
 }
