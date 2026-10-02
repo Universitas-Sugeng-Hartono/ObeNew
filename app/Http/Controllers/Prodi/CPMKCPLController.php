@@ -23,30 +23,23 @@ class CPMKCPLController extends Controller
         } elseif ($userRole === 17) {
             $programs = Prodi::getFacultyProdisForDekan();
             $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
-            $selectedProdi = $request->get('program_id', $programs->first()->ID_PRODI ?? null);
-            if (!in_array($selectedProdi, $dekanProdiIds)) {
-                $selectedProdi = $programs->first()->ID_PRODI ?? null;
-            }
+            $reqProdi = $request->get('program_id');
+            $selectedProdi = ($reqProdi && in_array($reqProdi, $dekanProdiIds)) ? $reqProdi : null;
         } elseif ($userRole == 5) {
             $taughtMatkuls = Matkul::getTaughtMatkulCodes();
             $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->filter()->unique()->toArray();
             $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
-            $selectedProdi = $request->get('program_id');
-            if (!$selectedProdi || !in_array($selectedProdi, $prodiIds)) {
-                $selectedProdi = $programs->first()->ID_PRODI ?? null;
+            $reqProdi = $request->get('program_id');
+            $selectedProdi = ($reqProdi && in_array($reqProdi, $prodiIds)) ? $reqProdi : null;
+            if (!$selectedProdi && count($programs) === 1) {
+                $selectedProdi = $programs->first()->ID_PRODI;
             }
         } else {
             $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
-            $selectedProdi = $request->get('program_id', $programs->first()->ID_PRODI ?? null);
+            $selectedProdi = $request->get('program_id') ?: null;
         }
 
-        if ($request->filled('program_id')) {
-            if ($userRole === 17 && in_array($request->program_id, $dekanProdiIds)) {
-                $selectedProdi = $request->program_id;
-            } elseif ($userRole != 5 || (isset($prodiIds) && in_array($request->program_id, $prodiIds))) {
-                $selectedProdi = $request->program_id;
-            }
-        }
+        if ($selectedProdi) {
 
         $kurikulums = \App\Models\Kurikulum::where('ID_PRODI', $selectedProdi)->get();
         $selectedKurikulum = $request->get('id_kurikulum');
@@ -144,6 +137,19 @@ class CPMKCPLController extends Controller
             $query->whereIn('id_cpmk', $cpmkIds);
         }
         $data = $query->paginate(20)->appends($request->all());
+        } else {
+            $kurikulums        = collect();
+            $selectedKurikulum = null;
+            $matkuls           = collect();
+            $selectedMatkulId  = null;
+            $cpls              = collect();
+            $cpmks             = collect();
+            $matrix            = [];
+            $cplTotals         = [];
+            $allProdiCpmks     = collect();
+            $prodiMatrix       = [];
+            $data              = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 20);
+        }
 
         return view('prodi.cpmkcpl.index', compact(
             'data', 'programs', 'selectedProdi', 'matkuls', 'selectedMatkulId',

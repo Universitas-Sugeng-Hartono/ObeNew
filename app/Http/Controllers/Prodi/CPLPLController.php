@@ -29,9 +29,7 @@ class CPLPLController extends Controller
         } elseif ($userRole === 17) {
             $programs = Prodi::getFacultyProdisForDekan();
             $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
-            if (!$selectedProdi || !in_array($selectedProdi, $dekanProdiIds)) {
-                $selectedProdi = $programs->first()->ID_PRODI ?? null;
-            }
+            $selectedProdi = ($selectedProdi && in_array($selectedProdi, $dekanProdiIds)) ? $selectedProdi : null;
         } elseif ($userRole == 5) {
             $taughtMatkuls = [];
             if ($token) {
@@ -68,77 +66,81 @@ class CPLPLController extends Controller
                 $prodiIds = Matkul::whereIn('kode_mk', $taughtMatkuls)->pluck('id_prodi')->filter()->unique()->toArray();
             }
             $programs = Prodi::whereIn('ID_PRODI', $prodiIds)->get();
-            if (!$selectedProdi || !in_array($selectedProdi, $prodiIds)) {
-                $selectedProdi = $programs->first()->ID_PRODI ?? null;
+            $selectedProdi = ($selectedProdi && in_array($selectedProdi, $prodiIds)) ? $selectedProdi : null;
+            if (!$selectedProdi && count($programs) === 1) {
+                $selectedProdi = $programs->first()->ID_PRODI;
             }
         } else {
             $programs = Prodi::where('ID_PRODI', '!=', 1)->get();
-            if (!$selectedProdi && $programs->isNotEmpty()) {
-                $selectedProdi = $programs->first()->ID_PRODI ?? null;
-            }
+            $selectedProdi = $request->get('program_id') ?: null;
         }
 
-        $kurikulums = \App\Models\Kurikulum::where('ID_PRODI', $selectedProdi)->get();
-        $selectedKurikulum = $request->get('id_kurikulum');
-        if (!$selectedKurikulum && $kurikulums->isNotEmpty()) {
-            $selectedKurikulum = $kurikulums->first()->id;
-        }
-
-        $kurikulumObj = null;
-        if ($selectedKurikulum) {
-            $kurikulumObj = \App\Models\Kurikulum::where('id', $selectedKurikulum)
-                ->orWhere('ID_KURIKULUM', $selectedKurikulum)
-                ->first();
-        }
-
-        // Get PL list
-        $plQuery = PL::query();
         if ($selectedProdi) {
+            $kurikulums = \App\Models\Kurikulum::where('ID_PRODI', $selectedProdi)->get();
+            $selectedKurikulum = $request->get('id_kurikulum');
+            if (!$selectedKurikulum && $kurikulums->isNotEmpty()) {
+                $selectedKurikulum = $kurikulums->first()->id;
+            }
+
+            $kurikulumObj = null;
+            if ($selectedKurikulum) {
+                $kurikulumObj = \App\Models\Kurikulum::where('id', $selectedKurikulum)
+                    ->orWhere('ID_KURIKULUM', $selectedKurikulum)
+                    ->first();
+            }
+
+            // Get PL list
+            $plQuery = PL::query();
             $plQuery->where('program_id', $selectedProdi);
-        }
-        if ($kurikulumObj) {
-            $plQuery->where(function($q) use ($kurikulumObj) {
-                $q->where('id_kurikulum', $kurikulumObj->id)
-                  ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM);
-            });
-        }
-        $pls = $plQuery->orderBy('kode_pl')->get();
+            if ($kurikulumObj) {
+                $plQuery->where(function($q) use ($kurikulumObj) {
+                    $q->where('id_kurikulum', $kurikulumObj->id)
+                      ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM);
+                });
+            }
+            $pls = $plQuery->orderBy('kode_pl')->get();
 
-        // Get CPL list
-        $cplQuery = CPL::query();
-        if ($selectedProdi) {
+            // Get CPL list
+            $cplQuery = CPL::query();
             $cplQuery->where('program_id', $selectedProdi);
-        }
-        if ($kurikulumObj) {
-            $cplQuery->where(function($q) use ($kurikulumObj) {
-                $q->where('id_kurikulum', $kurikulumObj->id)
-                  ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM);
-            });
-        }
-        $cpls = $cplQuery->orderBy('kode_cpl')->get();
+            if ($kurikulumObj) {
+                $cplQuery->where(function($q) use ($kurikulumObj) {
+                    $q->where('id_kurikulum', $kurikulumObj->id)
+                      ->orWhere('id_kurikulum', $kurikulumObj->ID_KURIKULUM);
+                });
+            }
+            $cpls = $cplQuery->orderBy('kode_cpl')->get();
 
-        // Get Matrix mappings
-        $cplIds = $cpls->pluck('id')->toArray();
-        $plIds = $pls->pluck('id')->toArray();
-        $auditData = collect();
-        $matrix = [];
-        $plTotals = [];
+            // Get Matrix mappings
+            $cplIds = $cpls->pluck('id')->toArray();
+            $plIds = $pls->pluck('id')->toArray();
+            $auditData = collect();
+            $matrix = [];
+            $plTotals = [];
 
-        if (!empty($cplIds) && !empty($plIds)) {
-            $mappingsQuery = CPLPL::with('pls', 'cpls');
-            if ($selectedProdi) {
+            if (!empty($cplIds) && !empty($plIds)) {
+                $mappingsQuery = CPLPL::with('pls', 'cpls');
                 $mappingsQuery->where('program_id', $selectedProdi);
-            }
-            $mappingsQuery->whereIn('id_cpl', $cplIds)->whereIn('id_pl', $plIds);
-            $auditData = $mappingsQuery->get();
+                $mappingsQuery->whereIn('id_cpl', $cplIds)->whereIn('id_pl', $plIds);
+                $auditData = $mappingsQuery->get();
 
-            foreach ($auditData as $m) {
-                $matrix[$m->id_cpl][$m->id_pl] = (float)$m->bobot;
-                if (!isset($plTotals[$m->id_pl])) {
-                    $plTotals[$m->id_pl] = 0;
+                foreach ($auditData as $m) {
+                    $matrix[$m->id_cpl][$m->id_pl] = (float)$m->bobot;
+                    if (!isset($plTotals[$m->id_pl])) {
+                        $plTotals[$m->id_pl] = 0;
+                    }
+                    $plTotals[$m->id_pl] += (float)$m->bobot;
                 }
-                $plTotals[$m->id_pl] += (float)$m->bobot;
             }
+        } else {
+            $kurikulums        = collect();
+            $selectedKurikulum = null;
+            $kurikulumObj      = null;
+            $pls               = collect();
+            $cpls              = collect();
+            $auditData         = collect();
+            $matrix            = [];
+            $plTotals          = [];
         }
 
         $data = $pls;

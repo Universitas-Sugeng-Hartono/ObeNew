@@ -56,7 +56,7 @@
             <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: 12px;">
                 {{-- Left: Edit / Save Actions --}}
                 <div class="d-flex align-items-center" style="gap: 8px;">
-                    @if(session('siakad_user_role') != 5 && !$cpls->isEmpty() && !$pls->isEmpty())
+                    @if($selectedProdi && session('siakad_user_role') != 5 && !$cpls->isEmpty() && !$pls->isEmpty())
                         <button type="button" onclick="toggleEditMode()" class="btn btn-primary btn-rounded px-4 py-2 font-weight-bold shadow-sm view-mode-btn" style="font-size: 13px;">
                             <i class="fas fa-edit mr-1"></i> Edit Matriks CPL - PL
                         </button>
@@ -76,10 +76,10 @@
                     {{-- Dropdown Prodi --}}
                     @if(isset($programs) && count($programs) > 1)
                         <select name="program_id" class="form-control form-control-sm" style="min-width: 180px; max-width: 220px; height: 34px; border-radius: 6px;" onchange="this.form['id_kurikulum'].value=''; this.form.submit()">
-                            <option value="">- Pilih Program Studi -</option>
+                            <option value="">– Pilih Program Studi –</option>
                             @if(isset($programs))
                                 @foreach($programs as $prog)
-                                    <option value="{{ $prog->ID_PRODI }}" {{ (request('program_id') == $prog->ID_PRODI || $selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
+                                    <option value="{{ $prog->ID_PRODI }}" {{ ($selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
                                         {{ $prog->NAMA_PRODI }}
                                     </option>
                                 @endforeach
@@ -149,7 +149,15 @@
     @endif
 
     {{-- ════ MAIN MATRIX TABLE ════ --}}
-    @if($cpls->isEmpty() || $pls->isEmpty())
+    @if(!$selectedProdi)
+        <div class="card border-0 shadow-sm" style="border-radius: 12px;">
+            <div class="card-body text-center py-5 text-muted">
+                <i class="fas fa-graduation-cap fa-3x mb-3 text-secondary"></i>
+                <h5 class="font-weight-bold mb-1 text-dark">Silakan Pilih Program Studi Terlebih Dahulu</h5>
+                <p class="small text-muted mb-0">Pilih program studi pada bilah filter di atas untuk menampilkan matriks CPL - PL.</p>
+            </div>
+        </div>
+    @elseif($cpls->isEmpty() || $pls->isEmpty())
         <div class="card border-0 shadow-sm" style="border-radius: 12px;">
             <div class="card-body text-center py-5 text-muted">
                 <i class="fas fa-table fa-3x mb-3 text-secondary" style="opacity: 0.5;"></i>

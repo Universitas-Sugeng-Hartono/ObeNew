@@ -46,7 +46,7 @@
 
                 {{-- Tombol Edit / Simpan --}}
                 <div class="d-flex align-items-center" style="gap:8px;">
-                    @if(session('siakad_user_role') != 5 && !$cpls->isEmpty() && !$matkuls->isEmpty())
+                    @if($selectedProdi && session('siakad_user_role') != 5 && !$cpls->isEmpty() && !$matkuls->isEmpty())
                         <button type="button" onclick="toggleEditMode()" id="btnToggleEdit"
                                 class="btn btn-warning btn-rounded px-4 py-2 font-weight-bold shadow-sm view-mode-btn"
                                 style="font-size:13px;">
@@ -67,7 +67,7 @@
                     @endif
 
                     {{-- Tombol Copy Kurikulum --}}
-                    @if(session('siakad_user_role') != 5 && $kurikulums->count() > 1)
+                    @if($selectedProdi && session('siakad_user_role') != 5 && $kurikulums->count() > 1)
                         <button type="button" class="btn btn-outline-info btn-rounded px-3 py-2 font-weight-bold shadow-sm"
                                 style="font-size:13px;" data-toggle="modal" data-target="#modalCopyMatrix">
                             <i class="fas fa-copy mr-1"></i> Salin dari Kurikulum Lain
@@ -81,10 +81,10 @@
                         @if(isset($programs) && count($programs) == 1)
                             <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
                         @endif
-                        @if(count($programs) > 1)
+                        @if(isset($programs) && count($programs) > 1)
                             <select name="program_id" class="form-control form-control-sm border-0 bg-light font-weight-bold"
-                                    style="border-radius:8px; min-width:200px;" onchange="this.form.submit()">
-                                <option value="">– Pilih Prodi –</option>
+                                    style="border-radius:8px; min-width:200px;" onchange="this.form['id_kurikulum'].value=''; this.form.submit()">
+                                <option value="">– Pilih Program Studi –</option>
                                 @foreach($programs as $prog)
                                     <option value="{{ $prog->ID_PRODI }}"
                                         {{ $selectedProdi == $prog->ID_PRODI ? 'selected' : '' }}>
@@ -157,7 +157,13 @@
                     </div>
 
                     {{-- ── TABEL MATRIKS ── --}}
-                    @if($cpls->isEmpty() || $matkuls->isEmpty())
+                    @if(!$selectedProdi)
+                        <div class="text-center py-5 text-muted">
+                            <i class="fas fa-graduation-cap fa-3x mb-3 text-secondary"></i>
+                            <h5 class="font-weight-bold mb-1">Silakan Pilih Program Studi Terlebih Dahulu</h5>
+                            <p class="small text-muted mb-0">Pilih program studi pada bilah filter di atas untuk menampilkan matriks MK–CPL.</p>
+                        </div>
+                    @elseif($cpls->isEmpty() || $matkuls->isEmpty())
                         <div class="text-center py-5 text-muted">
                             <i class="fas fa-table fa-3x mb-3 text-secondary"></i>
                             <p class="font-weight-bold mb-1">Belum ada data CPL atau Mata Kuliah yang dikonfigurasi.</p>
@@ -349,7 +355,13 @@
                         <strong>Total per kolom CPL = 100%</strong>.
                     </div>
 
-                    @if($cpls->isEmpty() || $matkuls->isEmpty())
+                    @if(!$selectedProdi)
+                        <div class="text-center py-5 text-muted">
+                            <i class="fas fa-graduation-cap fa-3x mb-3 text-secondary"></i>
+                            <h5 class="font-weight-bold mb-1">Silakan Pilih Program Studi Terlebih Dahulu</h5>
+                            <p class="small text-muted mb-0">Pilih program studi pada bilah filter di atas untuk menampilkan CPL Studi 100%.</p>
+                        </div>
+                    @elseif($cpls->isEmpty() || $matkuls->isEmpty())
                         <div class="text-center py-5 text-muted">
                             <i class="fas fa-table fa-3x mb-3 text-secondary"></i>
                             <p class="font-weight-bold mb-1">Belum ada data CPL atau Mata Kuliah yang dikonfigurasi.</p>

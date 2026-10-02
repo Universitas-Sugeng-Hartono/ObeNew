@@ -52,32 +52,39 @@
             {{-- Header Toolbar & Filter --}}
             <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom" style="gap: 10px;">
                 <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
-                    <button type="button" class="btn btn-primary btn-rounded px-3 py-2 font-weight-bold shadow-sm" style="font-size: 13px;" data-toggle="modal" data-target="#modalTambahCPMK">
-                        <i class="fas fa-plus mr-1"></i> Tambah Master CPMK
-                    </button>
-                    @if(count($cpmks) > 0 && count($matkuls) > 0)
-                        <button type="button" class="btn btn-success btn-rounded px-3 py-2 font-weight-bold shadow-sm" style="font-size: 13px;" onclick="toggleEditMode()">
-                            <i class="fas fa-edit mr-1"></i> Mode Edit Matriks Bobot
+                    @if($selectedProdi)
+                        <button type="button" class="btn btn-primary btn-rounded px-3 py-2 font-weight-bold shadow-sm" style="font-size: 13px;" data-toggle="modal" data-target="#modalTambahCPMK">
+                            <i class="fas fa-plus mr-1"></i> Tambah Master CPMK
                         </button>
-                    @else
-                        <button type="button" class="btn btn-secondary btn-rounded px-3 py-2 font-weight-bold shadow-sm" style="font-size: 13px;" onclick="alert('Belum ada data CPMK untuk kurikulum ini. Silakan tambahkan CPMK terlebih dahulu melalui tombol \'Tambah Master CPMK\' atau salin dari kurikulum lain.')">
-                            <i class="fas fa-edit mr-1"></i> Mode Edit Matriks Bobot
+                        @if(count($cpmks) > 0 && count($matkuls) > 0)
+                            <button type="button" class="btn btn-success btn-rounded px-3 py-2 font-weight-bold shadow-sm" style="font-size: 13px;" onclick="toggleEditMode()">
+                                <i class="fas fa-edit mr-1"></i> Mode Edit Matriks Bobot
+                            </button>
+                        @else
+                            <button type="button" class="btn btn-secondary btn-rounded px-3 py-2 font-weight-bold shadow-sm" style="font-size: 13px;" onclick="alert('Belum ada data CPMK untuk kurikulum ini. Silakan tambahkan CPMK terlebih dahulu melalui tombol \'Tambah Master CPMK\' atau salin dari kurikulum lain.')">
+                                <i class="fas fa-edit mr-1"></i> Mode Edit Matriks Bobot
+                            </button>
+                        @endif
+                        <button type="button" class="btn btn-info btn-rounded px-3 py-2 font-weight-bold shadow-sm" style="font-size: 13px;" data-toggle="modal" data-target="#modalSalinMatriks">
+                            <i class="fas fa-copy mr-1"></i> Salin Matriks
                         </button>
                     @endif
-                    <button type="button" class="btn btn-info btn-rounded px-3 py-2 font-weight-bold shadow-sm" style="font-size: 13px;" data-toggle="modal" data-target="#modalSalinMatriks">
-                        <i class="fas fa-copy mr-1"></i> Salin Matriks
-                    </button>
                 </div>
                 <form method="GET" action="{{ route('mkcpmk.index') }}" class="d-flex align-items-center flex-wrap" style="gap: 8px;">
-                    <select name="program_id" class="form-control form-control-sm" style="min-width: 180px; max-width: 220px; height: 34px; border-radius: 6px;" onchange="this.form['id_kurikulum'].value=''; this.form.submit()">
-                        @if(isset($programs))
-                            @foreach($programs as $prog)
-                                <option value="{{ $prog->ID_PRODI }}" {{ (request('program_id') == $prog->ID_PRODI || $selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
-                                    {{ $prog->NAMA_PRODI }}
-                                </option>
-                            @endforeach
-                        @endif
-                    </select>
+                    @if(isset($programs) && count($programs) > 1)
+                        <select name="program_id" class="form-control form-control-sm" style="min-width: 180px; max-width: 220px; height: 34px; border-radius: 6px;" onchange="this.form['id_kurikulum'].value=''; this.form.submit()">
+                            <option value="">– Pilih Program Studi –</option>
+                            @if(isset($programs))
+                                @foreach($programs as $prog)
+                                    <option value="{{ $prog->ID_PRODI }}" {{ ($selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
+                                        {{ $prog->NAMA_PRODI }}
+                                    </option>
+                                @endforeach
+                            @endif
+                        </select>
+                    @else
+                        <input type="hidden" name="program_id" value="{{ $selectedProdi }}">
+                    @endif
                     <select name="id_kurikulum" class="form-control form-control-sm" style="min-width: 160px; max-width: 200px; height: 34px; border-radius: 6px;" onchange="this.form.submit()">
                         <option value="">-- Semua Kurikulum --</option>
                         @if(isset($kurikulums))
@@ -120,7 +127,7 @@
                 </div>
             @endif
 
-            @if(!$hasYearData && count($matkuls) > 0)
+            @if($selectedProdi && !$hasYearData && count($matkuls) > 0)
                 <div class="alert alert-warning border-left border-warning shadow-sm font-weight-bold d-flex align-items-center justify-content-between flex-wrap" role="alert" style="border-left-width: 5px !important; border-radius: 8px; background-color: #fffbeb; border-color: #fde68a; color: #92400e;">
                     <div>
                         <i class="fas fa-info-circle fa-lg mr-2 text-warning"></i>
@@ -132,7 +139,7 @@
                 </div>
             @endif
 
-            @if(count($cpmks) == 0 && count($matkuls) > 0)
+            @if($selectedProdi && count($cpmks) == 0 && count($matkuls) > 0)
                 <div class="alert alert-info border-left border-info shadow-sm font-weight-bold d-flex align-items-center justify-content-between flex-wrap mb-3" role="alert" style="border-left-width: 5px !important; border-radius: 8px;">
                     <div>
                         <i class="fas fa-info-circle fa-lg mr-2 text-info"></i>
@@ -144,6 +151,7 @@
                 </div>
             @endif
 
+            @if($selectedProdi)
             {{-- Info Box Panduan Standar OBE --}}
             <div class="alert alert-info border-0 mb-3 py-2 px-3 shadow-sm d-flex align-items-center" style="border-radius: 8px; font-size: 13px; background-color: #f0f7ff; color: #1e40af; border-left: 4px solid #3b82f6 !important;">
                 <i class="fas fa-info-circle mr-2 fa-lg text-primary"></i>
@@ -151,11 +159,22 @@
                     <strong>Panduan Matriks OBE:</strong> Setiap baris mewakili 1 Mata Kuliah. Masukkan bobot kontribusi ke tiap CPMK (dalam persen, misal <code>40</code> atau <code>30</code>). Akumulasi total bobot per baris Mata Kuliah <strong>wajib tepat 100%</strong>. Kosongkan / isi 0 jika tidak terkait.
                 </div>
             </div>
+            @endif
 
-            @if(count($matkuls) == 0)
-                <div class="text-center py-5 text-muted">
-                    <i class="fas fa-table fa-3x mb-3 text-secondary" style="opacity: 0.5;"></i>
-                    <p class="font-weight-bold mb-0">Belum ada data Mata Kuliah / CPMK yang dikonfigurasi pada program studi ini.</p>
+            @if(!$selectedProdi)
+                <div class="card border-0 shadow-sm" style="border-radius: 12px;">
+                    <div class="card-body text-center py-5 text-muted">
+                        <i class="fas fa-graduation-cap fa-3x mb-3 text-secondary"></i>
+                        <h5 class="font-weight-bold mb-1 text-dark">Silakan Pilih Program Studi Terlebih Dahulu</h5>
+                        <p class="small text-muted mb-0">Pilih program studi pada bilah filter di atas untuk menampilkan matriks MK–CPMK.</p>
+                    </div>
+                </div>
+            @elseif(count($matkuls) == 0)
+                <div class="card border-0 shadow-sm" style="border-radius: 12px;">
+                    <div class="card-body text-center py-5 text-muted">
+                        <i class="fas fa-table fa-3x mb-3 text-secondary" style="opacity: 0.5;"></i>
+                        <p class="font-weight-bold mb-0">Belum ada data Mata Kuliah / CPMK yang dikonfigurasi pada program studi ini.</p>
+                    </div>
                 </div>
             @else
                 {{-- TABEL MATRIKS PEMETAAN MATKUL VS CPMK (ELEGAN STANDAR OBE) --}}

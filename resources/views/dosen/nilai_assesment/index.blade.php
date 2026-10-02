@@ -101,8 +101,13 @@
                                     @else
                                         <option value="">Semua Kelas</option>
                                         @foreach ($classes as $cls)
-                                            <option value="{{ is_array($cls) ? $cls['id'] : $cls }}" {{ $selectedKelas == (is_array($cls) ? $cls['id'] : $cls) ? 'selected' : '' }}>
-                                                Kelas {{ is_array($cls) ? $cls['name'] : $cls }}
+                                            @php
+                                                $clsId = is_array($cls) ? ($cls['id'] ?? $cls) : $cls;
+                                                $clsRawName = is_array($cls) ? ($cls['name'] ?? $cls) : $cls;
+                                                $clsLabel = \Illuminate\Support\Str::startsWith(strtolower($clsRawName), 'kelas') ? $clsRawName : 'Kelas ' . $clsRawName;
+                                            @endphp
+                                            <option value="{{ $clsId }}" {{ $selectedKelas == $clsId ? 'selected' : '' }}>
+                                                {{ $clsLabel }}
                                             </option>
                                         @endforeach
                                     @endif
@@ -510,11 +515,18 @@ $(document).ready(function() {
                 type: 'GET',
                 success: function(r) {
                     let o = '<option value="">Semua Kelas</option>';
-                    r.forEach(cls => { o += `<option value="${cls.id || cls}">Kelas ${cls.name || cls}</option>`; });
+                    r.forEach(cls => { 
+                        let val = cls.id || cls;
+                        let rawName = (cls.name || cls).toString();
+                        let label = rawName.toLowerCase().startsWith('kelas') ? rawName : 'Kelas ' + rawName;
+                        o += `<option value="${val}">${label}</option>`; 
+                    });
                     $('#kelas').html(o).prop('disabled', false);
                 },
                 error: () => { $('#kelas').html('<option value="">Semua Kelas</option>').prop('disabled', false); }
             });
+        } else {
+            $('#kelas').html('<option value="">Pilih MK Dulu</option>').prop('disabled', true);
         }
     });
 });

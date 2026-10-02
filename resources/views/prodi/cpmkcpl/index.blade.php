@@ -383,6 +383,7 @@ $(document).ready(function() {
                     <div class="d-flex align-items-center" style="gap: 8px; flex-wrap: nowrap;">
                         @if(isset($programs) && count($programs) > 1)
                             <select name="program_id" class="form-control form-control-sm" style="min-width: 180px; max-width: 220px; height: 34px; border-radius: 6px;" onchange="this.form['id_kurikulum'].value=''; this.form.submit()">
+                                <option value="">-- Pilih Program Studi --</option>
                                 @foreach($programs as $prog)
                                     <option value="{{ $prog->ID_PRODI }}" {{ (isset($selectedProdi) && $selectedProdi == $prog->ID_PRODI) ? 'selected' : '' }}>
                                         {{ $prog->NAMA_PRODI }}
@@ -410,6 +411,7 @@ $(document).ready(function() {
                     </div>
 
                     {{-- Aksi Kanan: Template Excel, Import, Mode Edit --}}
+                    @if($selectedProdi && isset($cpmks) && !$cpmks->isEmpty())
                     <div class="d-flex align-items-center" style="gap: 8px; flex-wrap: nowrap;">
                         <button type="button" class="btn btn-outline-info btn-rounded btn-sm font-weight-bold download-template-bobot-cpl">
                             <i class="fas fa-download mr-1"></i> Unduh Template Excel
@@ -424,6 +426,7 @@ $(document).ready(function() {
                             <i class="fas fa-edit mr-1"></i> Mode Edit Matriks
                         </button>
                     </div>
+                    @endif
                 </div>
             </form>
 
@@ -446,7 +449,13 @@ $(document).ready(function() {
 
             <div class="alert-placeholder"></div>
 
-            @if(!isset($cpmks) || $cpmks->isEmpty())
+            @if(!$selectedProdi)
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-graduation-cap fa-3x mb-3 text-secondary"></i>
+                    <h5 class="font-weight-bold mb-1">Silakan Pilih Program Studi Terlebih Dahulu</h5>
+                    <p class="small text-muted mb-0">Pilih program studi pada bilah filter di atas untuk menampilkan matriks CPL - CPMK.</p>
+                </div>
+            @elseif(!isset($cpmks) || $cpmks->isEmpty())
                 <div class="text-center py-5 text-muted">
                     <i class="fas fa-table fa-3x mb-3 text-secondary"></i>
                     <p class="font-weight-bold mb-0">Belum ada data CPMK yang dikonfigurasi pada filter mata kuliah/prodi ini.</p>

@@ -28,13 +28,20 @@ class NilaiAssesmentController extends Controller
 {
     public function index(Request $request)
     {
-        $token = session('siakad_token');
+        $token = session('siakad_token') ?: Setting::getByKey('latest_siakad_token');
         $userRole = session('siakad_user_role');
         $userName = session('siakad_user_name');
         $dosenNip = session('siakad_user_nidn');
 
         $tahunAjaran = $request->tahun_ajaran ?? Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-        $semesterSetting = $request->semester ?? Setting::getByKey('aktif_semester', 'Ganjil');
+        $semesterInput = $request->semester ?? Setting::getByKey('aktif_semester', 'Ganjil');
+        if (is_numeric($semesterInput)) {
+            $semesterSetting = ((int)$semesterInput % 2 !== 0) ? 'Ganjil' : 'Genap';
+        } elseif (preg_match('/(\d+)/', (string)$semesterInput, $matches)) {
+            $semesterSetting = ((int)$matches[1] % 2 !== 0) ? 'Ganjil' : 'Genap';
+        } else {
+            $semesterSetting = $semesterInput;
+        }
 
         $prodiId = session('siakad_user_prodi_id');
         if (in_array((int)$userRole, [4, 7]) && $prodiId) {
@@ -193,6 +200,19 @@ class NilaiAssesmentController extends Controller
                     $students = Mahasiswa::where('prodi', $selectedProgram)->get();
                 }
 
+                if (empty($classes) && $token) {
+                    try {
+                        $respClasses = Http::withToken($token)->acceptJson()->get('http://127.0.0.1:8081/api/lecturer-classes', [
+                            'lesson_code' => $matkul->kode_mk,
+                            'tahun_ajaran' => $tahunAjaran,
+                            'semester' => $semesterSetting
+                        ]);
+                        if ($respClasses->successful()) {
+                            $classes = $respClasses->json('data') ?? [];
+                        }
+                    } catch (\Exception $e) {}
+                }
+
                 if ($request->filled('search')) {
                     $search = $request->search;
                     $students = $students->filter(function($m) use ($search) {
@@ -291,7 +311,7 @@ class NilaiAssesmentController extends Controller
 
     public function create(Request $request)
     {
-        $token = session('siakad_token');
+        $token = session('siakad_token') ?: Setting::getByKey('latest_siakad_token');
         $userRole = session('siakad_user_role');
         $userName = session('siakad_user_name');
 
@@ -300,6 +320,14 @@ class NilaiAssesmentController extends Controller
         $selectedMatkul = $request->id_matkul;
         $selectedKelas = $request->kelas;
         $tahunAjaran = $request->tahun_ajaran ?? \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
+        $semesterInput = $request->semester ?? Setting::getByKey('aktif_semester', 'Ganjil');
+        if (is_numeric($semesterInput)) {
+            $semesterSetting = ((int)$semesterInput % 2 !== 0) ? 'Ganjil' : 'Genap';
+        } elseif (preg_match('/(\d+)/', (string)$semesterInput, $matches)) {
+            $semesterSetting = ((int)$matches[1] % 2 !== 0) ? 'Ganjil' : 'Genap';
+        } else {
+            $semesterSetting = $semesterInput;
+        }
 
         $matkuls = [];
         $assesments = [];
@@ -409,7 +437,6 @@ class NilaiAssesmentController extends Controller
                 $classes = [];
                 if ($token) {
                     try {
-                        $semesterSetting = Setting::getByKey('aktif_semester', 'Ganjil');
                         $response = Http::withToken($token)
                             ->acceptJson()
                             ->get('http://127.0.0.1:8081/api/lecturer-classes', [
@@ -423,6 +450,30 @@ class NilaiAssesmentController extends Controller
                     } catch (\Exception $e) {
                         \Log::error('Gagal mengambil kelas dari SIAKAD: ' . $e->getMessage());
                     }
+
+                    if (empty($classes)) {
+                        try {
+                            $respStudents = Http::withToken($token)
+                                ->acceptJson()
+                                ->get('http://127.0.0.1:8081/api/course-students', [
+                                    'lesson_code' => $matkul->kode_mk,
+                                    'tahun_ajaran' => $tahunAjaran,
+                                    'semester' => $semesterSetting
+                                ]);
+                            if ($respStudents->successful()) {
+                                $studentsData = $respStudents->json('data') ?? [];
+                                $seenClassIds = [];
+                                foreach ($studentsData as $s) {
+                                    $cid = $s['id_class_room'] ?? null;
+                                    $cname = $s['kelas'] ?? null;
+                                    if ($cid && $cname && !in_array($cid, $seenClassIds)) {
+                                        $seenClassIds[] = $cid;
+                                        $classes[] = ['id' => $cid, 'name' => $cname];
+                                    }
+                                }
+                            }
+                        } catch (\Exception $e) {}
+                    }
                 }
 
                 // Fetch students enrolled in this course from Siakad API
@@ -432,7 +483,7 @@ class NilaiAssesmentController extends Controller
                         $params = [
                             'lesson_code' => $matkul->kode_mk,
                             'tahun_ajaran' => $tahunAjaran,
-                            'semester' => Setting::getByKey('aktif_semester', 'Ganjil')
+                            'semester' => $semesterSetting
                         ];
                         if ($selectedKelas) {
                             $params['id_class_room'] = $selectedKelas;
@@ -653,9 +704,17 @@ class NilaiAssesmentController extends Controller
 
     public function ajaxGetKelasByMatkul(Request $request, $id_matkul)
     {
-        $token = session('siakad_token');
+        $token = session('siakad_token') ?: Setting::getByKey('latest_siakad_token');
         $tahunAjaran = $request->query('tahun_ajaran') ?? Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
-        $semesterSetting = $request->query('semester') ?? Setting::getByKey('aktif_semester', 'Ganjil');
+        $semesterInput = $request->query('semester') ?? Setting::getByKey('aktif_semester', 'Ganjil');
+
+        if (is_numeric($semesterInput)) {
+            $semesterSetting = ((int)$semesterInput % 2 !== 0) ? 'Ganjil' : 'Genap';
+        } elseif (preg_match('/(\d+)/', (string)$semesterInput, $matches)) {
+            $semesterSetting = ((int)$matches[1] % 2 !== 0) ? 'Ganjil' : 'Genap';
+        } else {
+            $semesterSetting = $semesterInput;
+        }
 
         $matkul = Matkul::find($id_matkul);
         if (!$matkul) {
@@ -679,9 +738,38 @@ class NilaiAssesmentController extends Controller
             } catch (\Exception $e) {
                 \Log::error('Gagal mengambil kelas dari SIAKAD via AJAX: ' . $e->getMessage());
             }
+
+            // Fallback: Jika kelas dari API lecturer-classes kosong, ambil kelas dari course-students
+            if (empty($classes)) {
+                try {
+                    $responseStudents = Http::withToken($token)
+                        ->acceptJson()
+                        ->get('http://127.0.0.1:8081/api/course-students', [
+                            'lesson_code' => $matkul->kode_mk,
+                            'tahun_ajaran' => $tahunAjaran,
+                            'semester' => $semesterSetting
+                        ]);
+
+                    if ($responseStudents->successful()) {
+                        $studentsData = $responseStudents->json('data') ?? [];
+                        $seenClassIds = [];
+                        foreach ($studentsData as $s) {
+                            $cid = $s['id_class_room'] ?? null;
+                            $cname = $s['kelas'] ?? null;
+                            if ($cid && $cname && !in_array($cid, $seenClassIds)) {
+                                $seenClassIds[] = $cid;
+                                $classes[] = [
+                                    'id' => $cid,
+                                    'name' => $cname
+                                ];
+                            }
+                        }
+                    }
+                } catch (\Exception $e) {
+                    \Log::error('Gagal mengambil fallback kelas dari course-students: ' . $e->getMessage());
+                }
+            }
         }
-
-
 
         return response()->json($classes);
     }

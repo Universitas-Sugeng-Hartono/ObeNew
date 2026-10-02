@@ -36,38 +36,27 @@ class MKCPLController extends Controller
         } elseif ($userRole === 17) {
             $programs      = Prodi::getFacultyProdisForDekan();
             $dekanProdiIds = $programs->pluck('ID_PRODI')->toArray();
-            $selectedProdi = $request->get('program_id', $programs->first()->ID_PRODI ?? null);
-            if (!in_array($selectedProdi, $dekanProdiIds)) {
-                $selectedProdi = $programs->first()->ID_PRODI ?? null;
-            }
+            $reqProdi      = $request->get('program_id');
+            $selectedProdi = ($reqProdi && in_array($reqProdi, $dekanProdiIds)) ? $reqProdi : null;
         } else {
             $programs      = Prodi::where('ID_PRODI', '!=', 1)->get();
-            $selectedProdi = $request->get('program_id', $programs->first()->ID_PRODI ?? null);
+            $selectedProdi = $request->get('program_id') ?: null;
         }
 
-        if ($request->filled('program_id') && !in_array($userRole, [4, 7])) {
-            if ($userRole === 17) {
-                if (in_array($request->program_id, $dekanProdiIds)) {
-                    $selectedProdi = $request->program_id;
-                }
-            } else {
-                $selectedProdi = $request->program_id;
+        if ($selectedProdi) {
+            // Kurikulum
+            $kurikulums = Kurikulum::where('ID_PRODI', $selectedProdi)->get();
+            $selectedKurikulum = $request->get('id_kurikulum');
+            if (!$selectedKurikulum && $kurikulums->isNotEmpty()) {
+                $selectedKurikulum = $kurikulums->first()->id;
             }
-        }
 
-        // Kurikulum
-        $kurikulums = Kurikulum::where('ID_PRODI', $selectedProdi)->get();
-        $selectedKurikulum = $request->get('id_kurikulum');
-        if (!$selectedKurikulum && $kurikulums->isNotEmpty()) {
-            $selectedKurikulum = $kurikulums->first()->id;
-        }
-
-        $kurikulumObj = null;
-        if ($selectedKurikulum) {
-            $kurikulumObj = Kurikulum::where('id', $selectedKurikulum)
-                ->orWhere('ID_KURIKULUM', $selectedKurikulum)
-                ->first();
-        }
+            $kurikulumObj = null;
+            if ($selectedKurikulum) {
+                $kurikulumObj = Kurikulum::where('id', $selectedKurikulum)
+                    ->orWhere('ID_KURIKULUM', $selectedKurikulum)
+                    ->first();
+            }
 
         // CPL untuk prodi ini
         $cplQuery = CPL::where('program_id', $selectedProdi);
@@ -167,6 +156,17 @@ class MKCPLController extends Controller
                     $cplStudiMatrix[$mk->id][$cpl->id] = 0.0;
                 }
             }
+        }
+        } else {
+            $kurikulums        = collect();
+            $selectedKurikulum = null;
+            $cpls              = collect();
+            $matkuls           = collect();
+            $matrix            = [];
+            $mkTotals          = [];
+            $rawScoreMatrix    = [];
+            $totalCplScores    = [];
+            $cplStudiMatrix    = [];
         }
 
         return view('prodi.mkcpl.index', compact(
