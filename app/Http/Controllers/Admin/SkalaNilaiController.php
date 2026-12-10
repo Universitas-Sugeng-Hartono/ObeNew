@@ -28,11 +28,11 @@ class SkalaNilaiController extends Controller
         if ($token) {
             $response = Http::withToken($token)
                 ->acceptJson()
-                ->get('http://127.0.0.1:8081/api/skala-nilai');
+                ->get('https://siakad.sugenghartono.ac.id/api/skala-nilai');
         }
 
         if (!$response || !$response->successful()) {
-            $response = Http::acceptJson()->get('http://127.0.0.1:8081/api/skala-nilai-public');
+            $response = Http::acceptJson()->get('https://siakad.sugenghartono.ac.id/api/skala-nilai-public');
         }
 
         if ($response && $response->successful()) {

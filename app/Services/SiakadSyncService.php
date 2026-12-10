@@ -15,7 +15,7 @@ class SiakadSyncService
 
     public function __construct()
     {
-        $this->baseUrl = rtrim(config('services.siakad.url', env('SIAKAD_API_URL', 'http://127.0.0.1:8081')), '/');
+        $this->baseUrl = rtrim(config('services.siakad.url', env('SIAKAD_API_URL', 'https://siakad.sugenghartono.ac.id')), '/');
     }
 
     /**

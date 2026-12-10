@@ -25,11 +25,11 @@
                                 <i class="fas fa-plus mr-1"></i> Tambah Manual
                             </a>
                             <a href="/nilai/sync" class="btn btn-rounded btn-success btn-sm px-3 mb-1"
-                               onclick="return confirm('Sinkronkan nilai akhir dari SIAKAD lokal ke database OBE?\n\nPastikan server SIAKAD (port 8081) aktif dan Anda sudah login.')">
+                               onclick="return confirm('Sinkronkan nilai akhir dari SIAKAD ke database OBE?\n\nPastikan server SIAKAD (siakad.sugenghartono.ac.id) aktif dan Anda sudah login.')">
                                 <i class="fas fa-sync-alt mr-1"></i> Sinkronkan dari SIAKAD
                             </a>
                             <a href="/nilai/push" class="btn btn-rounded btn-info btn-sm px-3 mb-1"
-                               onclick="return confirm('Kirim semua nilai akhir dari OBE ke database SIAKAD?\n\nPastikan server SIAKAD (port 8081) aktif dan Anda sudah login.')">
+                               onclick="return confirm('Kirim semua nilai akhir dari OBE ke database SIAKAD?\n\nPastikan server SIAKAD (siakad.sugenghartono.ac.id) aktif dan Anda sudah login.')">
                                 <i class="fas fa-upload mr-1"></i> Kirim ke SIAKAD
                             </a>
                         </div>

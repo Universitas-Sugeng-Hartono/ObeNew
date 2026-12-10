@@ -106,7 +106,7 @@ class NilaiController extends Controller
 
         $response = Http::withToken($token)
             ->acceptJson()
-            ->get('http://127.0.0.1:8081/api/grades-per-course');
+            ->get('https://siakad.sugenghartono.ac.id/api/grades-per-course');
 
         if (!$response->successful()) {
             return redirect('/nilai')->with('error', 'Gagal mengambil data dari API.');
@@ -215,7 +215,7 @@ class NilaiController extends Controller
             // Send to Siakad API
             $response = Http::withToken($token)
                 ->acceptJson()
-                ->post('http://127.0.0.1:8081/api/update-grades-from-obe', [
+                ->post('https://siakad.sugenghartono.ac.id/api/update-grades-from-obe', [
                     'grades' => $gradesPayload
                 ]);
 

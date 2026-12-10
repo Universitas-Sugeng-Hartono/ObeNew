@@ -40,7 +40,7 @@ class SettingController extends Controller
 
         $batchYears = [];
         $token = session('siakad_token') ?? Setting::getByKey('latest_siakad_token');
-        $apiUrl = env('SIAKAD_API_URL', 'http://127.0.0.1:8081');
+        $apiUrl = env('SIAKAD_API_URL', 'https://siakad.sugenghartono.ac.id');
 
         // 1. PRIORITAS UTAMA: REST API SIAKAD (Aman untuk Production dengan Database Terpisah)
         if ($token) {

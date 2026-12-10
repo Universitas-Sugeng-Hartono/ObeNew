@@ -107,7 +107,7 @@ class SubCPMKController extends Controller
                     $semesterSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
                     $response = \Illuminate\Support\Facades\Http::withToken($token)
                         ->acceptJson()
-                        ->get('http://127.0.0.1:8081/api/lecturer-courses', [
+                        ->get('https://siakad.sugenghartono.ac.id/api/lecturer-courses', [
                             'tahun_ajaran' => $tahunAjaranSetting,
                             'semester' => $semesterSetting
                         ]);
@@ -293,7 +293,7 @@ class SubCPMKController extends Controller
                     $semesterSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
                     $response = \Illuminate\Support\Facades\Http::withToken($token)
                         ->acceptJson()
-                        ->get('http://127.0.0.1:8081/api/lecturer-courses', [
+                        ->get('https://siakad.sugenghartono.ac.id/api/lecturer-courses', [
                             'tahun_ajaran' => $tahunAjaranSetting,
                             'semester' => $semesterSetting
                         ]);
@@ -554,7 +554,7 @@ class SubCPMKController extends Controller
                 $semesterSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
                 $response = \Illuminate\Support\Facades\Http::withToken($token)
                     ->acceptJson()
-                    ->get('http://127.0.0.1:8081/api/lecturer-courses', [
+                    ->get('https://siakad.sugenghartono.ac.id/api/lecturer-courses', [
                         'tahun_ajaran' => $tahunAjaranSetting,
                         'semester' => $semesterSetting
                     ]);

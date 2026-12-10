@@ -105,7 +105,7 @@ class Matkul extends Model
                 }
                 $response = \Illuminate\Support\Facades\Http::withToken($token)
                     ->acceptJson()
-                    ->get('http://127.0.0.1:8081/api/lecturer-courses', [
+                    ->get('https://siakad.sugenghartono.ac.id/api/lecturer-courses', [
                         'tahun_ajaran' => $tahunAjaranSetting,
                         'semester' => $semesterSetting
                     ]);
@@ -118,7 +118,7 @@ class Matkul extends Model
                 if (empty($siakadCourses)) {
                     $fallbackResp = \Illuminate\Support\Facades\Http::withToken($token)
                         ->acceptJson()
-                        ->get('http://127.0.0.1:8081/api/lecturer-courses');
+                        ->get('https://siakad.sugenghartono.ac.id/api/lecturer-courses');
                     if ($fallbackResp->successful()) {
                         $siakadCourses = $fallbackResp->json('data') ?? [];
                     }

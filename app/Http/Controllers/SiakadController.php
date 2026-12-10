@@ -19,7 +19,7 @@ class SiakadController extends Controller
             'password' => 'required',
         ]);
 
-        $response = Http::asForm()->post('http://127.0.0.1:8081/api/login', [
+        $response = Http::asForm()->post('https://siakad.sugenghartono.ac.id/api/login', [
             'email' => $request->email,
             'password' => $request->password,
         ]);

@@ -49,7 +49,7 @@ class MahasiswaController extends Controller
                     $semesterSetting = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
                     $response = Http::withToken($token)
                         ->acceptJson()
-                        ->get('http://127.0.0.1:8081/api/lecturer-students', [
+                        ->get('https://siakad.sugenghartono.ac.id/api/lecturer-students', [
                             'tahun_ajaran' => $tahunAjaranSetting,
                             'semester' => $semesterSetting
                         ]);

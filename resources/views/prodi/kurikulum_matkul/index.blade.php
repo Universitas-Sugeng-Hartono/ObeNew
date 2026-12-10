@@ -710,7 +710,7 @@
                 </button>
             </div>
 
-            <form method="POST" action="{{ route('kurikulum-matkul.store') }}">
+            <form method="POST" action="{{ route('kurikulum-matkul.store') }}" style="display:flex; flex-direction:column; flex:1 1 auto; min-height:0; overflow:hidden;">
                 @csrf
                 <input type="hidden" name="id_kurikulum" value="{{ $kurikulumObj->id ?? '' }}">
                 <input type="hidden" name="id_prodi" value="{{ $selectedProdi }}">

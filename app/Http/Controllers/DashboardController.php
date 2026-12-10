@@ -20,7 +20,7 @@ class DashboardController extends Controller
 
         $response = Http::withToken($token)
             ->acceptJson()
-            ->get('http://127.0.0.1:8081/api/dashboard');
+            ->get('https://siakad.sugenghartono.ac.id/api/dashboard');
 
         if ($response->successful()) {
             $datas = $response->json();
@@ -59,7 +59,7 @@ class DashboardController extends Controller
                         ->toArray();
                 } catch (\Exception $e) {
                     try {
-                        $allLessonsResp = Http::withToken($token)->acceptJson()->get('http://127.0.0.1:8081/api/all-lessons');
+                        $allLessonsResp = Http::withToken($token)->acceptJson()->get('https://siakad.sugenghartono.ac.id/api/all-lessons');
                         if ($allLessonsResp->successful()) {
                             $lessonsData = $allLessonsResp->json('data') ?? [];
                             foreach ($lessonsData as $ld) {

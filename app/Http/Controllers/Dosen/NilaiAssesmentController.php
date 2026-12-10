@@ -100,7 +100,7 @@ class NilaiAssesmentController extends Controller
 
         if ($token) {
             try {
-                $response = Http::withToken($token)->acceptJson()->get('http://127.0.0.1:8081/api/get-tahun-akademik');
+                $response = Http::withToken($token)->acceptJson()->get('https://siakad.sugenghartono.ac.id/api/get-tahun-akademik');
                 if ($response->successful()) {
                     $academicYears = $response->json('data') ?? [];
                 }
@@ -163,7 +163,7 @@ class NilaiAssesmentController extends Controller
                         if ($selectedKelas) {
                             $params['id_class_room'] = $selectedKelas;
                         }
-                        $response = Http::withToken($token)->acceptJson()->get('http://127.0.0.1:8081/api/course-students', $params);
+                        $response = Http::withToken($token)->acceptJson()->get('https://siakad.sugenghartono.ac.id/api/course-students', $params);
                         if ($response->successful()) {
                             $siakadStudents = $response->json('data') ?? [];
                         }
@@ -202,7 +202,7 @@ class NilaiAssesmentController extends Controller
 
                 if (empty($classes) && $token) {
                     try {
-                        $respClasses = Http::withToken($token)->acceptJson()->get('http://127.0.0.1:8081/api/lecturer-classes', [
+                        $respClasses = Http::withToken($token)->acceptJson()->get('https://siakad.sugenghartono.ac.id/api/lecturer-classes', [
                             'lesson_code' => $matkul->kode_mk,
                             'tahun_ajaran' => $tahunAjaran,
                             'semester' => $semesterSetting
@@ -343,7 +343,7 @@ class NilaiAssesmentController extends Controller
             try {
                 $response = Http::withToken($token)
                     ->acceptJson()
-                    ->get('http://127.0.0.1:8081/api/get-tahun-akademik');
+                    ->get('https://siakad.sugenghartono.ac.id/api/get-tahun-akademik');
 
                 if ($response->successful()) {
                     $academicYears = $response->json('data') ?? [];
@@ -439,7 +439,7 @@ class NilaiAssesmentController extends Controller
                     try {
                         $response = Http::withToken($token)
                             ->acceptJson()
-                            ->get('http://127.0.0.1:8081/api/lecturer-classes', [
+                            ->get('https://siakad.sugenghartono.ac.id/api/lecturer-classes', [
                                 'lesson_code' => $matkul->kode_mk,
                                 'tahun_ajaran' => $tahunAjaran,
                                 'semester' => $semesterSetting
@@ -455,7 +455,7 @@ class NilaiAssesmentController extends Controller
                         try {
                             $respStudents = Http::withToken($token)
                                 ->acceptJson()
-                                ->get('http://127.0.0.1:8081/api/course-students', [
+                                ->get('https://siakad.sugenghartono.ac.id/api/course-students', [
                                     'lesson_code' => $matkul->kode_mk,
                                     'tahun_ajaran' => $tahunAjaran,
                                     'semester' => $semesterSetting
@@ -490,7 +490,7 @@ class NilaiAssesmentController extends Controller
                         }
                         $response = Http::withToken($token)
                             ->acceptJson()
-                            ->get('http://127.0.0.1:8081/api/course-students', $params);
+                            ->get('https://siakad.sugenghartono.ac.id/api/course-students', $params);
 
                         if ($response->successful()) {
                             $siakadStudents = $response->json('data') ?? [];
@@ -656,7 +656,7 @@ class NilaiAssesmentController extends Controller
                 try {
                     $response = Http::withToken($token)
                         ->acceptJson()
-                        ->get('http://127.0.0.1:8081/api/lecturer-courses', [
+                        ->get('https://siakad.sugenghartono.ac.id/api/lecturer-courses', [
                             'tahun_ajaran' => $tahunAjaran,
                             'semester' => $semesterSetting,
                             'id_prodi' => $program_id
@@ -726,7 +726,7 @@ class NilaiAssesmentController extends Controller
             try {
                 $response = Http::withToken($token)
                     ->acceptJson()
-                    ->get('http://127.0.0.1:8081/api/lecturer-classes', [
+                    ->get('https://siakad.sugenghartono.ac.id/api/lecturer-classes', [
                         'lesson_code' => $matkul->kode_mk,
                         'tahun_ajaran' => $tahunAjaran,
                         'semester' => $semesterSetting
@@ -744,7 +744,7 @@ class NilaiAssesmentController extends Controller
                 try {
                     $responseStudents = Http::withToken($token)
                         ->acceptJson()
-                        ->get('http://127.0.0.1:8081/api/course-students', [
+                        ->get('https://siakad.sugenghartono.ac.id/api/course-students', [
                             'lesson_code' => $matkul->kode_mk,
                             'tahun_ajaran' => $tahunAjaran,
                             'semester' => $semesterSetting

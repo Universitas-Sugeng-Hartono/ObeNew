@@ -24,7 +24,31 @@
         .user-dd {
             z-index: 1050 !important;
         }
+        #current-time {
+            white-space: nowrap;
+        }
+        @media (min-width: 992px) {
+            .topbar,
+            .topbar .top-navbar {
+                height: 80px;
+                min-height: 80px;
+            }
+            .topbar .top-navbar .navbar-collapse {
+                flex-wrap: nowrap;
+            }
+            .topbar .top-navbar .navbar-nav {
+                align-items: center;
+                flex-wrap: nowrap;
+            }
+            .topbar .top-navbar .nav-link {
+                white-space: nowrap;
+            }
+            #languageSelect {
+                min-width: 135px;
+            }
+        }
     </style>
+    @stack('styles')
 </head>
 
 <body>

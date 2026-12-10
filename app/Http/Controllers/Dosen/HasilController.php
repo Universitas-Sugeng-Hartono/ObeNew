@@ -33,7 +33,7 @@ class HasilController extends Controller
                 try {
                     // Fetch all courses taught by this lecturer
                     $coursesResponse = Http::withToken($token)->acceptJson()
-                        ->get('http://127.0.0.1:8081/api/lecturer-courses');
+                        ->get('https://siakad.sugenghartono.ac.id/api/lecturer-courses');
                     if ($coursesResponse->successful()) {
                         $courses = $coursesResponse->json('data') ?? [];
                         foreach ($courses as $c) {
@@ -41,7 +41,7 @@ class HasilController extends Controller
                             if ($kodeMk) {
                                 // Fetch students for each course
                                 $studentsResponse = Http::withToken($token)->acceptJson()
-                                    ->get('http://127.0.0.1:8081/api/course-students', [
+                                    ->get('https://siakad.sugenghartono.ac.id/api/course-students', [
                                         'lesson_code' => $kodeMk
                                     ]);
                                 if ($studentsResponse->successful()) {
@@ -72,7 +72,7 @@ class HasilController extends Controller
                         $tahunAjaranSetting = \App\Models\Setting::getByKey('aktif_tahun_ajaran', date('Y') . '/' . (date('Y') + 1));
                         $semesterSetting    = \App\Models\Setting::getByKey('aktif_semester', 'Ganjil');
                         $response = Http::withToken($token)->acceptJson()
-                            ->get('http://127.0.0.1:8081/api/lecturer-students', [
+                            ->get('https://siakad.sugenghartono.ac.id/api/lecturer-students', [
                                 'tahun_ajaran' => $tahunAjaranSetting,
                                 'semester'     => $semesterSetting,
                             ]);
